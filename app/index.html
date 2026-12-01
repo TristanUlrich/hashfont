@@ -5,10 +5,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>carreau.txt · hashfont</title>
-<meta name="description" content="Draw pixel fonts written as text. Every glyph is a block of # and . that git can diff and an AI agent can write. Export TTF, WOFF2, BDF, YAFF.">
+<meta name="description" content="A pixel font editor and an open library of free pixel fonts. Every glyph is a block of # and . that git can diff and an AI agent can write. Export TTF, WOFF2, BDF, YAFF.">
 <meta name="theme-color" content="#fbfbf9">
+<meta name="color-scheme" content="light dark">
 <meta property="og:title" content="hashfont: pixel fonts written as text">
-<meta property="og:description" content="Draw in a spreadsheet-like editor, review changes like code, let your AI agent draw with you. Export TTF, WOFF2, BDF and more. Free and open source.">
+<meta property="og:description" content="Draw your own pixel font or start from an open library of free ones. Review changes like code, let your AI agent draw with you, export TTF, WOFF2, BDF and more. Free and open source.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://tristanulrich.github.io/hashfont/app/icones/og.png">
 <meta property="og:image:width" content="1200">
@@ -19,6 +20,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css">
+<script src="theme.js"></script>
 </head>
 <body>
 <header class="barre">
@@ -33,9 +35,10 @@
   <div class="actions">
     <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
     <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
+    <a class="btn bi-lien" href="#library" data-astuce="Library|Free pixel fonts to open, change and export.">Library</a>
     <a class="btn plein" href="#export" id="versExport">Export</a>
   </div>
-  <input type="file" id="fichierIn" accept=".txt,.yaff,text/plain" hidden>
+  <input type="file" id="fichierIn" accept=".txt,.bdf,.yaff,text/plain" hidden>
 </header>
 
 <aside class="glyphes" id="colGlyphes" aria-label="Glyphs">
@@ -126,6 +129,37 @@
 <div class="poignee" id="pD" role="separator" aria-orientation="vertical" aria-label="Resize the inspector" aria-controls="colInsp" tabindex="0"></div>
 <button class="rouvrir" id="rG" hidden aria-label="Show the glyph list">Glyphs</button>
 <button class="rouvrir" id="rD" hidden aria-label="Show the inspector">Inspector</button>
+
+<section class="biblio" id="library" aria-label="Library">
+  <h2 class="sr">Library</h2>
+  <div class="bi-barre">
+    <label class="champ bi-cherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="biCherche" type="search" placeholder="Search fonts, authors, styles" autocomplete="off" spellcheck="false" aria-label="Search the library"></label>
+    <label class="champ bi-essai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="biTexte" placeholder="Type to preview every font" autocomplete="off" spellcheck="false" aria-label="Preview text"></label>
+    <div class="chips" id="biEssais" role="group" aria-label="Preview text"></div>
+    <a class="btn bi-ajout" href="https://github.com/TristanUlrich/hashfont-library#add-your-font" data-astuce="Add your font|Send a pull request with your .txt file and its license. The library checks it and builds it like the others."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your font</a>
+  </div>
+  <div class="bi-filtres">
+    <div class="bi-menus" id="biMenus" role="group" aria-label="Filters"></div>
+    <div class="bi-droite">
+      <label class="bi-tri"><span>Sort</span><select id="biTri" aria-label="Sort">
+        <option value="nom">Name</option><option value="recent">Recently added</option><option value="glyphes">Most glyphs</option><option value="petit">Smallest first</option><option value="grand">Largest first</option>
+      </select></label>
+      <div class="seg bi-vue" role="group" aria-label="View">
+        <button class="ico" data-vue-bi="liste" aria-pressed="true" aria-label="List" data-astuce="List|One font per line, with a long preview."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <button class="ico" data-vue-bi="grille" aria-pressed="false" aria-label="Grid" data-astuce="Grid|More fonts at once."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <div class="bi-actifs" id="biActifs" hidden></div>
+  <div class="bi-liste" id="biListe" role="list"></div>
+  <footer class="bi-pied">
+    <p>Every font here is free to use, share and change, including in products you sell. Each keeps its license and its author's name, and each was converted to the hashfont format from its original release.</p>
+    <p><a href="https://github.com/TristanUlrich/hashfont-library">The library on GitHub</a> · <a href="https://github.com/TristanUlrich/hashfont-library#add-your-font">Add your font</a> · <a href="https://github.com/TristanUlrich/hashfont-library/issues">Report a problem</a></p>
+  </footer>
+</section>
+
+<div class="bi-pop" id="biPop" hidden role="menu"></div>
+<article class="bi-page" id="biPage" hidden aria-label="Font"></article>
 
 <nav class="tabs-mobile" id="tabsMobile" aria-label="Glyphs"></nav>
 
