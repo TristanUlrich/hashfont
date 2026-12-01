@@ -42,7 +42,8 @@ export class Feuille {
 
   taille() {
     const r = this.boite.getBoundingClientRect();
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = window.devicePixelRatio || 1;
+    this.dpr = dpr;
     this.w = Math.max(1, Math.floor(r.width)); this.h = Math.max(1, Math.floor(r.height));
     this.cv.width = this.w * dpr; this.cv.height = this.h * dpr;
     this.cv.style.width = this.w + 'px'; this.cv.style.height = this.h + 'px';
@@ -136,6 +137,9 @@ export class Feuille {
   }
 
   dessiner() {
+    // les cases tombent sur des pixels réels entiers : pas de fines lignes entre deux cases pleines
+    const dd = this.dpr || 1, sn = (v) => Math.round(v * dd) / dd;
+    const plein = (x, y, w, h) => { const a = sn(x), b = sn(y); this.ctx.fillRect(a, b, sn(x + w) - a, sn(y + h) - b); };
     const k = this.ctx, C = this.C || (this.C = COULEURS()), d = this.d, c = this.c;
     const H = d.rangs.length, W = d.rangs[0].length;
     const G = this.G, T = this.T;
@@ -155,7 +159,7 @@ export class Feuille {
     // fantôme : une autre lettre ou la version enregistrée, en gris très clair
     if (d.fantome) {
       k.fillStyle = 'rgba(23,24,28,.10)';
-      for (let y = y0; y < Math.min(y1, d.fantome.length); y++) for (let x = x0; x < Math.min(cols, d.fantome[y].length); x++) if (d.fantome[y][x] === '#') k.fillRect(X(x), Y(y), c, c);
+      for (let y = y0; y < Math.min(y1, d.fantome.length); y++) for (let x = x0; x < Math.min(cols, d.fantome[y].length); x++) if (d.fantome[y][x] === '#') plein(X(x), Y(y), c, c);
     }
     // les pixels
     const flot = d.flottant;
@@ -165,22 +169,22 @@ export class Feuille {
         let on = row[x] === '#';
         if (flot && flot.masque && x >= flot.x0 && x < flot.x0 + flot.w && y >= flot.y0 && y < flot.y0 + flot.h && flot.masque[y - flot.y0][x - flot.x0]) on = false;
         const avant = b && b[x] === '#';
-        if (on) { k.fillStyle = d.montrer && b && !avant ? C.ajout : C.encre; k.fillRect(X(x), Y(y), c, c); }
+        if (on) { k.fillStyle = d.montrer && b && !avant ? C.ajout : C.encre; plein(X(x), Y(y), c, c); }
         else if (avant) { k.strokeStyle = C.retrait; const l = Math.max(1.5, c * .1); k.lineWidth = l; k.strokeRect(X(x) + l / 2 + .5, Y(y) + l / 2 + .5, c - l - 1, c - l - 1); }
       }
     }
     // pixels en cours de déplacement
     if (flot) {
       k.fillStyle = C.encre;
-      flot.rangs.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') k.fillRect(X(flot.x + i), Y(flot.y + j), c, c); }));
+      flot.rangs.forEach((r, j) => [...r].forEach((q, i) => { if (q === '#') plein(X(flot.x + i), Y(flot.y + j), c, c); }));
     }
     // tracé en cours (ligne, cadre)
-    if (d.trace) { k.fillStyle = 'rgba(31,91,255,.4)'; for (const [x, y] of d.trace) if (y >= 0 && y < H && x >= 0) k.fillRect(X(x), Y(y), c, c); }
+    if (d.trace) { k.fillStyle = 'rgba(31,91,255,.4)'; for (const [x, y] of d.trace) if (y >= 0 && y < H && x >= 0) plein(X(x), Y(y), c, c); }
     // le quadrillage, seulement s'il reste lisible
     if (c >= 6) {
       k.fillStyle = C.trait;
-      for (let x = x0; x <= cols; x++) k.fillRect(Math.round(X(x)), Y(0), 1, H * c);
-      for (let y = y0; y <= y1; y++) k.fillRect(X(x0), Math.round(Y(y)), (cols - x0) * c, 1);
+      for (let x = x0; x <= cols; x++) k.fillRect(sn(X(x)), Y(0), 1 / dd * Math.max(1, Math.round(dd)), H * c);
+      for (let y = y0; y <= y1; y++) k.fillRect(X(x0), sn(Y(y)), (cols - x0) * c, 1 / dd * Math.max(1, Math.round(dd)));
     }
     // lignes de la police : capitales, hauteur d'x, ligne de base
     const m = d.metrique;
