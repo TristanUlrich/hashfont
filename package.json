@@ -1,0 +1,44 @@
+{
+  "name": "hashfont",
+  "version": "0.1.0",
+  "description": "Pixel fonts written as text: draw in a spreadsheet-like editor, review changes like code, let your AI agent draw with you, export TTF, WOFF2, BDF and more. No dependencies.",
+  "type": "module",
+  "bin": {
+    "hashfont": "cli/hashfont.mjs"
+  },
+  "files": [
+    "app",
+    "core",
+    "cli",
+    "fonts",
+    "skill",
+    "docs/FORMAT.md",
+    "AGENTS.md",
+    "index.html"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT AND OFL-1.1",
+  "author": "Tristan Ulrich",
+  "homepage": "https://tristanulrich.github.io/hashfont/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TristanUlrich/hashfont.git"
+  },
+  "bugs": {
+    "url": "https://github.com/TristanUlrich/hashfont/issues"
+  },
+  "keywords": [
+    "pixel-font",
+    "bitmap-font",
+    "font-editor",
+    "ttf",
+    "woff2",
+    "bdf",
+    "yaff",
+    "pixel-art",
+    "ai-agents",
+    "agent-skills"
+  ]
+}

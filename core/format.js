@@ -1,0 +1,343 @@
+/* Le moteur commun aux directions : lire le format texte, le modifier sur place,
+ * dessiner une phrase. Aucune dépendance. Le texte reste la source : modifier un
+ * pixel remplace un caractère dans la bonne ligne, les commentaires et l'ordre
+ * du fichier ne bougent pas. */
+
+const RANGEE = /^[#.]+$/;
+
+export function lire(texte) {
+  const lignes = texte.split('\n');
+  const meta = {};
+  const glyphes = new Map();     // nom -> { debut, rangs: [indices de lignes] }
+  const composes = new Map();    // nom -> [{ nom, dx, dy }]
+  const crenages = new Map();    // 'A B' -> n
+  const erreurs = [];
+  let courant = null;
+  lignes.forEach((brute, i) => {
+    const l = (/^\s*\/\//.test(brute) ? '' : brute.replace(/\s+\/\/.*$/, '')).trimEnd();
+    if (!l.trim()) { courant = null; return; }
+    if (courant && RANGEE.test(l.trim())) { courant.rangs.push(i); return; }
+    const t = l.trim();
+    const entete = t.match(/^(.+):$/);
+    if (entete && !RANGEE.test(t)) {
+      courant = { nom: entete[1], debut: i, rangs: [] };
+      glyphes.set(entete[1], courant);
+      return;
+    }
+    courant = null;
+    const comp = t.match(/^(\S+)\s*=\s*(.+)$/);
+    if (comp) {
+      const parts = comp[2].split('+').map((p) => {
+        const m = p.trim().split(/\s+/);
+        const c = { nom: m[0], dx: 0, dy: 0 };
+        for (let k = 1; k + 1 < m.length; k += 2) {
+          const n = +m[k + 1];
+          if (m[k] === 'up') c.dy -= n; else if (m[k] === 'down') c.dy += n;
+          else if (m[k] === 'left') c.dx -= n; else if (m[k] === 'right') c.dx += n;
+        }
+        return c;
+      });
+      composes.set(comp[1], parts);
+      return;
+    }
+    const kern = t.match(/^kern\s+(\S+)\s+(\S+)\s+(-?\d+)$/);
+    if (kern) { crenages.set(kern[1] + ' ' + kern[2], +kern[3]); return; }
+    const kv = t.match(/^([a-z-]+)\s+(.+)$/);
+    if (kv) { meta[kv[1]] = /^-?\d+$/.test(kv[2]) ? +kv[2] : kv[2]; return; }
+    erreurs.push({ ligne: i + 1, texte: brute });
+  });
+  for (const g of glyphes.values()) {
+    const ws = new Set(g.rangs.map((r) => lignes[r].trim().length));
+    if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: `${g.nom} : rangées de longueurs différentes` });
+  }
+  return { lignes, meta, glyphes, composes, crenages, erreurs };
+}
+
+export const nomDe = (ch) => (ch === ' ' ? 'space' : ch === ' ' ? 'space' : ch);
+
+/** La grille d'un glyphe, composés résolus : tableau de chaînes '#.' */
+export function grille(p, nom, prof = 0) {
+  const g = p.glyphes.get(nom);
+  if (g) return g.rangs.map((r) => p.lignes[r].trim());
+  const c = p.composes.get(nom);
+  if (!c || prof > 3) return null;
+  const base = grille(p, c[0].nom, prof + 1);
+  if (!base) return null;
+  const w = base[0].length;
+  const out = base.map((r) => [...r]);
+  for (const s of c.slice(1)) {
+    const m = grille(p, s.nom, prof + 1);
+    if (!m) continue;
+    const mw = m[0].length;
+    const ox = Math.round((w - mw) / 2) + s.dx;
+    m.forEach((r, y) => [...r].forEach((ch, x) => {
+      const yy = y + s.dy, xx = x + ox;
+      if (ch === '#' && out[yy] && xx >= 0 && xx < w) out[yy][xx] = '#';
+    }));
+  }
+  return out.map((r) => r.join(''));
+}
+
+export function hauteur(p) { return (p.meta.ascent || 9) + (p.meta.descent || 2); }
+
+/** Une case vide (le carré creux des vieux écrans), pour une lettre absente. */
+function absent(p) {
+  const h = hauteur(p), a = p.meta.ascent || 9, c = p.meta['cap-height'] || 7;
+  return Array.from({ length: h }, (_, y) => {
+    if (y < a - c + 2 || y >= a) return '....';
+    if (y === a - c + 2 || y === a - 1) return '####';
+    return '#..#';
+  });
+}
+
+/** Mise en page d'une ligne : [{ nom, x, rangs, absent }] en pixels de police. */
+export function poser(p, texte) {
+  const esp = p.meta.spacing ?? 1;
+  const out = [];
+  let x = 0, prec = null;
+  for (const ch of texte) {
+    const nom = nomDe(ch);
+    let rangs = grille(p, nom);
+    const manque = !rangs;
+    if (manque) rangs = absent(p);
+    if (prec) x += p.crenages.get(prec + ' ' + nom) || 0;
+    out.push({ nom, x, rangs, absent: manque });
+    x += rangs[0].length + esp;
+    prec = nom;
+  }
+  return { cases: out, largeur: Math.max(0, x - esp) };
+}
+
+/** Dessiner une ligne. `pixel(ctx, x, y, taille, absent)` dessine un pixel allumé. */
+export function ecrire(ctx, p, texte, x0, y0, t, pixel) {
+  const { cases } = poser(p, texte);
+  for (const c of cases) c.rangs.forEach((r, y) => {
+    for (let x = 0; x < r.length; x++) if (r[x] === '#') pixel(ctx, x0 + (c.x + x) * t, y0 + y * t, t, c.absent);
+  });
+}
+
+/** Modifier un pixel dans le texte source. Renvoie le nouveau texte. */
+export function basculer(p, nom, x, y, valeur) {
+  const g = p.glyphes.get(nom);
+  if (!g || !g.rangs[y]) return null;
+  const i = g.rangs[y];
+  const brute = p.lignes[i];
+  const debut = brute.length - brute.trimStart().length;
+  const r = [...brute];
+  const ancien = r[debut + x];
+  if (ancien === undefined) return null;
+  const nv = valeur ?? (ancien === '#' ? '.' : '#');
+  if (nv === ancien) return null;
+  r[debut + x] = nv;
+  p.lignes[i] = r.join('');
+  return p.lignes.join('\n');
+}
+
+/** Ajouter ou retirer une colonne à droite d'un glyphe. */
+export function largeurGlyphe(p, nom, delta) {
+  const g = p.glyphes.get(nom);
+  if (!g) return null;
+  for (const i of g.rangs) {
+    const l = p.lignes[i];
+    p.lignes[i] = delta > 0 ? l + '.'.repeat(delta) : l.slice(0, Math.max(1, l.length + delta));
+  }
+  return p.lignes.join('\n');
+}
+
+/** Le bloc de texte d'un glyphe (en-tête compris) et ses numéros de lignes. */
+export function bloc(p, nom) {
+  const g = p.glyphes.get(nom);
+  if (!g) return null;
+  const fin = g.rangs.length ? g.rangs[g.rangs.length - 1] : g.debut;
+  return { debut: g.debut, fin, texte: p.lignes.slice(g.debut, fin + 1).join('\n') };
+}
+
+/** Dessiner sur une grille (canvas) au doigt ou à la souris : un appui choisit
+ * d'allumer ou d'éteindre selon le pixel touché, le glissé continue pareil. */
+export function grilleTactile(el, { case: taille, rangs, changer, fin }) {
+  let peint = null, vu = new Set();
+  const pos = (e) => {
+    const r = el.getBoundingClientRect();
+    const t = taille();
+    return [Math.floor((e.clientX - r.left) / t), Math.floor((e.clientY - r.top) / t)];
+  };
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    const [x, y] = pos(e);
+    const r = rangs();
+    if (!r[y] || r[y][x] === undefined) return;
+    el.setPointerCapture(e.pointerId);
+    peint = r[y][x] === '#' ? '.' : '#';
+    vu = new Set([x + ',' + y]);
+    changer(x, y, peint);
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!peint) return;
+    const [x, y] = pos(e);
+    const r = rangs();
+    if (!r[y] || r[y][x] === undefined || vu.has(x + ',' + y)) return;
+    vu.add(x + ',' + y);
+    changer(x, y, peint);
+  });
+  const stop = () => { if (peint) { peint = null; fin && fin(); } };
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointercancel', stop);
+}
+
+/** Historique simple : annuler, rétablir. */
+export function historique(initial) {
+  const pile = [initial];
+  let i = 0;
+  return {
+    pousser(t) { if (t === pile[i]) return; pile.splice(i + 1); pile.push(t); i = pile.length - 1; if (pile.length > 200) { pile.shift(); i--; } },
+    annuler() { if (i > 0) i--; return pile[i]; },
+    retablir() { if (i < pile.length - 1) i++; return pile[i]; },
+    get peutAnnuler() { return i > 0; },
+    get peutRetablir() { return i < pile.length - 1; },
+  };
+}
+
+/** Charger l'exemple. */
+export async function charger(url = '../fonts/carreau.txt') {
+  return (await fetch(url)).text();
+}
+
+/** Ordre d'affichage des glyphes : ceux qu'on dessine, puis les composés. */
+export function liste(p) {
+  return [...p.glyphes.keys()];
+}
+
+/** Télécharger un texte. */
+export function telecharger(nom, texte, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([texte], { type }));
+  a.download = nom;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Écran haute densité : canvas net. */
+export function net(canvas, w, h) {
+  const d = window.devicePixelRatio || 1;
+  canvas.width = Math.round(w * d);
+  canvas.height = Math.round(h * d);
+  canvas.style.width = w + 'px';
+  canvas.style.height = h + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  return ctx;
+}
+
+/** Couper une phrase en lignes qui tiennent dans `max` pixels de police. */
+export function couper(p, texte, max) {
+  const lignes = [];
+  for (const para of texte.split('\n')) {
+    let cur = '';
+    for (const m of para.split(/ +/)) {
+      const essai = cur ? cur + ' ' + m : m;
+      if (!cur || poser(p, essai).largeur <= max) cur = essai;
+      else { lignes.push(cur); cur = m; }
+    }
+    lignes.push(cur);
+  }
+  return lignes;
+}
+
+/** Dessiner un paragraphe à la plus grande taille entière qui tienne en `maxLignes`. */
+export function paragraphe(canvas, p, texte, largeurPx, { min = 2, max = 8, maxLignes = 3, interligne = 2, pixel, couleur } = {}) {
+  const H = hauteur(p);
+  let t = max, lignes;
+  for (; t > min; t--) { lignes = couper(p, texte, Math.floor(largeurPx / t)); if (lignes.length <= maxLignes) break; }
+  lignes = couper(p, texte, Math.floor(largeurPx / t));
+  const ctx = net(canvas, largeurPx, lignes.length * (H + interligne) * t - interligne * t);
+  if (couleur) ctx.fillStyle = couleur;
+  const pose = [];
+  lignes.forEach((l, i) => {
+    ecrire(ctx, p, l, 0, i * (H + interligne) * t, t, pixel || ((c, x, y, s) => c.fillRect(x, y, s, s)));
+    pose.push({ texte: l, y: i * (H + interligne) * t });
+  });
+  return { t, lignes: pose, ctx, H, interligne };
+}
+
+/** Remplacer toutes les rangées d'un glyphe (la largeur peut changer). */
+export function remplacer(p, nom, rangs) {
+  const g = p.glyphes.get(nom);
+  if (!g || rangs.length !== g.rangs.length) return null;
+  g.rangs.forEach((i, k) => {
+    const brute = p.lignes[i];
+    const retrait = brute.slice(0, brute.length - brute.trimStart().length);
+    p.lignes[i] = retrait + rangs[k];
+  });
+  return p.lignes.join('\n');
+}
+
+/** Les jeux de caractères pour la couverture par langue. Règle : part des caractères
+ * du jeu qui existent dans la police (dessinés ou composés). */
+export const JEUX = {
+  'Basic Latin': [...' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'],
+  French: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZàâæçéèêëîïôœùûüÿÀÂÆÇÉÈÊËÎÏÔŒÙÛÜŸ«»’€'],
+  German: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZäöüÄÖÜß„“'],
+  Spanish: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáéíóúñüÁÉÍÓÚÑÜ¿¡'],
+  Portuguese: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáâãàçéêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚ'],
+};
+export function couverture(p) {
+  const a = (ch) => p.glyphes.has(nomDe(ch)) || p.composes.has(ch);
+  return Object.entries(JEUX).map(([nom, cs]) => {
+    const manque = cs.filter((c) => !a(c));
+    return { nom, total: cs.length, ok: cs.length - manque.length, manque };
+  });
+}
+
+/** Ajouter un glyphe (vide ou dessiné) après le dernier glyphe dessiné. */
+export function ajouterGlyphe(p, nom, rangs) {
+  if (p.glyphes.has(nom) || p.composes.has(nom)) return null;
+  const H = hauteur(p);
+  const r = rangs || Array.from({ length: H }, () => '.'.repeat(Math.max(2, Math.round((p.meta['x-height'] || 5) * 0.8))));
+  let fin = 0;
+  for (const g of p.glyphes.values()) fin = Math.max(fin, g.rangs.length ? g.rangs.at(-1) : g.debut);
+  const lignes = [...p.lignes];
+  lignes.splice(fin + 1, 0, '', `${nom}:`, ...r);
+  return lignes.join('\n');
+}
+/** Supprimer un glyphe (son bloc et la ligne vide qui suit). */
+export function supprimerGlyphe(p, nom) {
+  const g = p.glyphes.get(nom);
+  const lignes = [...p.lignes];
+  if (g) {
+    let fin = g.rangs.length ? g.rangs.at(-1) : g.debut;
+    if (lignes[fin + 1] !== undefined && !lignes[fin + 1].trim()) fin++;
+    lignes.splice(g.debut, fin - g.debut + 1);
+    return lignes.join('\n');
+  }
+  if (p.composes.has(nom)) return lignes.filter((l) => !l.trim().startsWith(nom + ' =')).join('\n');
+  return null;
+}
+/** Renommer : l'en-tête, et toutes les compositions et paires qui s'en servent. */
+export function renommerGlyphe(p, ancien, nouveau) {
+  if (!nouveau || p.glyphes.has(nouveau) || p.composes.has(nouveau)) return null;
+  const g = p.glyphes.get(ancien);
+  const echap = ancien.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const mot = new RegExp(`(^|\\s)${echap}(?=\\s|$)`, 'g');
+  return p.lignes.map((l, i) => {
+    if (g && i === g.debut) return l.replace(ancien + ':', nouveau + ':');
+    const t = l.trim();
+    if (/^kern\s/.test(t) || /^\S+\s*=/.test(t)) return l.replace(mot, (m, a) => a + nouveau);
+    return l;
+  }).join('\n');
+}
+
+/** Changer un réglage de la police (name, author, license, version, spacing…) :
+ * la ligne existante est réécrite en gardant sa note, sinon elle est ajoutée après les autres. */
+export function reglerMeta(p, cle, valeur) {
+  const lignes = [...p.lignes];
+  const re = new RegExp(`^(\\s*)${cle.replace(/[-]/g, '\\-')}(\\s+)([^/]*?)(\\s*//.*)?$`);
+  const i = lignes.findIndex((l) => re.test(l));
+  if (i >= 0) {
+    lignes[i] = lignes[i].replace(re, (_, a, esp, __, note) => `${a}${cle}${esp}${valeur}${note || ''}`);
+  } else {
+    let apres = -1;
+    lignes.forEach((l, k) => { if (/^[a-z-]+\s+\S/.test(l.trim()) && !/^kern\s/.test(l.trim()) && !l.includes('=') && k < (p.glyphes.values().next().value?.debut ?? 1e9)) apres = k; });
+    lignes.splice(apres + 1, 0, `${cle.padEnd(11)} ${valeur}`);
+  }
+  return lignes.join('\n');
+}
