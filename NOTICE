@@ -1,0 +1,10 @@
+hashfont
+Copyright (c) 2026 Tristan Ulrich
+
+The code is licensed under the MIT license (see LICENSE).
+
+Carreau, the demo font in fonts/, is licensed under the SIL Open Font License 1.1
+(see fonts/OFL.txt).
+
+The interface fonts Ronzino and Necto Mono in app/polices/ are by Collletttivo and
+licensed under the SIL Open Font License 1.1 (see app/polices/licences/).

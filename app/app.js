@@ -469,7 +469,7 @@ function inspecteur() {
       ? `<p class="resume"><i>+${ch.plus}</i> <u>−${ch.moins}</u> pixels in ${ch.liste.length} glyph${ch.liste.length > 1 ? 's' : ''}</p><div class="liste-ch" id="listeCh"></div>`
       : '<p class="vide">No changes since the saved version. Draw something and it appears here, line by line, as git will record it.</p>';
     h += patch();
-    if (ch.liste.length) h += '<div class="rangee-btn"><button class="btn" id="revenir">Revert this glyph</button><button class="btn" id="enregistrer">Mark all as saved</button></div>';
+    if (ch.liste.length) h += '<div class="rangee-btn"><button class="btn" id="revenir">Revert this glyph</button><button class="btn" id="enregistrer" data-astuce="Accept changes|Make the current drawing the new reference: the blue and orange marks disappear.">Accept changes</button></div>';
     const V = versions();
     h += `<h4>Versions</h4>${V.length ? `<div class="versions">${V.map((x, i) => `<button data-v="${i}"><span>${ESC(x.nom)}</span><small>${new Date(x.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></button>`).join('')}</div>` : ''}<button class="btn" id="nvVersion">Save a version</button>`;
     box.innerHTML = h;
@@ -498,22 +498,22 @@ function inspecteur() {
     const utilise = [...p.composes].filter(([, c]) => c.some((s) => s.nom === nom)).map(([k]) => k);
     const kerns = [...p.crenages].filter(([k]) => k.split(' ').includes(nom));
     const compose = p.composes.get(nom);
-    box.innerHTML = `<div class="g-tete"><span class="g-nom">${ESC(nom === 'space' ? 'Space' : nom)}</span><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
+    box.innerHTML = `<div class="g-tete"><canvas class="g-nom-cv" aria-label="${ESC(nom)}"></canvas><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
     <div class="g-tailles" data-astuce="The glyph at its real size, then twice and four times: what people will see on screen.">${[1, 2, 4].map((k) => `<figure><canvas data-k="${k}"></canvas><figcaption>${H * k} px</figcaption></figure>`).join('')}</div>
     <h4 class="aide-h">Source <button class="insp-q" data-learn="file" aria-label="About the source">?</button></h4>
     ${compose ? `<pre class="code-lu"><span class="c-e">${ESC(nom)}</span> = ${compose.map((s, k) => `${ESC(s.nom)}${s.dy ? (s.dy < 0 ? ' up ' + -s.dy : ' down ' + s.dy) : ''}`).join(' + ')}</pre><p class="vide">A composed glyph is not drawn: it is a letter plus a mark. Edit the parts and it follows.</p>`
-      : `<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div><p class="code-etat" id="codeEtat">Type # or . to change a pixel. Rows must keep the same length.</p>`}
+      : `<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div><p class="code-etat" id="codeEtat" aria-live="polite"></p>`}
     <h4 class="aide-h">Measures <button class="insp-q" data-learn="width" aria-label="About widths">?</button></h4>
     <dl class="faits">
       <dt data-astuce="Columns of the drawing, empty ones included.">Width</dt><dd>${W} px</dd>
       <dt data-astuce="Room the glyph takes in a line: its width plus the letter spacing.">Advance</dt><dd>${W + esp} px</dd>
       <dt data-astuce="Empty columns on each side of the ink. They set how close neighbours come.">Side space</dt><dd>${g} px left, ${d} px right</dd>
-      <dt>Filled pixels</dt><dd>${encre}</dd>
       <dt>In the file</dt><dd><code>line ${(p.glyphes.get(nom)?.debut ?? 0) + 1}</code></dd>
     </dl>
-    <h4 class="aide-h">Used by <button class="insp-q" data-learn="compose" aria-label="About composed glyphs">?</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}">${ESC(k)}</button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
+    <h4 class="aide-h">Used by <button class="insp-q" data-learn="compose" aria-label="About composed glyphs">?</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
     <h4 class="aide-h">Kerning <button class="insp-q" data-learn="width" aria-label="About kerning">?</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<p class="vide">No pair. Kerning moves two letters closer when they look apart, like T and o.</p>'}`;
-    box.querySelectorAll('[data-aller]').forEach((b) => b.onclick = () => choisir(b.dataset.aller));
+    box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
+    vignette(box.querySelector('.g-nom-cv'), nom, false, 4);
     box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
     if (!compose) brancherCode();
     const pr = $('paires');
@@ -532,19 +532,19 @@ function inspecteur() {
   if (onglet === 'controle') {
     const cs = controlerMemo();
     const n = { error: 0, warn: 0, info: 0 }; cs.forEach((c) => n[c.niveau]++);
-    const NOMS = { error: ['Errors', 'The font cannot be exported correctly until these are fixed.'], warn: ['Warnings', 'The font works, but something looks unintended.'], info: ['Notes', 'Good to know, nothing is wrong.'] };
+    const NOMS = { error: ['Errors', 'Fix these before exporting.'], warn: ['Warnings', ''], info: ['Notes', ''] };
     const vus = filtreCtrl === 'all' ? cs : cs.filter((c) => c.niveau === filtreCtrl);
     let h = `<div class="ck-bilan ${n.error ? 'ck-mal' : 'ck-bien'}"><b>${n.error ? `${n.error} error${n.error > 1 ? 's' : ''} to fix` : 'Ready to export'}</b><span>${n.error ? 'Click a problem to open the glyph.' : `${n.warn} warning${n.warn === 1 ? '' : 's'}, ${n.info} note${n.info === 1 ? '' : 's'}. Every glyph is readable.`}</span></div>`;
-    h += `<div class="seg ck-filtres" role="group" aria-label="Filter">${[['all', 'All', cs.length], ['error', 'Errors', n.error], ['warn', 'Warnings', n.warn], ['info', 'Notes', n.info]].map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filtreCtrl === k}">${t} <b>${c}</b></button>`).join('')}</div>`;
+    h += `<div class="seg ck-filtres" role="group" aria-label="Filter">${[['all', 'All', cs.length], ['error', 'Errors', n.error], ['warn', 'Warnings', n.warn], ['info', 'Notes', n.info]].filter(([k, , c]) => k === 'all' || c).map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filtreCtrl === k}">${t} <b>${c}</b></button>`).join('')}</div>`;
     for (const niv of ['error', 'warn', 'info']) {
       const L = vus.filter((c) => c.niveau === niv);
       if (!L.length) continue;
-      h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4><p class="ck-quoi">${NOMS[niv][1]}</p><div class="ck-liste">`;
-      h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}<small>line ${c.ligne}</small></span></button>`).join('');
+      h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4>${NOMS[niv][1] ? `<p class="ck-quoi">${NOMS[niv][1]}</p>` : ''}<div class="ck-liste">`;
+      h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}${c.code === 'coverage' ? '' : `<small>line ${c.ligne}</small>`}</span></button>`).join('');
       h += '</div>';
     }
     if (!vus.length) h += '<p class="vide">Nothing in this filter.</p>';
-    h += `<h4 class="aide-h">From the command line</h4><pre class="code-lu">npx hashfont check ${ESC(FICHIER)}.txt --json</pre><p class="ck-quoi">The same checks, as JSON for AI agents and CI. The command exits with an error code while errors remain.</p>`;
+    h += `<h4 class="aide-h">From the command line</h4><pre class="code-lu">npx hashfont check ${ESC(FICHIER)}.txt --json</pre><p class="f-note">The same checks as JSON, for AI agents and CI.</p>`;
     box.innerHTML = h;
     box.querySelectorAll('.ck-ligne').forEach((b) => b.onclick = () => { const c = cs[+b.dataset.i]; if (c.glyphe && (p.glyphes.has(c.glyphe) || p.composes.has(c.glyphe))) choisir(c.glyphe); });
     box.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtreCtrl = b.dataset.f; inspecteur(); });
@@ -587,7 +587,7 @@ function patch() {
       h += `<div class="l plus"><span class="n">${n}</span><span class="s">+</span><span>${marque(b[k], a[k])}</span></div>`;
     }
   }
-  return `<h4>${ESC(nom)} in the source</h4><div class="patch"><header><span>${FICHIER}.txt</span><span>${b.filter((l, k) => l !== a[k]).length} rows</span></header><pre>${h}</pre></div>`;
+  return `<h4>${ESC(nom === 'space' ? 'Space' : nom)}, lines ${g.debut + 1} to ${g.rangs.at(-1) + 1}</h4><div class="patch"><header><span>${FICHIER}.txt</span><span>${b.filter((l, k) => l !== a[k]).length} rows</span></header><pre>${h}</pre></div>`;
 }
 document.querySelectorAll('[data-insp]').forEach((b) => b.onclick = () => { onglet = b.dataset.insp; inspecteur(); });
 
@@ -604,7 +604,7 @@ function policeOnglet(box) {
     ${champ('author', 'Author', 'Your name, written into the font files.')}
     <label class="f-champ" data-astuce="License|How others may use your font. OFL is the usual open license for fonts."><span>License</span><select name="license">${[...new Set([...LICENCES, m.license || 'OFL-1.1'])].map((l) => `<option${l === (m.license || 'OFL-1.1') ? ' selected' : ''}>${ESC(l)}</option>`).join('')}</select></label>
     ${champ('version', 'Version', 'A number like 1.0, raised when you publish changes.')}
-    ${champ('spacing', 'Letter spacing', 'Empty columns added after every glyph, in pixels.', 'number')}
+    ${champ('spacing', 'Spacing (px)', 'Empty columns added after every glyph, in pixels.', 'number')}
   </form>
   <h4 class="aide-h">Grid <button class="insp-q" data-learn="lines" aria-label="About the grid">?</button></h4>
   <dl class="faits">
@@ -613,7 +613,7 @@ function policeOnglet(box) {
     <dt>Cap height, x-height</dt><dd>${m['cap-height']}, ${m['x-height']} px</dd>
     <dt>Sharp at</dt><dd>${[1, 2, 3, 4].map((k) => hauteur(p) * k).join(', ')} px</dd>
   </dl>
-  <p class="f-note">To change the grid, start a new font (File, New font) or double the resolution (Font menu).</p>
+  <div class="rangee-btn"><button class="btn" id="fDouble" data-astuce="Double the resolution|Every pixel becomes four: the font gets twice as many rows to add detail.">Double the resolution</button><button class="btn" id="fNouveau">New font…</button></div>
   <h4 class="aide-h">Contents</h4>
   <dl class="faits">
     <dt>Drawn glyphs</dt><dd>${p.glyphes.size}</dd>
@@ -623,6 +623,8 @@ function policeOnglet(box) {
   </dl>
   <h4 class="aide-h">Languages <button class="insp-q" data-learn="langues" aria-label="About languages">?</button></h4>
   <div class="couv">${c.map((x) => `<div class="couv-l" data-astuce="${ESC(x.nom)}|${x.manque.length ? 'Missing: ' + ESC(x.manque.map((q) => (q === ' ' ? 'space' : q)).join(' ')) : 'Every character is there.'}"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></div>`).join('')}</div>`;
+  $('fDouble').onclick = () => changer(doubler(texte));
+  $('fNouveau').onclick = () => ouvrirNouveau();
   const f = $('fForm');
   f.addEventListener('submit', (e) => e.preventDefault());
   f.addEventListener('change', (e) => {
@@ -673,7 +675,7 @@ function brancherCode() {
     if (L[0].trim() !== nom + ':') err = `The first line must stay "${nom}:".`;
     else if (rangs.length !== H) err = `${rangs.length} rows: this font needs ${H}.`;
     else { const k = rangs.findIndex((x) => !/^[#.]+$/.test(x)); const k2 = rangs.findIndex((x) => x.length !== larg); if (k >= 0) err = `Row ${k + 1}: only # and . are allowed.`; else if (k2 >= 0) err = `Row ${k2 + 1} has ${rangs[k2].length} cells, the first row has ${larg}.`; }
-    $('codeEtat').textContent = err || 'Applied.';
+    $('codeEtat').textContent = err;
     $('codeEtat').classList.toggle('faux', !!err);
     if (!err) { const t = remplacer(p, nom, rangs); if (t) { texte = t; hist.pousser(t); stock.ecrire('pp.texte', t); ecrireDisque(); feuille(); apercu(); etat(); majColonne(); } }
   });
@@ -931,7 +933,7 @@ const MENUS = [
     '-',
     ['Command palette…', MOD + 'K', () => palette()],
     '-',
-    ['Mark all as saved', '', () => { base = texte; pb = lire(base); stock.ecrire('pp.base', base); rendre('tout'); }],
+    ['Accept all changes', '', () => { base = texte; pb = lire(base); stock.ecrire('pp.base', base); rendre('tout'); }],
   ]],
   ['Glyph', [
     ['Previous glyph', '[', () => aller(-1)],
@@ -1016,7 +1018,7 @@ function remplirMenu(liste, titre) {
       if (sous) {
         if (titre) { h += `<div class="mt mt2">${lab}</div>`; for (const s2 of sous) { if (s2 === '-') continue; actions.push(s2[2]); h += `<button class="mi retrait" role="menuitem" data-i="${actions.length - 1}"><span>${s2[0]}</span>${s2[1] ? `<kbd>${s2[1]}</kbd>` : ''}</button>`; } continue; }
         sousMenus.push(sous);
-        h += `<button class="mi a-sous" role="menuitem" aria-haspopup="menu" data-sous="${sousMenus.length - 1}"><span>${lab}</span><span class="fl">›</span></button>`;
+        h += `<button class="mi a-sous" role="menuitem" aria-haspopup="menu" data-sous="${sousMenus.length - 1}"><span>${lab}</span><svg class="fl" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>`;
         continue;
       }
       actions.push(fn);
@@ -1068,11 +1070,11 @@ addEventListener('pointerdown', (e) => { if (menuOuvert && !e.target.closest('#m
 /* Infobulles partout : un nom, une phrase qui dit ce que ça fait, le raccourci.
  * Une seule logique, déléguée : tout élément avec data-astuce (ou un title, converti). */
 const ASTUCES = {
-  '[data-tr="gauche"]': ['Shift left', 'Move the whole glyph one pixel to the left.'],
-  '[data-tr="droite"]': ['Shift right', 'Move the whole glyph one pixel to the right.'],
-  '[data-tr="haut"]': ['Shift up', 'Move the whole glyph one pixel up.'],
-  '[data-tr="bas"]': ['Shift down', 'Move the whole glyph one pixel down.'],
-  '[data-tr="miroir"]': ['Mirror', 'Flip the glyph from left to right.'],
+  '[data-tr="gauche"]': ['Shift left', ''],
+  '[data-tr="droite"]': ['Shift right', ''],
+  '[data-tr="haut"]': ['Shift up', ''],
+  '[data-tr="bas"]': ['Shift down', ''],
+  '[data-tr="miroir"]': ['Flip', 'Turn the glyph left to right. Glyph menu, Transform, for upside down.'],
   '[data-tr="gras"]': ['Bold', 'Grow every filled pixel one step to the right: a quick bold version.'],
   '[data-tr="inverser"]': ['Invert', 'Filled pixels become empty and empty ones filled.'],
   '[data-tr="vider"]': ['Clear', 'Empty the whole glyph. Undo brings it back.'],

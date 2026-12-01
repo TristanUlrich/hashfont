@@ -534,3 +534,19 @@ svg.trait { fill: none; shape-rendering: geometricPrecision; width: 18px; height
   .apercu .chips { flex-wrap: wrap; flex: 1 0 100%; }
   .apercu .champ { flex: 1 0 100%; }
 }
+
+/* Critique du 2 décembre : le noir plein réservé à Export */
+.onglets-insp button[aria-selected="true"] { background: var(--tete); color: var(--encre); font-weight: 600; }
+.onglets-insp button[aria-selected="true"] b { background: var(--ajout-fond); color: var(--ajout); }
+.g-tailles { background: none; border: 0; padding: 4px 0 2px; }
+.g-tailles figcaption { font: 11px Ronzino, sans-serif; }
+.g-nom-cv { display: block; image-rendering: pixelated; }
+.liens button canvas { display: block; image-rendering: pixelated; }
+.liens button { padding: 6px 8px; }
+.patch .tete { color: var(--gris-2); }
+.code-etat:empty { display: none; }
+@media (max-width: 1099px) {
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  .etat i, .etat u, .etat { font-size: 12px; }
+  .apercu .chips { flex-wrap: nowrap !important; overflow-x: auto; }
+}

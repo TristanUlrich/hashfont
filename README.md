@@ -7,12 +7,6 @@
   <a href="#command-line">Command line</a>
 </p>
 
-<p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/code-MIT-17181c">
-  <img alt="Font: OFL 1.1" src="https://img.shields.io/badge/font-OFL_1.1-17181c">
-  <img alt="Dependencies: none" src="https://img.shields.io/badge/dependencies-0-1f5bff">
-</p>
-
 hashfont is a free editor for pixel fonts, the bitmap fonts you see in games, retro
 interfaces, terminals and small screens. You draw each letter on a grid in your browser
 and download a real font file (TTF, WOFF2, BDF and more).
@@ -22,14 +16,18 @@ The font is a plain text file. Every letter is a small block of
 agent. The editor and the file stay in sync, so you and your agent can draw the same font
 at the same time.
 
-![Drawing a single-storey a: added pixels turn blue, removed ones orange, the sample text updates, then the change appears as git will record it](docs/public/demo.gif)
+![The Spanish ¿ is missing: copy the ?, flip it, move it down, and ¿Qué tal? appears in the sample. Checks now counts it.](docs/public/demo.gif)
 
 ## Why a text file
 
-A glyph in hashfont looks like this:
+A glyph in hashfont looks like this, every row of the line written out:
 
 ```
 a:
+......
+......
+......
+......
 ......
 .####.
 ....##
@@ -37,6 +35,7 @@ a:
 ##..##
 ##..##
 .#####
+......
 ......
 ```
 
@@ -85,6 +84,17 @@ dependencies.
 <sub>Until the first npm release, use a copy of the repository:
 `git clone https://github.com/TristanUlrich/hashfont` then
 `node hashfont/cli/hashfont.mjs edit my-font.txt`.</sub>
+
+## See it work
+
+| | |
+|---|---|
+| ![An AI agent rewrites the k in the file while the editor redraws it](docs/public/demo-agent.gif) | ![Drawing with a finger on a phone](docs/public/demo-phone.gif) |
+| **Your agent edits the file, the editor follows.** The terminal on the left is the agent; on the right, the page redraws the k row by row. | **On a phone.** Tap pixels, the sample updates below. |
+| ![Starting a new 3 by 5 font from a preset and drawing an A](docs/public/demo-new-font.gif) | ![Moving the dot of the i one row up with the selection tool](docs/public/demo-select.gif) |
+| **A new font from a preset.** Seven grids, from 3 by 5 to 32 px tall. | **Select and move.** Give the i's dot one more row of air. |
+
+![Switching between the spacing, kerning, pangram and figures samples](docs/public/demo-samples.gif)
 
 ## Use it with an AI agent
 
@@ -250,13 +260,13 @@ on the roadmap.
 
 Issues and pull requests are welcome. The code has no dependencies and no build step:
 open `app/index.html` through any static server, or run `node cli/hashfont.mjs edit`.
-`core/` is shared by the editor and the command line. See [AGENTS.md](AGENTS.md) for a
-short tour.
+See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you work with an AI agent.
 
 ## License
 
 Code under the [MIT license](LICENSE). Carreau, the demo font, under the
 [SIL Open Font License 1.1](fonts/OFL.txt). The interface fonts Ronzino and Necto Mono are
-by Collletttivo, under the SIL Open Font License 1.1 (`app/polices/licences/`).
+by Collletttivo, under the SIL Open Font License 1.1 (`app/polices/licences/`). See
+[NOTICE](NOTICE).
 
 Made by Tristan Ulrich.
