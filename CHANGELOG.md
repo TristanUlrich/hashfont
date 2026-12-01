@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (December 2026)
+
+The library.
+
+- An open library of 119 free pixel fonts in 40 families, in its own repository
+  ([hashfont-library](https://github.com/TristanUlrich/hashfont-library)), browsable below
+  the editor: preview your text in every font, filter by style, height, writing system and
+  width, list or grid.
+- A page for every font at its own address (`#font/spleen-8x16`): sizes, every glyph shown
+  as pixels and as text, measures, writing systems, languages, license and credit line,
+  downloads, open in the editor.
+- Open BDF and YAFF fonts in the editor, and `hashfont import` on the command line.
+- Dark theme, following the system or set in View, Theme.
+- Large fonts (Chinese, Japanese, Korean) open without freezing: the glyph list draws only
+  what is on screen, exports are computed when needed.
+
 ## 0.1.0 (December 2026)
 
 First public version.

@@ -12,7 +12,7 @@
 const COULEURS = (el) => {
   const s = getComputedStyle(document.documentElement);
   const v = (n) => s.getPropertyValue(n).trim();
-  return { blanc: v('--blanc'), tete: v('--tete'), trait: v('--trait'), traitFort: v('--trait-fort'), encre: v('--encre'), gris: v('--gris'), gris2: v('--gris-2'), ajout: v('--ajout'), retrait: v('--retrait'), curseur: v('--curseur'), hors: '#f6f6f2' };
+  return { blanc: v('--blanc'), tete: v('--tete'), trait: v('--trait'), traitFort: v('--trait-fort'), encre: v('--encre'), gris: v('--gris'), gris2: v('--gris-2'), ajout: v('--ajout'), retrait: v('--retrait'), curseur: v('--curseur'), hors: v('--hors-a'), actif: v('--actif'), voile: v('--voile-case') };
 };
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 
@@ -158,7 +158,7 @@ export class Feuille {
     if (d.image) { k.globalAlpha = .32; k.imageSmoothingEnabled = true; k.drawImage(d.image, X(0), Y(0), W * c, H * c); k.globalAlpha = 1; }
     // fantôme : une autre lettre ou la version enregistrée, en gris très clair
     if (d.fantome) {
-      k.fillStyle = 'rgba(23,24,28,.10)';
+      k.fillStyle = C.voile;
       for (let y = y0; y < Math.min(y1, d.fantome.length); y++) for (let x = x0; x < Math.min(cols, d.fantome[y].length); x++) if (d.fantome[y][x] === '#') plein(X(x), Y(y), c, c);
     }
     // les pixels
@@ -212,7 +212,7 @@ export class Feuille {
     for (let x = x0; x < cols; x++) {
       if ((x % pas) && x !== cx) continue;
       if (X(x) + c / 2 < G) continue;
-      if (x === cx) { k.fillStyle = '#e6e6e1'; k.fillRect(X(x), 0, c, T - 1); }
+      if (x === cx) { k.fillStyle = C.actif; k.fillRect(X(x), 0, c, T - 1); }
       k.fillStyle = x === cx ? C.encre : x >= W ? C.gris2 : C.gris; k.fillText(COL(x), X(x) + c / 2, T / 2);
     }
     k.textAlign = 'right';
@@ -220,7 +220,7 @@ export class Feuille {
     for (let y = y0; y < y1; y++) {
       const yy = Y(y) + c / 2;
       if (yy < T) continue;
-      if (y === cy) { k.fillStyle = '#e6e6e1'; k.fillRect(0, Y(y), G - 1, c); }
+      if (y === cy) { k.fillStyle = C.actif; k.fillRect(0, Y(y), G - 1, c); }
       const nomL = noms[y];
       if (c >= 22 && nomL) {
         k.fillStyle = y === cy ? C.encre : C.gris; k.font = '11px Ronzino, system-ui, sans-serif'; k.fillText(String(y + 1), G - 8, yy - 6);

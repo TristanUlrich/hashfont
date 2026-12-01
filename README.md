@@ -1,17 +1,19 @@
-<p align="center"><img src="docs/public/banner.png" alt="hashfont: a pixel font editor where the font is a text file" width="100%"></p>
+<p align="center"><img src="docs/public/banner.png" alt="hashfont: a pixel font editor and an open library of free pixel fonts, each glyph written as # and . in plain text" width="100%"></p>
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
+  <a href="#the-library">The library</a> ·
   <a href="#use-it-with-an-ai-agent">With an AI agent</a> ·
   <a href="docs/FORMAT.md">The file format</a> ·
   <a href="#command-line">Command line</a>
 </p>
 
-hashfont is a free editor for pixel fonts, the bitmap fonts you see in games, retro
-interfaces, terminals and small screens. You draw each letter on a grid in your browser
-and download a real font file (TTF, WOFF2, BDF and more).
+hashfont is a free editor and an open library for pixel fonts, the bitmap fonts you see in
+games, retro interfaces, terminals and small screens. Draw a font letter by letter in your
+browser, or start from one of the free fonts in the library (Spleen, Cozette, Silkscreen,
+Jersey and more), make it yours, and download a real font file: TTF, WOFF2, BDF and more.
 
-The font is a plain text file. Every letter is a small block of
+Every font, yours and the library's, is a plain text file. Each letter is a small block of
 `#` and `.` that you can read, change in any editor, review in git, and hand to an AI
 agent. The editor and the file stay in sync, so you and your agent can draw the same font
 at the same time.
@@ -132,6 +134,29 @@ npx hashfont build  hud.txt -o dist           # export the font files
 The command exits with an error code while errors remain, so it also works in CI. For
 agents that support skills, [`skill/SKILL.md`](skill/SKILL.md) teaches the format and the
 rules of a good pixel font.
+
+## The library
+
+hashfont comes with an open library of pixel fonts written in the same format: 119 fonts in
+40 families today, from 6 to 43 pixels tall, 337,083 glyphs in all. Terminal faces (Spleen,
+the classic X11 Fixed, Leggie, Cozette, Gohufont), 36 fonts from old IBM and compatible PCs,
+display and game faces (Jersey, Retro Pixel, Monocraft, Silkscreen), blackletter (Jacquard),
+and fonts that also write Japanese, Chinese and Korean (Ark Pixel, Fusion Pixel, Galmuri).
+Every one may be used, changed and shared, including in products you sell, under its own
+license (OFL, MIT, BSD, CC BY, CC BY-SA or public domain).
+
+![Type a sentence and every font shows it; filter the terminal faces, open Spleen, pick a size and a glyph, then open it in the editor.](docs/public/demo-library.gif)
+
+Scroll below the editor to reach it. Type your own text to preview every font at once,
+filter by style, height, writing system or width, and open a font's page to see all its
+glyphs (each one also as text), its measures, the languages it covers and the attribution
+to copy. Then open it in the editor to make your version, or download it as TTF, WOFF2, BDF
+or text. Each font has its own address, like `#font/spleen-8x16`, to share.
+
+Each font lives in its own folder in
+[hashfont-library](https://github.com/TristanUlrich/hashfont-library) with its original
+license, its source and the date it was converted. To add yours, send a pull request: the
+library checks the file and builds it like the others.
 
 ## The editor
 

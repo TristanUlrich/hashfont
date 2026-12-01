@@ -5,6 +5,7 @@
  *   hashfont check font.txt [--json]     list problems, with line numbers
  *   hashfont render font.txt "Hello" [-o out.png] [--scale 4]   draw text to a PNG
  *   hashfont build font.txt [-o dist]    write .ttf .woff2 .bdf .yaff .css
+ *   hashfont import font.bdf [-o font.txt]  convert a BDF or YAFF font to hashfont text
  *
  * Made to be driven by people and by AI agents alike: every command reads and writes
  * plain files, `check --json` gives machine-readable problems, `render` lets an agent
@@ -17,6 +18,7 @@ import { lire, poser, couper, hauteur } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, css } from '../core/formats.js';
 import { controler } from '../core/controle.js';
+import { importer } from '../core/importer.js';
 
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -27,7 +29,8 @@ function readFileSync0() { return `hashfont: pixel fonts written as text
   hashfont edit  font.txt                open the editor, live-synced with the file
   hashfont check font.txt [--json]       list problems with line numbers
   hashfont render font.txt "Hello" [-o out.png] [--scale 4]
-  hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css`; }
+  hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css
+  hashfont import font.bdf [-o font.txt] convert a BDF or YAFF font`; }
 
 /* Un PNG à la main : zlib est fourni par Node. */
 function png(w, h, px) {
@@ -44,6 +47,14 @@ if (!cmd || cmd === 'help' || cmd === '--help') aide();
 if (cmd === 'edit') {
   process.argv = [process.argv[0], join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs'), ...args];
   await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs')).href);
+} else if (cmd === 'import') {
+  const src = args.find((a) => /\.(bdf|yaff)$/i.test(a));
+  if (!src) aide();
+  const t = importer(src, await readFile(src, 'utf8'), { licence: opt('--license', ''), auteur: opt('--author', '') });
+  const out = opt('-o', basename(src).replace(/\.(bdf|yaff)$/i, '.txt'));
+  await writeFile(out, t);
+  const q = lire(t);
+  console.log(`Wrote ${out}: ${q.glyphes.size} glyphs, ${q.meta.ascent + q.meta.descent} px tall.`);
 } else {
   if (!fichier) aide();
   const p = lire(await readFile(fichier, 'utf8'));

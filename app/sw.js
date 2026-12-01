@@ -1,7 +1,7 @@
 /* Hors ligne : on garde une copie de l'éditeur, on sert le réseau d'abord quand il
  * répond (pour avoir la dernière version), la copie sinon. Rien ne tourne au repos. */
-const CACHE = 'hashfont-v2';
-const FICHIERS = ['./', 'index.html', 'app.css', 'app.js', 'feuille.js', 'textes.js', 'manifest.webmanifest',
+const CACHE = 'hashfont-v3';
+const FICHIERS = ['./', 'index.html', 'app.css', 'app.js', 'theme.js', 'feuille.js', 'textes.js', 'manifest.webmanifest',
   '../core/format.js', '../core/export.js', '../core/formats.js', '../core/creer.js', '../core/controle.js',
   '../fonts/carreau.txt', 'polices/Ronzino-Regular.woff2', 'polices/Ronzino-Medium.woff2', 'polices/Ronzino-Bold.woff2',
   'polices/NectoMono-Regular.woff2', 'icones/icon-192.png', 'icones/favicon.svg'];
