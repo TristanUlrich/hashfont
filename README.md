@@ -1,106 +1,262 @@
-<p align="center"><img src="app/icones/icon-192.png" width="72" alt=""></p>
+<p align="center"><img src="docs/public/banner.png" alt="hashfont: a pixel font editor where the font is a text file" width="100%"></p>
 
-<h1 align="center">hashfont</h1>
+<p align="center">
+  <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
+  <a href="#use-it-with-an-ai-agent">With an AI agent</a> ·
+  <a href="docs/FORMAT.md">The file format</a> ·
+  <a href="#command-line">Command line</a>
+</p>
 
-<p align="center"><b>Pixel fonts written as text.</b><br>
-hashfont is an editor that works like a spreadsheet. Your changes read like code, an AI agent can draw next to you, and you export a real font.</p>
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/code-MIT-17181c">
+  <img alt="Font: OFL 1.1" src="https://img.shields.io/badge/font-OFL_1.1-17181c">
+  <img alt="Dependencies: none" src="https://img.shields.io/badge/dependencies-0-1f5bff">
+</p>
 
-<p align="center"><a href="https://tristanulrich.github.io/hashfont/app/"><b>Try it in your browser</b></a> · <a href="docs/FORMAT.md">The format</a> · <a href="skill/SKILL.md">Skill for AI agents</a></p>
+hashfont is a free editor for pixel fonts, the bitmap fonts you see in games, retro
+interfaces, terminals and small screens. You draw each letter on a grid in your browser
+and download a real font file (TTF, WOFF2, BDF and more).
 
-![The hashfont editor: glyph list, the sheet where every cell is a pixel, and the glyph's source with its changes](docs/public/screenshot.png)
+The font is a plain text file. Every letter is a small block of
+`#` and `.` that you can read, change in any editor, review in git, and hand to an AI
+agent. The editor and the file stay in sync, so you and your agent can draw the same font
+at the same time.
 
-## The idea
+![Drawing a single-storey a: added pixels turn blue, removed ones orange, the sample text updates, then the change appears as git will record it](docs/public/demo.gif)
 
-A hashfont font is one plain text file. Every glyph is a block of `#` and `.`:
+## Why a text file
+
+A glyph in hashfont looks like this:
 
 ```
-A:
+a:
 ......
 .####.
+....##
+.#####
 ##..##
 ##..##
-######
-##..##
-##..##
+.#####
 ......
 ```
 
-This has three consequences.
+So a change to a letter is a change to a few lines, and git shows exactly what happened:
 
-- You can read the file. It is a picture of the font.
-- Git can review it. Change a pixel and the diff shows the glyph and the row that changed. Two people drawing two glyphs never conflict.
-- An AI agent can write it. Language models edit text well. Ask yours for a pixel font and it writes the file, checks it, looks at a rendered sample and fixes it. You correct pixels by hand in the editor at the same time.
+```diff
+ a:
+ ......
+-.####.
+-....##
+-.#####
++.#####
++##..##
++##..##
+ ##..##
+ ##..##
+ .#####
+```
 
-## Quick start
+Three things follow from that:
+
+- You can read and fix a font without the editor. Any text editor works.
+- A pull request shows which letters changed, row by row. Two people drawing two letters
+  never conflict.
+- AI agents can draw. Language models edit text well and binary font files badly.
+  hashfont gives them a format they can write and a checker that tells them what to fix.
+  A renderer lets them look at the result.
+
+## Try it
+
+In your browser, nothing to install:
+[tristanulrich.github.io/hashfont](https://tristanulrich.github.io/hashfont/app/). Your
+work stays in your browser. It works offline and installs on a phone.
+
+On your computer, linked to a file:
 
 ```sh
 npx hashfont edit my-font.txt
 ```
 
-This opens the editor in your browser, synced live with `my-font.txt`. If the file does not exist, it is created from the Carreau demo font. Edit the file in any editor, or let your agent do it, and the page updates. Draw in the page and the file is written back.
+This starts a small local server and opens the editor, synced with `my-font.txt` (created
+from the Carreau demo font if it does not exist). Change the file anywhere and the page
+updates. Draw in the page and the file is written back. Node 18 or newer, no
+dependencies.
 
-No account, no server, no dependencies. It needs Node 18 or newer.
+<sub>Until the first npm release, use a copy of the repository:
+`git clone https://github.com/TristanUlrich/hashfont` then
+`node hashfont/cli/hashfont.mjs edit my-font.txt`.</sub>
 
-Until the first release on npm, run it from a copy of this repository:
+## Use it with an AI agent
 
-```sh
-git clone https://github.com/TristanUlrich/hashfont
-node hashfont/cli/hashfont.mjs edit my-font.txt
+Open the editor, then ask your agent (Claude Code, Codex, Cursor…) for what you want:
+
+```
+Draw a 7 px tall pixel font for a space game, capitals and figures only,
+in fonts/hud.txt. Run hashfont check after each change and fix what it reports.
 ```
 
-## With an AI agent
+You watch the letters appear in the editor while the agent writes them, and you correct a
+pixel yourself whenever you like. The agent sees your changes the next time it reads the
+file.
 
-Give your agent the skill in [`skill/SKILL.md`](skill/SKILL.md), or just these commands:
+Three commands make the loop work:
 
 ```sh
-npx hashfont check  my-font.txt --json            # problems, with line numbers
-npx hashfont render my-font.txt "Hello" -o a.png  # look at what you drew
-npx hashfont build  my-font.txt -o dist           # TTF, WOFF2, BDF, YAFF, CSS
+npx hashfont check  hud.txt --json            # what is wrong, with line numbers
+npx hashfont render hud.txt "HELLO" -o a.png  # look at the result
+npx hashfont build  hud.txt -o dist           # export the font files
 ```
 
-`check --json` is written for agents. Each problem comes with a level, a code, a line number and a sentence saying what to do. The agent can loop until no errors are left.
+`check --json` is written for agents. Each problem says where it is and what to do, for example:
+
+```json
+{
+  "level": "error",
+  "code": "width",
+  "line": 212,
+  "glyph": "g",
+  "message": "g has rows of different widths. Every row of a glyph must have the same length."
+}
+```
+
+The command exits with an error code while errors remain, so it also works in CI. For
+agents that support skills, [`skill/SKILL.md`](skill/SKILL.md) teaches the format and the
+rules of a good pixel font.
 
 ## The editor
 
-- Sheet: every cell is a pixel with an address (B7). A formula bar shows the row as it is written in the file. Type `##..##` and press Enter.
-- Tools: select and move, pen, eraser, line, box, fill, and mirror drawing for symmetric letters. Right click erases. Paint past the edge to widen a glyph.
-- Changes: added pixels show in blue, removed ones in orange, next to the exact lines git will record. You can save named versions and compare them.
-- Source: the glyph's text block, editable right next to the drawing.
-- Samples: Auto puts the glyph you draw inside real words and between spacing letters (`nngnn oogoo`). Other samples are Spacing, Kerning, Pangram, Figures, or your own text.
-- Checks: empty glyphs, uneven rows, missing characters per language, broken compositions.
-- Composed accents: `é = e + acute`. Draw the mark once and every accented letter follows.
-- Learn: what a glyph is, the lines of a font, spacing and kerning, explained inside the tool.
-- Also: zoom and pan like a design tool, resizable panels, focus mode, a command palette (`Ctrl K`), sharing a font as a link, offline use, installation on a phone.
+![The editor: glyph list, the sheet where each cell is a pixel, and the inspector with the glyph's source](docs/public/screenshot.png)
+
+**Draw**
+- A sheet where each cell is a pixel, with spreadsheet addresses (B7) and a formula bar:
+  type a row like `##..##` and press Enter.
+- Pen, eraser, line, box, fill, select and move, and mirror drawing for symmetric letters.
+  Right click erases. Painting past the edge widens the letter.
+- Zoom and pan like a design tool. Undo everything. Every tool has a one-key shortcut.
+
+**Review**
+- Changes are marked on the sheet: added pixels in blue, removed ones in orange.
+- The inspector shows each letter's source as code, editable, and the change as git will
+  record it. Save named versions and compare with any of them.
+
+**Test**
+- Sample text that follows the letter you are drawing: real words that contain it, then the
+  classic spacing test (`nnann ooaoo`). Spacing, kerning, pangram and figure samples, or
+  your own text.
+- Every sample at every sharp size, from 1x to 4x.
+- Checks: uneven rows, empty letters, broken accents, missing characters for English,
+  French, German, Spanish and Portuguese.
+
+**Learn**
+- A guide inside the tool: what a glyph is, the lines of a font, rules of a good pixel
+  font, readability at small sizes, using your font on a website or in a game.
+
+![Changes, Checks and Learn in the inspector](docs/public/panels.png)
 
 ## Export
 
-| Format | For |
+| Format | Use it for |
 |---|---|
 | WOFF2 | Websites |
-| TTF | Computers, apps, games |
-| BDF | Terminals, X11, small screens |
+| TTF | Computers, apps, game engines |
+| BDF | Terminals, X11, microcontrollers and small screens |
 | YAFF | [monobit](https://github.com/robhagemans/monobit), which converts to about sixty bitmap formats |
-| PNG + JSON | Game engines: a sprite sheet and the position of every glyph |
+| PNG + JSON | A sprite sheet and the position of every letter, for custom game text |
 | CSS | `@font-face`, ready to paste |
 
-Font files are written byte by byte, without a library. Each island of touching pixels becomes one outline, so there are no seams between pixels. The font stays sharp at every multiple of its height.
+Font files are written byte by byte, without a library. Each connected group of pixels
+becomes one outline, so no hairlines appear between pixels, and the font is sharp at every
+whole multiple of its height.
+
+![Every size and every export, with the real size of each file](docs/public/specimen.png)
+
+## On a phone
+
+<img src="docs/public/mobile.png" alt="hashfont on a phone" width="300" align="right">
+
+The whole editor works on a phone: draw with a finger, two fingers to zoom and pan,
+letters as tabs at the bottom like the sheets of a spreadsheet. Add it to your home screen
+and it works without a connection.
+
+<br clear="right">
+
+## The format
+
+One file per font. Settings at the top, then one block per letter, then compositions and
+kerning:
+
+```
+name        Carreau
+ascent      11     // rows above the baseline
+descent     2      // rows below
+spacing     2      // empty columns after each letter
+
+é = e + acute      // accents are composed, drawn once
+kern T o -1        // pull o one pixel closer after T
+```
+
+The full description is in [docs/FORMAT.md](docs/FORMAT.md). The setting names follow
+[YAFF](https://github.com/robhagemans/monobit/blob/master/YAFF.md), the closest open text
+format for bitmap fonts.
+
+## Command line
+
+```
+hashfont edit   font.txt                   open the editor, live-synced with the file
+hashfont check  font.txt [--json]          list problems with line numbers
+hashfont render font.txt "Text" [-o a.png] [--scale 4]
+hashfont build  font.txt [-o dist]         write TTF, WOFF2, BDF, YAFF and CSS
+```
+
+`edit` listens on 127.0.0.1 only. Each run gets a random key that only the page it opens
+knows, so no other website can read or change your file.
 
 ## How it compares
 
 | | hashfont | BitFontMaker2 | Bits'N'Picas | monobit |
 |---|---|---|---|---|
-| Runs in the browser | yes | yes | no (desktop) | no (command line) |
-| Source you can read and diff | yes | no | no | yes (YAFF) |
-| Built for AI agents | yes | no | no | no |
+| Runs in the browser | yes | yes | no, desktop | no, command line |
+| Source you can read and diff | yes | no | no | yes, YAFF |
+| Made to work with AI agents | yes | no | no | no |
 | Open source | yes | no | yes | yes |
-| TTF / WOFF2 export | yes | through other tools | TTF | no outlines |
+| TTF and WOFF2 export | yes | through other tools | TTF | bitmap only |
 
-monobit is the best converter between bitmap formats. hashfont exports YAFF, so you can use the two together.
+If you need to convert between dozens of bitmap formats, monobit is the tool. hashfont
+exports YAFF so the two work together.
 
-## Licenses
+## Questions
 
-- Code: [MIT](LICENSE).
-- Carreau, the demo font in `fonts/`: [SIL Open Font License 1.1](fonts/OFL.txt).
-- Interface fonts Ronzino and Necto Mono by Collletttivo: SIL Open Font License 1.1, in `app/polices/licences/`.
+**Is it free?** Yes. The code is MIT. Fonts you make are yours, under the license you
+choose in the Font tab.
+
+**Where is my work saved?** In the browser version, in your browser's storage on your
+device. With `hashfont edit`, in your file. Nothing is sent anywhere. There is no account
+and no server.
+
+**Can I open an existing font?** You can open any hashfont `.txt` file, trace an image
+into a letter, or start from a preset (3 by 5 up to 32 px). Importing TTF and BDF files is
+on the roadmap.
+
+**Does it do color or vector fonts?** No. It only makes one-color pixel fonts.
+
+## Roadmap
+
+- Import BDF, YAFF and pixel TTF fonts, and slice a sprite sheet into letters
+- Visual kerning and a clickable history
+- A GitHub Action that posts a before/after image of changed letters on pull requests
+- More demo fonts, from tiny 3 by 5 to detailed 16 px
+
+## Contributing
+
+Issues and pull requests are welcome. The code has no dependencies and no build step:
+open `app/index.html` through any static server, or run `node cli/hashfont.mjs edit`.
+`core/` is shared by the editor and the command line. See [AGENTS.md](AGENTS.md) for a
+short tour.
+
+## License
+
+Code under the [MIT license](LICENSE). Carreau, the demo font, under the
+[SIL Open Font License 1.1](fonts/OFL.txt). The interface fonts Ronzino and Necto Mono are
+by Collletttivo, under the SIL Open Font License 1.1 (`app/polices/licences/`).
 
 Made by Tristan Ulrich.

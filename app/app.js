@@ -130,12 +130,26 @@ const GROUPES = [
   ['Marks and parts', (n) => [...n].length > 1],
 ];
 function tousLesNoms() { return [...p.glyphes.keys(), ...p.composes.keys()]; }
+/* Dessiner des pixels de police sur un nombre entier de pixels d'écran. Sur un écran à
+ * densité non entière (2,625 sur beaucoup d'Android), dessiner en points CSS fait tomber
+ * certains pixels sur 2 pixels réels et d'autres sur 3 : écarts irréguliers et fines
+ * lignes blanches dans les lettres. Ici chaque pixel de police vaut exactement pp pixels réels. */
+function toile(cv, cols, rangs, t) {
+  const d = window.devicePixelRatio || 1;
+  const pp = Math.max(1, Math.round(t * d));
+  cv.width = Math.max(1, cols * pp); cv.height = Math.max(1, rangs * pp);
+  cv.style.width = cv.width / d + 'px'; cv.style.height = cv.height / d + 'px';
+  const k = cv.getContext('2d');
+  k.setTransform(1, 0, 0, 1, 0, 0);
+  return { k, pp, d };
+}
+const colsPour = (wCss, t) => { const d = window.devicePixelRatio || 1; return Math.floor((wCss * d) / Math.max(1, Math.round(t * d))); };
 function vignette(cv, n, actif, t = 2) {
   const r = grille(p, n);
   if (!r) return;
-  const ctx = net(cv, r[0].length * t, r.length * t);
-  ctx.fillStyle = actif ? v('--fond') : v('--encre');
-  r.forEach((row, y) => [...row].forEach((c, x) => c === '#' && ctx.fillRect(x * t, y * t, t, t)));
+  const { k, pp } = toile(cv, r[0].length, r.length, t);
+  k.fillStyle = actif ? v('--fond') : v('--encre');
+  r.forEach((row, y) => [...row].forEach((c, x) => c === '#' && k.fillRect(x * pp, y * pp, pp, pp)));
 }
 let cleColonne = '';
 function colonne(filtre = '') {
@@ -250,7 +264,7 @@ function feuille() {
     $('compose').querySelectorAll('[data-aller]').forEach((b) => b.onclick = () => choisir(b.dataset.aller));
   }
   $('largeur').textContent = W + ' px';
-  const u = $('unUn'); const cx = net(u, W, H); cx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && cx.fillRect(x, y, 1, 1)));
+  const u = $('unUn'); const { k: cx, pp: up } = toile(u, W, H, 1); cx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && cx.fillRect(x * up, y * up, up, up)));
   majZoom();
   formule();
 }
@@ -500,7 +514,7 @@ function inspecteur() {
     <h4 class="aide-h">Used by <button class="insp-q" data-learn="compose" aria-label="About composed glyphs">?</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}">${ESC(k)}</button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
     <h4 class="aide-h">Kerning <button class="insp-q" data-learn="width" aria-label="About kerning">?</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<p class="vide">No pair. Kerning moves two letters closer when they look apart, like T and o.</p>'}`;
     box.querySelectorAll('[data-aller]').forEach((b) => b.onclick = () => choisir(b.dataset.aller));
-    box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const k = +cv.dataset.k; const ctx = net(cv, W * k, H * k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * k, y * k, k, k))); });
+    box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
     if (!compose) brancherCode();
     const pr = $('paires');
     if (pr) for (const [k, val] of kerns) {
@@ -726,9 +740,9 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-le
 /* ---------- Aperçu, spécimen, export ---------- */
 function dessinerLigne(cv, txt, t, couleur, police = p) {
   const { largeur } = poser(police, txt || ' ');
-  const ctx = net(cv, Math.max(1, largeur) * t, hauteur(police) * t);
-  ctx.fillStyle = couleur;
-  ecrire(ctx, police, txt, 0, 0, t, (c, x, y, s, abs) => { c.globalAlpha = abs ? .35 : 1; c.fillRect(x, y, s, s); });
+  const { k, pp } = toile(cv, Math.max(1, largeur), hauteur(police), t);
+  k.fillStyle = couleur;
+  ecrire(k, police, txt, 0, 0, pp, (c, x, y, s, abs) => { c.globalAlpha = abs ? .35 : 1; c.fillRect(x, y, s, s); });
 }
 function apercu() {
   const el = document.querySelector('.apercu');
@@ -737,12 +751,13 @@ function apercu() {
   document.querySelectorAll('[data-chips] button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mode === essai.mode));
   const w = el.clientWidth - 24;
   const t = innerWidth >= 1100 ? 3 : 2;
-  const lignes = couper(p, txt, Math.floor(w / t)).slice(0, 2);
+  const cols = colsPour(w, t);
+  const lignes = couper(p, txt, cols).slice(0, 2);
   const H = hauteur(p);
   const cv = el.querySelector('canvas');
-  const ctx = net(cv, w, lignes.length * (H + 2) * t);
-  ctx.fillStyle = v('--encre');
-  lignes.forEach((l, i) => ecrire(ctx, p, l, 0, i * (H + 2) * t, t, (c, x, y, s, abs) => { c.globalAlpha = abs ? .3 : 1; c.fillRect(x, y, s, s); }));
+  const { k, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, t);
+  k.fillStyle = v('--encre');
+  lignes.forEach((l, i) => ecrire(k, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s, abs) => { c.globalAlpha = abs ? .3 : 1; c.fillRect(x, y, s, s); }));
 }
 document.querySelectorAll('[data-chips]').forEach((box) => {
   box.innerHTML = ESSAIS.map(([m, n]) => `<button data-mode="${m}" title="${m === 'auto' ? 'Words with the glyph you are drawing' : n}">${n}</button>`).join('');
@@ -759,11 +774,12 @@ function specimen() {
     d.innerHTML = `<b>${hauteur(p) * k} px</b>`;
     const cv = document.createElement('canvas');
     d.append(cv); box.append(d);
-    const lignes = couper(p, texteCourant(), Math.floor(w / k));
+    const cols = colsPour(w, k);
+    const lignes = couper(p, texteCourant(), cols);
     const H = hauteur(p);
-    const ctx = net(cv, w, lignes.length * (H + 2) * k);
+    const { k: ctx, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, k);
     ctx.fillStyle = v('--sur-sombre');
-    lignes.forEach((l, i) => ecrire(ctx, p, l, 0, i * (H + 2) * k, k, (c, x, y, s) => c.fillRect(x, y, s, s)));
+    lignes.forEach((l, i) => ecrire(ctx, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s) => c.fillRect(x, y, s, s)));
   }
 }
 let fichiers = null;
@@ -851,7 +867,18 @@ addEventListener('keydown', (e) => {
 function vues() { document.querySelectorAll('[data-vue]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vue === vue)); }
 document.querySelectorAll('[data-vue]').forEach((b) => b.onclick = () => { vue = b.dataset.vue; vues(); feuille(); });
 $('chercher').addEventListener('input', () => colonne($('chercher').value));
-$('chercher').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = document.querySelector('#groupes .case'); b && b.click(); $('chercher').blur(); } if (e.key === 'Escape') $('chercher').blur(); });
+$('chercher').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    // la lettre tapée exactement d'abord (g et non G), sinon le premier résultat
+    const q = $('chercher').value.trim();
+    const exact = [...document.querySelectorAll('#groupes .case')].find((b) => b.dataset.n === q || (q === ' ' && b.dataset.n === 'space'));
+    const b = exact || document.querySelector('#groupes .case');
+    $('chercher').value = '';
+    if (b) choisir(b.dataset.n); else colonne('');
+    $('chercher').blur();
+  }
+  if (e.key === 'Escape') { $('chercher').value = ''; colonne(''); $('chercher').blur(); }
+});
 $('annuler').onclick = () => annulerRetablir(-1);
 $('retablir').onclick = () => annulerRetablir(1);
 $('fermerR').onclick = () => { $('raccourcis').hidden = true; };
