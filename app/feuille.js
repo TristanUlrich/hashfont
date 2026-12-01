@@ -59,7 +59,7 @@ export class Feuille {
     this.c = Math.max(4, Math.min(64, Math.floor(Math.min(zw / (W + 3), zh / H))));
     this.cAjuste = this.c;
     // la lettre et ses trois colonnes de marge, centrées ensemble
-    this.ox = Math.max(0, Math.floor((zw - (W + 3) * this.c) / 2)) + 8;
+    this.ox = this.c; // la colonne A tout près des numéros, une case de marge
     this.oy = Math.max(0, Math.floor((zh - H * this.c) / 2)) + 8;
     this.ajuste = true;
     this.demander();
@@ -169,7 +169,7 @@ export class Feuille {
         let on = row[x] === '#';
         if (flot && flot.masque && x >= flot.x0 && x < flot.x0 + flot.w && y >= flot.y0 && y < flot.y0 + flot.h && flot.masque[y - flot.y0][x - flot.x0]) on = false;
         const avant = b && b[x] === '#';
-        if (on) { k.fillStyle = d.montrer && b && !avant ? C.ajout : C.encre; plein(X(x), Y(y), c, c); }
+        if (on) { k.fillStyle = C.encre; plein(X(x), Y(y), c, c); if (d.montrer && b && !avant) { k.fillStyle = C.ajout; const l = Math.max(2, Math.round(c * .14)); plein(X(x), Y(y), c, l); plein(X(x), Y(y) + c - l, c, l); plein(X(x), Y(y), l, c); plein(X(x) + c - l, Y(y), l, c); } }
         else if (avant) { k.strokeStyle = C.retrait; const l = Math.max(1.5, c * .1); k.lineWidth = l; k.strokeRect(X(x) + l / 2 + .5, Y(y) + l / 2 + .5, c - l - 1, c - l - 1); }
       }
     }

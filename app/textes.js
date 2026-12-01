@@ -64,11 +64,12 @@ export function texteEssai(mode, nom, a = () => true) {
   const bas = ch.toLowerCase();
   let mots;
   if (/[a-z]/i.test(ch) && !/[à-ÿÀ-ß]/.test(ch)) {
-    mots = MOTS.filter((m) => m.includes(bas) && [...m].every(a));
-    mots.sort((x, y) => x.indexOf(bas) - y.indexOf(bas) || x.length - y.length);
+    // une capitale se teste dans des mots en capitales, une minuscule dans des mots en minuscules
+    const haut = ch !== bas;
+    mots = MOTS.filter((m) => m.includes(bas)).map((m) => (haut ? m.toUpperCase() : m)).filter((m) => [...m].every(a));
+    mots.sort((x, y) => x.toLowerCase().indexOf(bas) - y.toLowerCase().indexOf(bas) || x.length - y.length);
     const pris = []; for (const m of mots) { if (pris.length >= 4) break; if (!pris.some((q) => q.slice(0, 3) === m.slice(0, 3))) pris.push(m); }
-    mots = pris.map((m) => (ch === bas ? m : m[0].toUpperCase() + m.slice(1).replace(new RegExp(bas, 'g'), ch)));
-    if (ch !== bas) mots = mots.map((m) => m.toUpperCase().includes(ch) ? m : m);
+    mots = pris;
   } else if (/[0-9]/.test(ch)) {
     mots = [`${ch}${ch} km`, `${ch}0${ch}`, `1${ch}:4${ch}`, `$${ch}.99`];
   } else if (/\p{L}/u.test(ch)) {
