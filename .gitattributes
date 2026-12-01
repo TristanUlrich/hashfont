@@ -1,0 +1,2 @@
+# With `git config diff.hashfont.xfuncname '^([^#. ].*):$'`, git names the glyph in every hunk header.
+*.txt diff=hashfont

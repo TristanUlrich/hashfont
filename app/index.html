@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>carreau.txt · hashfont</title>
+<meta name="description" content="Draw pixel fonts written as text. Every glyph is a block of # and . that git can diff and an AI agent can write. Export TTF, WOFF2, BDF, YAFF.">
+<meta name="theme-color" content="#fbfbf9">
+<meta property="og:title" content="hashfont: pixel fonts written as text">
+<meta property="og:description" content="Draw in a spreadsheet-like editor, review changes like code, let your AI agent draw with you. Export TTF, WOFF2, BDF and more. Free and open source.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://tristanulrich.github.io/hashfont/app/icones/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://tristanulrich.github.io/hashfont/app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icones/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="barre">
+  <div class="fichier">
+    <button class="marque" id="marque" aria-label="About hashfont"><span class="tuile"><svg viewBox="-.25 -.25 5.5 5.5" data-ico="marque"></svg></span><span class="mot">hashfont</span></button>
+    <nav class="menus" id="menus" aria-label="Menu"></nav>
+    <button class="ico menu-tel" id="menuTel" aria-label="Menu"><svg viewBox="0 0 9 9" data-ico="menu"></svg></button>
+    <button class="nom" id="nomFichier" data-astuce="Rename|Click to rename the file and its exports.">carreau.txt</button>
+    <span class="etat" id="etat"></span>
+    <span class="direct" id="direct" hidden title="This page and the file on disk stay in sync: edits from your AI agent appear here, your drawing is written back.">Live</span>
+  </div>
+  <div class="actions">
+    <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
+    <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
+    <a class="btn plein" href="#export" id="versExport">Export</a>
+  </div>
+  <input type="file" id="fichierIn" accept=".txt,.yaff,text/plain" hidden>
+</header>
+
+<aside class="glyphes" id="colGlyphes" aria-label="Glyphs">
+  <label class="chercher"><input id="chercher" placeholder="Find a glyph" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+  <div id="groupes"></div>
+</aside>
+
+<main class="atelier">
+  <div class="outils" role="toolbar" aria-label="Tools">
+    <div class="seg" id="outilsDessin">
+      <button data-outil="selection" class="ico" data-astuce="Select and move" data-touche="M" aria-label="Select and move"><svg viewBox="0 0 9 9" data-ico="selection"></svg></button>
+      <button data-outil="crayon" class="ico" data-astuce="Pen" data-touche="P" aria-label="Pen"><svg viewBox="0 0 9 9" data-ico="crayon"></svg></button>
+      <button data-outil="gomme" class="ico" data-astuce="Eraser" data-touche="E" aria-label="Eraser"><svg viewBox="0 0 9 9" data-ico="gomme"></svg></button>
+      <button data-outil="ligne" class="ico" data-astuce="Line" data-touche="L" aria-label="Line"><svg viewBox="0 0 9 9" data-ico="ligne"></svg></button>
+      <button data-outil="cadre" class="ico" data-astuce="Box" data-touche="B" aria-label="Box"><svg viewBox="0 0 9 9" data-ico="cadre"></svg></button>
+      <button data-outil="seau" class="ico" data-astuce="Fill" data-touche="F" aria-label="Fill"><svg viewBox="0 0 9 9" data-ico="seau"></svg></button>
+      <button id="symetrie" class="ico" data-astuce="Mirror drawing" data-touche="Y" aria-label="Mirror drawing" aria-pressed="false"><svg viewBox="0 0 9 9" data-ico="symetrie"></svg></button>
+    </div>
+    <div class="seg">
+      <button data-tr="gauche" class="ico" title="Shift left" aria-label="Shift left"><svg viewBox="0 0 7 7" data-ico="gauche"></svg></button>
+      <button data-tr="droite" class="ico" title="Shift right" aria-label="Shift right"><svg viewBox="0 0 7 7" data-ico="droite"></svg></button>
+      <button data-tr="haut" class="ico" title="Shift up" aria-label="Shift up"><svg viewBox="0 0 7 7" data-ico="haut"></svg></button>
+      <button data-tr="bas" class="ico" title="Shift down" aria-label="Shift down"><svg viewBox="0 0 7 7" data-ico="bas"></svg></button>
+    </div>
+    <div class="seg">
+      <button data-tr="miroir" title="Mirror">Mirror</button>
+      <button data-tr="gras" title="Bold: grow every pixel one to the right">Bold</button>
+      <button data-tr="inverser" title="Invert">Invert</button>
+      <button data-tr="vider" title="Clear">Clear</button>
+    </div>
+    <div class="seg largeur">
+      <button data-tr="moins" class="ico" title="Remove the last column" aria-label="Narrower"><svg viewBox="0 0 7 7" data-ico="moins"></svg></button>
+      <span id="largeur" title="Width in pixels"></span>
+      <button data-tr="plus" class="ico" title="Add a column" aria-label="Wider"><svg viewBox="0 0 7 7" data-ico="plus"></svg></button>
+    </div>
+  </div>
+
+  <div class="formule">
+    <span class="adresse" id="adresse">A1</span>
+    <span class="fx">fx</span>
+    <input id="rangee" aria-label="Row" autocomplete="off" spellcheck="false">
+    <span class="aide-rangee" id="aideRangee"></span>
+  </div>
+
+  <div class="feuille" id="feuille" style="position:relative">
+    <div class="compose" id="compose" hidden></div>
+  </div>
+  <div class="apercu" aria-label="Live preview">
+    <div class="ap-tete"><span class="ap-label">Test with</span><div class="chips" data-chips></div><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input class="ap-texte" aria-label="Sample text, type your own" placeholder="Type your own text" autocomplete="off" spellcheck="false" data-astuce="Sample text|Type anything here to test the font. Your text stays until you pick another sample."></label></div>
+    <canvas></canvas>
+  </div>
+
+  <div class="vues statut" role="group" aria-label="Status">
+    <canvas id="unUn" title="Actual size"></canvas>
+    <span class="sous" id="sous"></span>
+    <span class="zoom"><button id="zMoins" aria-label="Zoom out">−</button><button id="zVal" title="Fit">100%</button><button id="zPlus" aria-label="Zoom in">+</button></span>
+    <span class="libelle">Changes</span>
+    <button data-vue="diff" aria-pressed="true">Show</button>
+    <button data-vue="avant" aria-pressed="false">Before</button>
+    <button data-vue="off" aria-pressed="false">Hide</button>
+  </div>
+</main>
+
+<section class="inspecteur" id="colInsp" aria-label="Inspector">
+  <div class="onglets-insp" role="tablist">
+    <button role="tab" data-insp="glyphe" aria-selected="true" data-astuce="The glyph you are drawing: its source, sizes and measures">Glyph</button>
+    <button role="tab" data-insp="changes" aria-selected="false" data-astuce="What changed since the saved version, as git will record it">Changes <b id="nbChanges"></b></button>
+    <button role="tab" data-insp="police" aria-selected="false" data-astuce="Settings of the whole font and language coverage">Font</button>
+    <button role="tab" data-insp="controle" aria-selected="false" data-astuce="Problems found in the font, each with its line in the file">Checks <b id="nbCtrl"></b></button>
+    <button role="tab" data-insp="learn" aria-selected="false" data-astuce="How it works: glyphs, lines, spacing, the file, AI agents">Learn</button>
+  </div>
+  <div class="panneau" id="insp"></div>
+</section>
+
+<section class="specimen" id="specimen" aria-label="Preview">
+  <div class="sp-tete">
+    <label class="champ sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="phrase" class="ap-texte" aria-label="Sample text, type your own" placeholder="Type your own text" autocomplete="off" spellcheck="false"></label>
+    <div class="preset chips" data-chips></div>
+  </div>
+  <div class="cascade" id="cascade"></div>
+  <div class="sortie" id="export">
+    <h2>Export</h2>
+    <div class="formats" id="formats"></div>
+  </div>
+</section>
+
+<div class="poignee" id="pG" role="separator" aria-orientation="vertical" aria-label="Resize the glyph list" aria-controls="colGlyphes" tabindex="0"></div>
+<div class="poignee" id="pD" role="separator" aria-orientation="vertical" aria-label="Resize the inspector" aria-controls="colInsp" tabindex="0"></div>
+<button class="rouvrir" id="rG" hidden aria-label="Show the glyph list">Glyphs</button>
+<button class="rouvrir" id="rD" hidden aria-label="Show the inspector">Inspector</button>
+
+<nav class="tabs-mobile" id="tabsMobile" aria-label="Glyphs"></nav>
+
+<div class="voile" id="nouveau" hidden>
+  <div class="carte-n" role="dialog" aria-label="New font">
+    <header><h2>New font</h2><button class="ico" data-fermer aria-label="Close"><svg viewBox="0 0 9 9" data-ico="fermer"></svg></button></header>
+    <div class="n-corps">
+      <div class="n-liste" id="nListe" role="listbox" aria-label="Presets"></div>
+      <form class="n-reglages" id="nForm">
+        <canvas id="nApercu"></canvas>
+        <label>Name <input name="nom" value="Untitled" autocomplete="off"></label>
+        <div class="n-grille">
+          <label>Ascent <input name="ascent" type="number" min="3" max="64"></label>
+          <label>Descent <input name="descent" type="number" min="0" max="32"></label>
+          <label>Cap height <input name="cap" type="number" min="2" max="64"></label>
+          <label>x-height <input name="x" type="number" min="2" max="64"></label>
+          <label>Letter width <input name="w" type="number" min="1" max="64"></label>
+          <label>Spacing <input name="esp" type="number" min="0" max="16"></label>
+        </div>
+        <label class="case-a"><input type="checkbox" name="accents" checked> Accented letters, composed from marks</label>
+        <p class="n-info" id="nInfo"></p>
+        <div class="n-actions"><button type="button" class="btn" data-fermer>Cancel</button><button class="btn plein" type="submit">Create font</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="menu-flottant" id="menuFlottant" hidden role="menu"></div>
+<div class="astuce" id="astuce" hidden></div>
+
+<div class="raccourcis" id="raccourcis" hidden>
+  <div class="carte-r" role="dialog" aria-label="Keyboard shortcuts">
+    <h2>Keyboard</h2>
+    <dl>
+      <dt>Arrows</dt><dd>Move the cell cursor</dd>
+      <dt>Space</dt><dd>Toggle the cell</dd>
+      <dt># &nbsp; .</dt><dd>Fill or empty the cell</dd>
+      <dt>P E L B F</dt><dd>Pen, Erase, Line, Box, Fill</dd>
+      <dt>Right click</dt><dd>Erase while drawing</dd>
+      <dt>Y</dt><dd>Mirror drawing on and off</dd>
+      <dt>+ - 0</dt><dd>Zoom in, out, fit</dd>
+      <dt>[ &nbsp; ]</dt><dd>Previous, next glyph</dd>
+      <dt>Ctrl K</dt><dd>Find a glyph</dd>
+      <dt>Ctrl Z</dt><dd>Undo, with Shift to redo</dd>
+      <dt>D</dt><dd>Changes: show, before, hide</dd>
+      <dt>?</dt><dd>This list</dd>
+    </dl>
+    <button class="btn" id="fermerR">Close</button>
+  </div>
+</div>
+
+<div class="sr" id="annonce" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
