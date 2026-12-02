@@ -1,10 +1,19 @@
 # Changelog
 
+## 0.3.0 (December 2026)
+
+- Import a font drawn as a PNG sprite sheet, in the editor (with the grid shown over the
+  image and a live sample) and with `hashfont import sheet.png --cell 8x8`.
+- Large fonts are kept between visits: above the 5 MB the browser keeps per site, the font
+  goes to the browser's database (IndexedDB).
+- A font with no descent (descent 0) was read as 2 pixels taller: fixed.
+- The library: 426 fonts in 148 families, with PICO-8.
+
 ## 0.2.0 (December 2026)
 
 The library.
 
-- An open library of 425 free pixel fonts in 147 families, in its own repository
+- An open library of 426 free pixel fonts in 148 families, in its own repository
   ([hashfont-library](https://github.com/TristanUlrich/hashfont-library)), browsable below
   the editor: preview your text in every font, filter by style, height, writing system and
   width, list or grid.

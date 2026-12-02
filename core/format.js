@@ -78,7 +78,7 @@ export function grille(p, nom, prof = 0) {
   return out.map((r) => r.join(''));
 }
 
-export function hauteur(p) { return (p.meta.ascent || 9) + (p.meta.descent || 2); }
+export function hauteur(p) { return (p.meta.ascent || 9) + (p.meta.descent ?? 2); }
 
 /** Une case vide (le carré creux des vieux écrans), pour une lettre absente. */
 function absent(p) {

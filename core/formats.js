@@ -10,7 +10,7 @@ const tous = (p) => [...p.glyphes.keys(), ...p.composes.keys()]
   .filter((g) => g.ch && g.r);
 
 export function bdf(p) {
-  const H = hauteur(p), A = p.meta.ascent || 9, D = p.meta.descent || 2, esp = p.meta.spacing ?? 1;
+  const H = hauteur(p), A = p.meta.ascent || 9, D = p.meta.descent ?? 2, esp = p.meta.spacing ?? 1;
   const gs = tous(p);
   const W = Math.max(...gs.map((g) => g.r[0].length));
   const nom = String(p.meta.name || 'Pixel').replace(/[^A-Za-z0-9]/g, '');
@@ -31,7 +31,7 @@ export function bdf(p) {
 }
 
 export function yaff(p) {
-  const D = p.meta.descent || 2, esp = p.meta.spacing ?? 1;
+  const D = p.meta.descent ?? 2, esp = p.meta.spacing ?? 1;
   let t = `yaff: 1.0.4\nname: ${p.meta.name || 'Pixel'}\nfamily: ${p.meta.name || 'Pixel'}\n`;
   if (p.meta.author) t += `author: ${p.meta.author}\n`;
   if (p.meta.license) t += `notice: ${p.meta.license}\n`;

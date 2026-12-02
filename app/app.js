@@ -7,7 +7,7 @@ import { PRESETS as PRESETS_POLICE, vierge, doubler } from '../core/creer.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler } from '../core/controle.js';
 import { Feuille } from './feuille.js';
-import { importer } from '../core/importer.js';
+import { importer, depuisPlanche } from '../core/importer.js';
 let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
@@ -16,6 +16,25 @@ const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 const stock = { lire(k) { try { return localStorage.getItem('hashfont.' + k.replace(/^pp\./, '')); } catch { return null; } }, ecrire(k, x) { try { localStorage.setItem('hashfont.' + k.replace(/^pp\./, ''), x); return true; } catch { return false; } } };
+/* Les grandes polices (chinois, coréen, Unifont) dépassent les 5 Mo environ que le stockage
+ * local garde par site. Elles vont alors dans la base du navigateur (IndexedDB), et une marque
+ * dans le stockage local dit où les relire à la visite suivante. */
+const IDB = {
+  ouvrir() { return this.db || (this.db = new Promise((ok, ko) => { const r = indexedDB.open('hashfont', 1); r.onupgradeneeded = () => r.result.createObjectStore('textes'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); },
+  async lire(k) { try { const db = await this.ouvrir(); return await new Promise((ok) => { const q = db.transaction('textes').objectStore('textes').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }); } catch { return null; } },
+  async ecrire(k, v) { try { const db = await this.ouvrir(); await new Promise((ok) => { const tx = db.transaction('textes', 'readwrite'); tx.objectStore('textes').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = ok; }); } catch {} },
+};
+const enAttenteIdb = {};
+function garderTexte(cle, t) {
+  if (stock.ecrire('pp.' + cle, t)) { try { localStorage.removeItem('hashfont.' + cle + '@idb'); } catch {} return true; }
+  try { localStorage.removeItem('hashfont.' + cle); localStorage.setItem('hashfont.' + cle + '@idb', '1'); } catch {}
+  clearTimeout(enAttenteIdb[cle]?.t);
+  enAttenteIdb[cle] = { v: t, t: setTimeout(() => { delete enAttenteIdb[cle]; IDB.ecrire(cle, t); }, 400) };
+  return false;
+}
+// quitter la page n'attend pas : ce qui reste à écrire part tout de suite
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const [k, e] of Object.entries(enAttenteIdb)) { clearTimeout(e.t); delete enAttenteIdb[k]; IDB.ecrire(k, e.v); } });
+const depuisIdb = async (cle) => { try { return localStorage.getItem('hashfont.' + cle + '@idb') ? await IDB.lire(cle) : null; } catch { return null; } };
 
 /* Les icônes, dessinées en pixels comme le reste. */
 const ICONES = {
@@ -91,7 +110,7 @@ function changer(t, { garder = true, rendu = 'tout' } = {}) {
   texte = t; p = lire(t);
   if (garder) hist.pousser(t);
   // le navigateur garde environ 5 Mo par site : une police plus lourde n'y tient pas, on le dit une fois
-  if (!stock.ecrire('pp.texte', t) && !changer._dit) { changer._dit = true; setTimeout(() => dire('This font is too large for the browser to keep between visits. Download the .txt to keep your changes.'), 1200); }
+  garderTexte('texte', t);
   ecrireDisque();
   rendre(rendu);
 }
@@ -380,7 +399,7 @@ function toucherHaut(x, y) {
     return;
   }
   hist.pousser(texte);
-  stock.ecrire('pp.texte', texte);
+  garderTexte('texte', texte);
   ecrireDisque();
   rendre('tout');
 }
@@ -503,7 +522,7 @@ function inspecteur() {
       vignette(b.firstChild, c.n, false, 2);
     }
     $('revenir') && ($('revenir').onclick = () => { if (pb.glyphes.has(nom)) { const t = remplacer(p, nom, grille(pb, nom)); t && changer(t); } });
-    $('enregistrer') && ($('enregistrer').onclick = () => { base = texte; pb = lire(base); stock.ecrire('pp.base', base); rendre('tout'); });
+    $('enregistrer') && ($('enregistrer').onclick = () => { base = texte; pb = lire(base); garderTexte('base', base); rendre('tout'); });
     return;
   }
   if (onglet === 'glyphe') {
@@ -695,7 +714,7 @@ function brancherCode() {
     else { const k = rangs.findIndex((x) => !/^[#.]+$/.test(x)); const k2 = rangs.findIndex((x) => x.length !== larg); if (k >= 0) err = `Row ${k + 1}: only # and . are allowed.`; else if (k2 >= 0) err = `Row ${k2 + 1} has ${rangs[k2].length} cells, the first row has ${larg}.`; }
     $('codeEtat').textContent = err;
     $('codeEtat').classList.toggle('faux', !!err);
-    if (!err) { const t = remplacer(p, nom, rangs); if (t) { texte = t; hist.pousser(t); stock.ecrire('pp.texte', t); ecrireDisque(); feuille(); apercu(); etat(); majColonne(); } }
+    if (!err) { const t = remplacer(p, nom, rangs); if (t) { texte = t; hist.pousser(t); garderTexte('texte', t); ecrireDisque(); feuille(); apercu(); etat(); majColonne(); } }
   });
 }
 
@@ -910,6 +929,7 @@ $('retablir').onclick = () => annulerRetablir(1);
 $('fermerR').onclick = () => { $('raccourcis').hidden = true; };
 $('raccourcis').onclick = (e) => { if (e.target === $('raccourcis')) $('raccourcis').hidden = true; };
 async function ouvrirFichier(f) {
+  if (/\.png$/i.test(f.name) || f.type === 'image/png') return importerPlanche(f);
   let t = await f.text(), nomF = f.name;
   // une police BDF ou YAFF est convertie au format hashfont à l'ouverture
   const conv = importer(f.name, t);
@@ -918,6 +938,76 @@ async function ouvrirFichier(f) {
   ouvrirTexte(t, nomF);
 }
 $('fichierIn').onchange = () => $('fichierIn').files[0] && ouvrirFichier($('fichierIn').files[0]);
+
+/* Une police dessinée en image (une planche) : on dit la taille d'une case et le premier
+ * caractère, on voit la grille posée sur l'image et une phrase écrite avec le résultat. */
+async function importerPlanche(f) {
+  let bmp;
+  try { bmp = await createImageBitmap(f); } catch { dire(`${f.name} could not be read as an image.`); return; }
+  const cv0 = document.createElement('canvas'); cv0.width = bmp.width; cv0.height = bmp.height;
+  const k0 = cv0.getContext('2d', { willReadFrequently: true }); k0.drawImage(bmp, 0, 0);
+  const image = { largeur: bmp.width, hauteur: bmp.height, rgba: k0.getImageData(0, 0, bmp.width, bmp.height).data };
+  // une supposition : 16 colonnes de cases carrées, sinon des cases de 8
+  const devine = bmp.width % 16 === 0 && bmp.width / 16 >= 4 ? bmp.width / 16 : 8;
+  const v_ = document.createElement('div');
+  v_.className = 'voile';
+  v_.innerHTML = `<div class="carte-n imp-carte" role="dialog" aria-label="Import a sprite sheet">
+    <header><h2>Import a sprite sheet</h2><button class="ico" data-imp="fermer" aria-label="Close"><svg class="trait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+    <div class="imp-corps">
+      <div class="imp-image"><canvas id="impVue"></canvas><p class="imp-info" id="impInfo"></p></div>
+      <form class="imp-reglages" id="impForm">
+        <p class="imp-aide">Glyphs drawn in a grid of equal cells, left to right then top to bottom. ${ESC(f.name)}, ${bmp.width} by ${bmp.height} pixels.</p>
+        <div class="n-grille">
+          <label>Cell width <input name="cw" type="number" min="2" max="512" value="${devine}"></label>
+          <label>Cell height <input name="ch" type="number" min="2" max="512" value="${devine}"></label>
+          <label>Skip from left <input name="ox" type="number" min="0" value="0"></label>
+          <label>Skip from top <input name="oy" type="number" min="0" value="0"></label>
+        </div>
+        <label>First character <input name="premier" value="space" autocomplete="off" spellcheck="false"></label>
+        <label>Or every character, in order <textarea name="cars" rows="2" spellcheck="false" placeholder="Leave empty to count up from the first character"></textarea></label>
+        <label>Advance <input name="chasse" type="number" min="0" max="64" placeholder="Trim each glyph"></label>
+        <div class="imp-essai"><canvas id="impEssai"></canvas></div>
+        <div class="n-actions"><button type="button" class="btn" data-imp="fermer">Cancel</button><button class="btn plein" type="submit">Import</button></div>
+      </form>
+    </div></div>`;
+  document.body.append(v_);
+  const F = $('impForm');
+  let resultat = null;
+  const premierCp = (s2) => { s2 = s2.trim(); if (!s2 || /^space$/i.test(s2)) return 32; const m = s2.match(/^(?:u\+|0x)([0-9a-f]+)$/i); return m ? parseInt(m[1], 16) : s2.codePointAt(0); };
+  const maj = () => {
+    const cw = +F.cw.value, ch = +F.ch.value, ox = +F.ox.value || 0, oy = +F.oy.value || 0;
+    // l'image et sa grille
+    const vue = $('impVue'), larg = Math.min(420, v_.querySelector('.imp-image').clientWidth || 420), z = Math.max(1, Math.floor(larg / bmp.width)) || 1, zf = Math.min(larg / bmp.width, z || 1);
+    const d = devicePixelRatio || 1, ech = Math.max(zf, larg / bmp.width);
+    vue.width = Math.round(bmp.width * ech * d); vue.height = Math.round(bmp.height * ech * d);
+    vue.style.width = vue.width / d + 'px'; vue.style.height = vue.height / d + 'px';
+    const k = vue.getContext('2d'); k.imageSmoothingEnabled = false; k.drawImage(bmp, 0, 0, vue.width, vue.height);
+    k.fillStyle = 'rgba(31,91,255,.75)';
+    if (cw > 1 && ch > 1) {
+      for (let x = ox; x <= bmp.width; x += cw) k.fillRect(Math.round(x * ech * d), 0, 1, vue.height);
+      for (let y = oy; y <= bmp.height; y += ch) k.fillRect(0, Math.round(y * ech * d), vue.width, 1);
+    }
+    // le résultat
+    try {
+      resultat = depuisPlanche(image, { cellule: [cw, ch], decalage: [ox, oy], caracteres: F.cars.value || undefined, premier: premierCp(F.premier.value), chasse: +F.chasse.value || undefined, nom: f.name.replace(/\.png$/i, ''), note: `imported from ${f.name}` });
+      const q2 = lire(resultat);
+      $('impInfo').textContent = `${q2.glyphes.size} glyphs, ${hauteur(q2)} px tall`;
+      const essai = $('impEssai'), w = essai.parentNode.clientWidth || 300, H = hauteur(q2), t = Math.max(1, Math.min(4, Math.floor(40 / H)));
+      const l = couper(q2, 'Sphinx of black quartz, judge my vow. 0123', colsPour(w, t))[0] || '';
+      const { k: k2, pp } = toile(essai, Math.max(1, poser(q2, l).largeur), H, t);
+      k2.fillStyle = v('--encre'); ecrire(k2, q2, l, 0, 0, pp, (cx, x, y, s2, abs) => { cx.globalAlpha = abs ? .22 : 1; cx.fillRect(x, y, s2, s2); });
+      F.querySelector('[type="submit"]').disabled = false;
+    } catch (e) { resultat = null; $('impInfo').textContent = e.message; F.querySelector('[type="submit"]').disabled = true; }
+  };
+  F.addEventListener('input', maj);
+  const fermer = () => v_.remove();
+  v_.querySelectorAll('[data-imp="fermer"]').forEach((b) => b.onclick = fermer);
+  v_.onclick = (e) => { if (e.target === v_) fermer(); };
+  v_.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermer(); e.stopPropagation(); });
+  F.onsubmit = (e) => { e.preventDefault(); if (!resultat) return; fermer(); ouvrirTexte(resultat, f.name.replace(/\.png$/i, '.txt')); dire(`${f.name} imported: ${lire(resultat).glyphes.size} glyphs.`); };
+  requestAnimationFrame(maj);
+  F.cw.focus();
+}
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && ouvrirFichier(f); });
 let lw = innerWidth, lh = innerHeight;
@@ -926,7 +1016,7 @@ addEventListener('resize', () => { if (innerWidth !== lw || (innerWidth >= 1100 
 
 /* ---------- Menus, à la manière des outils de création ---------- */
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl ';
-function annulerRetablir(sens) { const t = sens > 0 ? hist.retablir() : hist.annuler(); texte = t; p = lire(t); stock.ecrire('pp.texte', t); ecrireDisque(); rendre('tout'); }
+function annulerRetablir(sens) { const t = sens > 0 ? hist.retablir() : hist.annuler(); texte = t; p = lire(t); garderTexte('texte', t); ecrireDisque(); rendre('tout'); }
 function transformer(k) { if (!p.glyphes.has(nom)) return; if (k === 'plus' || k === 'moins') { const t = largeurGlyphe(p, nom, k === 'plus' ? 1 : -1); if (t) changer(t); return; } ecrireRangs(TRANSFORMS[k](rangsDe())); }
 let pressePapier = null;
 const MENUS = [
@@ -961,7 +1051,7 @@ const MENUS = [
     '-',
     ['Command palette…', MOD + 'K', () => palette()],
     '-',
-    ['Accept all changes', '', () => { base = texte; pb = lire(base); stock.ecrire('pp.base', base); rendre('tout'); }],
+    ['Accept all changes', '', () => { base = texte; pb = lire(base); garderTexte('base', base); rendre('tout'); }],
   ]],
   ['Glyph', [
     ['Previous glyph', '[', () => aller(-1)],
@@ -1825,7 +1915,7 @@ document.querySelectorAll('[data-fermer]').forEach((b) => b.onclick = () => { $(
 $('nouveau').onclick = (e) => { if (e.target === $('nouveau')) $('nouveau').hidden = true; };
 function ouvrirTexte(t, nomF) {
   const q = lire(t);
-  base = t; pb = q; hist = historique(t); stock.ecrire('pp.base', t);
+  base = t; pb = q; hist = historique(t); garderTexte('base', t);
   $('nomFichier').textContent = nomF;
   FICHIER = nomF.replace(/\.txt$/i, ''); stock.ecrire('pp.fichier', FICHIER);
   nom = q.glyphes.has('a') ? 'a' : [...q.glyphes.keys()][0];
@@ -1876,8 +1966,8 @@ async function brancherDisque() {
 
 /* ---------- Départ ---------- */
 const initial = await (await fetch('../fonts/carreau.txt')).text();
-base = stock.lire('pp.base') || initial;
-texte = stock.lire('pp.texte') || base;
+base = stock.lire('pp.base') || await depuisIdb('base') || initial;
+texte = stock.lire('pp.texte') || await depuisIdb('texte') || base;
 const params = new URLSearchParams(location.search);
 if (params.has('neuf')) { base = initial; texte = initial; }
 if (params.has('demo')) {

@@ -134,3 +134,68 @@ export function importer(nomFichier, texte, opts) {
   if (/\.yaff$/i.test(nomFichier) || /^yaff:/m.test(texte)) return depuisYAFF(texte, opts);
   return null;
 }
+
+/* Une planche d'image : les glyphes rangés en cases régulières, de gauche à droite puis de
+ * haut en bas, comme les moteurs de jeu les lisent. `image` est { largeur, hauteur, rgba }.
+ * Options : cellule [largeur, hauteur] en pixels d'image (obligatoire) ; caracteres (la suite
+ * des caractères, case par case) ou premier (le point de code de la première case) ;
+ * echelle (un pixel de police en pixels d'image, trouvée seule sinon) ; chasse (avance fixe,
+ * sinon chaque glyphe est rogné à son encre et suivi d'un pixel d'espace) ; decalage [x, y]. */
+export function depuisPlanche(image, { cellule, caracteres, premier = 32, echelle, chasse, decalage = [0, 0], nom = 'Imported', auteur = '', licence = '', note = 'imported from an image' } = {}) {
+  const { largeur: W, hauteur: H, rgba } = image;
+  const [cw, ch] = cellule, [ox, oy] = decalage;
+  // le fond est la couleur la plus fréquente ; l'encre, tout ce qui s'en écarte nettement
+  const comptes = new Map();
+  for (let i = 0; i < W * H; i += 7) { const k = (rgba[i * 4] << 16) | (rgba[i * 4 + 1] << 8) | rgba[i * 4 + 2] | (rgba[i * 4 + 3] < 128 ? 1 << 24 : 0); comptes.set(k, (comptes.get(k) || 0) + 1); }
+  const fond = [...comptes].sort((a, b) => b[1] - a[1])[0][0];
+  const fr = (fond >> 16) & 255, fg = (fond >> 8) & 255, fb = fond & 255, fondTransparent = fond >> 24;
+  const encre = (x, y) => {
+    const i = (y * W + x) * 4;
+    if (rgba[i + 3] < 128) return !fondTransparent ? false : false;
+    if (fondTransparent) return true;
+    return Math.abs(rgba[i] - fr) + Math.abs(rgba[i + 1] - fg) + Math.abs(rgba[i + 2] - fb) > 96;
+  };
+  // l'échelle : le plus grand diviseur commun des longueurs de traits d'encre, en ligne
+  let e = echelle;
+  if (!e) {
+    const pgcd = (a, b) => (b ? pgcd(b, a % b) : a);
+    let g = 0;
+    for (let y = 0; y < H && g !== 1; y += 1) { let n = 0; for (let x = 0; x <= W; x++) { const v = x < W && encre(x, y); if (v) n++; else if (n) { g = pgcd(g, n); n = 0; } } }
+    e = Math.max(1, g || 1);
+  }
+  const cols = Math.floor((W - ox) / cw), rows = Math.floor((H - oy) / ch);
+  const cl = Math.floor(cw / e), chh = Math.floor(ch / e);
+  const liste = caracteres ? [...caracteres] : Array.from({ length: cols * rows }, (_, i) => String.fromCodePoint(premier + i));
+  const brut = [];
+  liste.forEach((car, i) => {
+    if (i >= cols * rows) return;
+    const cx = ox + (i % cols) * cw, cy = oy + Math.floor(i / cols) * ch;
+    const r = Array.from({ length: chh }, (_, y) => Array.from({ length: cl }, (_, x) => (encre(cx + x * e + (e >> 1), cy + y * e + (e >> 1)) ? '#' : '.')).join(''));
+    const cp = car.codePointAt(0);
+    if (car === ' ' || imprimable(cp)) brut.push([car, r]);
+  });
+  // les lignes communes : de la plus haute encre à la plus basse, sur toute la planche
+  let haut = chh, bas = -1;
+  for (const [, r] of brut) r.forEach((l, y) => { if (l.includes('#')) { haut = Math.min(haut, y); bas = Math.max(bas, y); } });
+  if (bas < 0) throw new Error('no ink found: check the cell size and the image');
+  // la ligne de base : le bas de H, de A ou de 0, sinon le bas de l'encre
+  const basDe = (c) => { const g = brut.find(([k]) => k === c); if (!g) return null; let b = -1; g[1].forEach((l, y) => { if (l.includes('#')) b = y; }); return b < 0 ? null : b; };
+  const base = basDe('H') ?? basDe('A') ?? basDe('0') ?? bas;
+  const ascent = base - haut + 1, descent = Math.max(0, bas - base);
+  const glyphes = new Map();
+  for (const [car, r] of brut) {
+    let rangs = r.slice(haut, bas + 1);
+    if (chasse) rangs = rangs.map((l) => (l + '.'.repeat(chasse)).slice(0, chasse));
+    else if (car !== ' ') {
+      const g = Math.min(...rangs.map((l) => (l.indexOf('#') < 0 ? cl : l.indexOf('#'))));
+      const d = Math.max(...rangs.map((l) => l.lastIndexOf('#')));
+      rangs = d < 0 ? rangs.map(() => '..') : rangs.map((l) => l.slice(g, d + 1) + '.');
+    }
+    const n = nomCar(car.codePointAt(0));
+    if (car === ' ') rangs = rangs.map(() => '.'.repeat(chasse || Math.max(2, Math.round(cl / 2))));
+    glyphes.set(n, rangs);
+  }
+  if (!glyphes.has('space')) glyphes.set('space', Array.from({ length: ascent + descent }, () => '.'.repeat(chasse || Math.max(2, Math.round(cl / 2)))));
+  const m = mesurer(glyphes, ascent);
+  return ecrire({ nom, auteur, licence, ascent, descent, cap: m.cap, x: m.x, espacement: 0, glyphes, note });
+}

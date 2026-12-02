@@ -73,7 +73,7 @@ const somme = (a) => {
 const ascii = (s) => s.normalize('NFD').replace(/[^\x20-\x7e]/g, '');
 
 export function ttf(p) {
-  const H = hauteur(p), A = p.meta.ascent || 9, D = p.meta.descent || 2, esp = p.meta.spacing ?? 1;
+  const H = hauteur(p), A = p.meta.ascent || 9, D = p.meta.descent ?? 2, esp = p.meta.spacing ?? 1;
   // les glyphes : .notdef, puis un par caractère (dessinés et composés)
   const noms = [...p.glyphes.keys(), ...p.composes.keys()];
   const car = (n) => (n === 'space' ? ' ' : [...n].length === 1 ? n : null);
