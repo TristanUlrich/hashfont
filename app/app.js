@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const stock = { lire(k) { try { return localStorage.getItem('hashfont.' + k.replace(/^pp\./, '')); } catch { return null; } }, ecrire(k, x) { try { localStorage.setItem('hashfont.' + k.replace(/^pp\./, ''), x); } catch {} } };
+const stock = { lire(k) { try { return localStorage.getItem('hashfont.' + k.replace(/^pp\./, '')); } catch { return null; } }, ecrire(k, x) { try { localStorage.setItem('hashfont.' + k.replace(/^pp\./, ''), x); return true; } catch { return false; } } };
 
 /* Les icônes, dessinées en pixels comme le reste. */
 const ICONES = {
@@ -90,7 +90,8 @@ let FICHIER = 'carreau';
 function changer(t, { garder = true, rendu = 'tout' } = {}) {
   texte = t; p = lire(t);
   if (garder) hist.pousser(t);
-  stock.ecrire('pp.texte', t);
+  // le navigateur garde environ 5 Mo par site : une police plus lourde n'y tient pas, on le dit une fois
+  if (!stock.ecrire('pp.texte', t) && !changer._dit) { changer._dit = true; setTimeout(() => dire('This font is too large for the browser to keep between visits. Download the .txt to keep your changes.'), 1200); }
   ecrireDisque();
   rendre(rendu);
 }
@@ -1179,7 +1180,7 @@ function dire(msg) {
   let t = document.querySelector('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
   t.textContent = msg; t.hidden = false;
-  clearTimeout(dire._t); dire._t = setTimeout(() => { t.hidden = true; }, 2600);
+  clearTimeout(dire._t); dire._t = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 55));
 }
 
 /* ---------- Lettres : ajouter, dupliquer, renommer, supprimer ---------- */
@@ -1359,6 +1360,7 @@ async function chargerBiblio() {
     fam.glyphes = Math.max(...vs.map((f) => f.glyphs));
     fam.hMin = Math.min(...vs.map((f) => f.height)); fam.hMax = Math.max(...vs.map((f) => f.height));
     fam.ajout = vs.map((f) => f.added || '').sort().pop();
+    fam.collection = vs[0].collection || null;
     fam.choix = 0;
     return fam;
   });
@@ -1399,7 +1401,7 @@ const FILTRES_BI = [
   { cle: 'ecriture', titre: 'Writing', tous: 'Any writing', options: () => [...new Set(familles.flatMap((f) => [...f.scripts]))].filter((s2) => s2 !== 'Latin').sort().map((s2) => [s2, s2]), garde: (fam, v2) => fam.scripts.has(v2) },
   { cle: 'chasse', titre: 'Width', tous: 'Any width', options: () => [['mono', 'Monospace'], ['prop', 'Proportional']], garde: (fam, v2) => (v2 === 'mono' ? fam.mono : !fam.mono) },
 ];
-const chercheBi = (fam, q) => !q || [fam.nom, fam.auteur, fam.licence, ...fam.tags, ...fam.scripts, ...fam.variantes.map((f) => f.name)].join(' ').toLowerCase().includes(q);
+const chercheBi = (fam, q) => !q || [fam.nom, fam.auteur, fam.licence, ...fam.tags, ...fam.scripts, ...fam.variantes.map((f) => `${f.name} ${f.based_on?.name || ''}`)].join(' ').toLowerCase().includes(q);
 function passeBi(fam, sauf) {
   const q = $('biCherche').value.trim().toLowerCase();
   return chercheBi(fam, q) && FILTRES_BI.every((F) => F.cle === sauf || !biFiltre[F.cle] || F.garde(fam, biFiltre[F.cle]));
@@ -1461,7 +1463,7 @@ function rangsBiblio() {
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vueBi === biVue));
   const tri = $('biTri').value;
   const L = familles.filter((fam) => passeBi(fam));
-  L.sort({ nom: (a, b) => a.nom.localeCompare(b.nom), recent: (a, b) => b.ajout.localeCompare(a.ajout) || a.nom.localeCompare(b.nom), glyphes: (a, b) => b.glyphes - a.glyphes, petit: (a, b) => a.hMin - b.hMin, grand: (a, b) => b.hMax - a.hMax }[tri]);
+  L.sort({ vedette: (a, b) => !!a.collection - !!b.collection || a.nom.localeCompare(b.nom), nom: (a, b) => a.nom.localeCompare(b.nom), recent: (a, b) => b.ajout.localeCompare(a.ajout) || a.nom.localeCompare(b.nom), glyphes: (a, b) => b.glyphes - a.glyphes, petit: (a, b) => a.hMin - b.hMin, grand: (a, b) => b.hMax - a.hMax }[tri]);
   const box = $('biListe');
   box.className = 'bi-liste ' + biVue;
   if (vuBi) vuBi.disconnect();
@@ -1471,16 +1473,22 @@ function rangsBiblio() {
     $('biRaz').onclick = effacerBi;
     return;
   }
-  box.innerHTML = '';
+  // les cartes déjà construites sont gardées et seulement réordonnées : un filtre ne redessine rien
+  const cleCarte = biVue + '|' + (biFiltre.taille || '');
+  const garder = [];
   for (const fam of L) {
+    const deja = cartesBi.get(fam);
+    if (deja && deja._cle === cleCarte) { garder.push(deja); if (!deja._fait) vuBi.observe(deja); continue; }
     if (biFiltre.taille && seauBi(fam.variantes[fam.choix].height) !== biFiltre.taille) fam.choix = Math.max(0, fam.variantes.findIndex((f) => seauBi(f.height) === biFiltre.taille));
     const n = fam.variantes.length;
     const f0 = () => fam.variantes[fam.choix];
     const c = document.createElement('article');
+    c._cle = cleCarte; cartesBi.set(fam, c);
     c.className = 'bi-carte'; c.setAttribute('role', 'listitem'); c.tabIndex = 0;
     c.setAttribute('aria-label', `${fam.nom}, by ${fam.auteur}`);
     const hauteurs = fam.hMin === fam.hMax ? `${fam.hMin} px` : `${fam.hMin} to ${fam.hMax} px`;
-    const insignes = [fam.mono && 'Monospace', ...[...fam.scripts].filter((s2) => s2 !== 'Latin' && s2 !== 'Latin Extended')].filter(Boolean).slice(0, 4);
+    const base = fam.variantes.find((f) => f.based_on)?.based_on;
+    const insignes = [base && `Based on ${base.name.replace(/ Bold$/, '')}`, fam.mono && 'Monospace', ...[...fam.scripts].filter((s2) => s2 !== 'Latin' && s2 !== 'Latin Extended')].filter(Boolean).slice(0, 4);
     c.innerHTML = `<div class="bi-tete-c"><a class="bi-nom" href="#font/${ESC(f0().slug)}" tabindex="-1"><canvas role="img" aria-label="${ESC(fam.nom)}"></canvas><span class="sr">${ESC(fam.nom)}</span></a>
         <p class="bi-meta"><span>${ESC(fam.auteur)}</span>${n > 1 ? `${n} styles, ` : ''}${hauteurs}<i></i>${nombreBi(fam.glyphes)} glyphs<i></i>${ESC(fam.licence)}</p></div>
       <div class="bi-voir"><canvas role="img" aria-label="${ESC(fam.nom)} preview"></canvas></div>
@@ -1488,6 +1496,7 @@ function rangsBiblio() {
       ${insignes.length ? `<p class="bi-insignes">${insignes.map((t) => `<span>${ESC(t)}</span>`).join('')}</p>` : '<p class="bi-insignes"></p>'}
       <div class="bi-act"><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
     c._dessin = async () => {
+      c._fait = true;
       const q2 = await policeBi(f0());
       const grille2 = biVue === 'grille', tel = innerWidth < 700;
       ligneBi(c.querySelector('.bi-nom canvas'), q2, fam.nom, c.querySelector('.bi-tete-c').clientWidth || 280, tel ? 18 : 22);
@@ -1498,11 +1507,13 @@ function rangsBiblio() {
     c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const r = await exporter(await policeBi(f0(), true)); telecharger(f0().slug + '.ttf', r.ttf, 'font/ttf'); };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
     c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); location.hash = '#font/' + f0().slug; } };
-    box.append(c);
+    garder.push(c);
     vuBi.observe(c);
   }
+  box.replaceChildren(...garder);
 }
-function redessinerBiblio() { document.querySelectorAll('.bi-carte').forEach((c) => c._dessin && vuBi && c.getBoundingClientRect().top < innerHeight + 800 ? c._dessin() : vuBi && vuBi.observe(c)); if (pageBi) pageBi.dessin(); }
+const cartesBi = new Map();
+function redessinerBiblio() { for (const c of cartesBi.values()) { c._fait = false; if (c.isConnected && c.getBoundingClientRect().top < innerHeight + 800) c._dessin(); else if (c.isConnected && vuBi) vuBi.observe(c); } if (pageBi) pageBi.dessin(); }
 async function ouvrirDansEditeur(f) {
   const t = await texteBi(f, true);
   if (!$('biPage').hidden) history.replaceState(null, '', location.pathname + location.search);
@@ -1570,13 +1581,14 @@ async function pageBiblio(f) {
       <div class="bp-cascade" id="bpCascade"></div>
     </section>
     <div class="bp-cols">
-      <section class="bp-glyphes"><h2>Every glyph <span>${nombreBi(f.glyphs)}</span></h2>
+      <section class="bp-glyphes"><div class="bp-g-tete"><h2>Every glyph <span>${nombreBi(f.glyphs)}</span></h2>
+        <label class="champ bp-g-cherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="bpCherche" placeholder="Find a glyph: é, Ж, U+263A" autocomplete="off" spellcheck="false" aria-label="Find a glyph"></label></div>
         <div class="bp-carte"><canvas class="bp-carte-cv" aria-label="Every glyph of ${ESC(f.name)}. Choose one to see it as text."></canvas></div>
-        ${f.glyphs > 800 ? `<button class="btn bp-tous" data-a="tous">Show all ${nombreBi(f.glyphs)}</button>` : ''}
+        ${f.glyphs > 800 ? `<button class="btn bp-tous" data-a="tous">Show ${f.glyphs > MAX_CARTE ? 'the first ' + nombreBi(MAX_CARTE) : 'all ' + nombreBi(f.glyphs)}</button>` : ''}
       </section>
       <aside class="bp-cote">
         <section class="bp-zoom" id="bpZoom" aria-live="polite"></section>
-        <section><h2>About</h2><dl class="bp-mesures">${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
+        <section><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(f.based_on.source)}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
         <section><h2>Writing</h2><p class="bi-insignes">${[...(f.scripts || ['Latin'])].map((s2) => `<span>${ESC(s2)}</span>`).join('')}</p>
           ${cv.length ? `<div class="couv">${cv.map(([n, pc]) => `<div class="couv-l"><span>${ESC(n)}</span><span class="couv-j"><i style="width:${pc}%"></i></span><b>${pc}%</b></div>`).join('')}</div>` : ''}</section>
         <section><h2>License</h2>
@@ -1625,11 +1637,19 @@ async function pageBiblio(f) {
   dessin();
   zoom(q2.glyphes.has('a') ? 'a' : [...q2.glyphes.keys()].find((n) => n !== 'space'));
   $('bpTexte').oninput = () => { dessin(); };
+  // trouver un glyphe : le caractère lui-même, son nom, ou son code U+XXXX
+  $('bpCherche').oninput = () => {
+    const q = $('bpCherche').value.trim(); if (!q) return;
+    const m = q.match(/^(?:u\+|0x)?([0-9a-f]{4,6})$/i);
+    const n = [q, m && String.fromCodePoint(parseInt(m[1], 16)), [...q][0]].find((x) => x && (q2.glyphes.has(x) || q2.composes.has(x)));
+    if (n) { zoom(n); dessin(); $('bpZoom').scrollIntoView({ block: 'nearest' }); }
+    else $('bpZoom').innerHTML = `<p class="bp-absent">${ESC(q)} is not in ${ESC(f.name)}.</p>`;
+  };
   $('bpTaille').querySelectorAll('button').forEach((b) => b.onclick = () => { taille = +b.dataset.i; presseBi($('bpTaille'), b); dessin(); });
   P.querySelectorAll('[data-a="retour"]').forEach((b) => b.onclick = retourBi);
   P.querySelectorAll('.bp-var button').forEach((b) => b.onclick = () => history.replaceState(null, '', '#font/' + b.dataset.slug) || routeBi());
   P.querySelector('[data-a="ouvrir"]').onclick = () => ouvrirDansEditeur(f);
-  const tb = P.querySelector('[data-a="tous"]'); if (tb) tb.onclick = () => { tous = !tous; tb.textContent = tous ? 'Show fewer' : `Show all ${nombreBi(f.glyphs)}`; dessin(); };
+  const tb = P.querySelector('[data-a="tous"]'); if (tb) tb.onclick = () => { tous = !tous; tb.textContent = tous ? 'Show fewer' : `Show ${f.glyphs > MAX_CARTE ? 'the first ' + nombreBi(MAX_CARTE) : 'all ' + nombreBi(f.glyphs)}`; dessin(); };
   P.querySelector('[data-a="copier"]').onclick = async (e) => { try { await navigator.clipboard.writeText($('bpAttrib').textContent); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1400); } catch { getSelection().selectAllChildren($('bpAttrib')); } };
   P.querySelectorAll('[data-dl]').forEach((b) => b.onclick = async () => {
     const k2 = b.dataset.dl;
@@ -1647,11 +1667,13 @@ addEventListener('keydown', (e) => {
   e.stopImmediatePropagation();
 }, true);
 
+// au-delà, une toile dépasse ce que les navigateurs dessinent : la recherche de glyphe prend le relais
+const MAX_CARTE = 6000;
 /* La carte de tous les glyphes : une toile quadrillée comme la feuille, chaque glyphe centré
  * dans sa case. Un clic (ou les flèches) montre le glyphe en grand et tel qu'il est écrit. */
 function carteGlyphesBi(cv, q2, largeur, tous, choisir, actuel) {
   const noms = [...q2.glyphes.keys(), ...q2.composes.keys()].filter((n) => n !== 'space' && grille(q2, n));
-  const liste = tous ? noms : noms.slice(0, 800);
+  const liste = noms.slice(0, tous ? MAX_CARTE : 800);
   const H = hauteur(q2), W = Math.max(...liste.slice(0, 400).map((n) => grille(q2, n)[0].length));
   const t = Math.max(1, Math.min(4, Math.round(28 / H)));
   const d = devicePixelRatio || 1, pp = Math.max(1, Math.round(t * d));

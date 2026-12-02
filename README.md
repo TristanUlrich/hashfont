@@ -137,13 +137,15 @@ rules of a good pixel font.
 
 ## The library
 
-hashfont comes with an open library of pixel fonts written in the same format: 119 fonts in
-40 families today, from 6 to 43 pixels tall, 337,083 glyphs in all. Terminal faces (Spleen,
-the classic X11 Fixed, Leggie, Cozette, Gohufont), 36 fonts from old IBM and compatible PCs,
-display and game faces (Jersey, Retro Pixel, Monocraft, Silkscreen), blackletter (Jacquard),
-and fonts that also write Japanese, Chinese and Korean (Ark Pixel, Fusion Pixel, Galmuri).
-Every one may be used, changed and shared, including in products you sell, under its own
-license (OFL, MIT, BSD, CC BY, CC BY-SA or public domain).
+hashfont comes with an open library of pixel fonts written in the same format: 425 fonts in
+147 families today, from 6 to 43 pixels tall, 754,919 glyphs in all. Terminal faces (Spleen,
+Limes, UW ttyp0, Leggie, Cozette, Gohufont, the X11 Fixed and Clean), 221 fonts from
+old IBM and compatible PCs, game and display faces (Jersey, Retro Pixel, Monocraft, Coin
+Slot, Monogram, Silkscreen), blackletter (Jacquard), and fonts that write Japanese, Chinese
+and Korean (Ark Pixel, Fusion Pixel, Galmuri, Misaki, Moja), up to GNU Unifont and its
+55,530 glyphs. Every one may be used, changed and shared, including in products you sell,
+under its own license (OFL, MIT, BSD, CC BY, CC BY-SA, CC0, public domain or another
+permissive license, each kept in the font's folder).
 
 ![Type a sentence and every font shows it; filter the terminal faces, open Spleen, pick a size and a glyph, then open it in the editor.](docs/public/demo-library.gif)
 
