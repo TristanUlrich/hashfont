@@ -169,7 +169,7 @@ function vignette(cv, n, actif, t = 2) {
   const r = grille(p, n);
   if (!r) return;
   const { k, pp } = toile(cv, r[0].length, r.length, t);
-  k.fillStyle = actif ? v('--fond') : v('--encre');
+  k.fillStyle = v('--encre');
   r.forEach((row, y) => [...row].forEach((c, x) => c === '#' && k.fillRect(x * pp, y * pp, pp, pp)));
 }
 let cleColonne = '', vuColonne = null;
@@ -503,12 +503,12 @@ function inspecteur() {
   document.querySelectorAll('[data-insp]').forEach((b) => b.setAttribute('aria-selected', b.dataset.insp === onglet));
   if (onglet === 'changes') {
     let h = ch.liste.length
-      ? `<p class="resume"><i>+${ch.plus}</i> <u>−${ch.moins}</u> pixels in ${ch.liste.length} glyph${ch.liste.length > 1 ? 's' : ''}</p><div class="liste-ch" id="listeCh"></div>`
+      ? `<p class="resume">${ch.plus ? `<i>+${ch.plus}</i>` : ''} ${ch.moins ? `<u>−${ch.moins}</u>` : ''} pixels in ${ch.liste.length} glyph${ch.liste.length > 1 ? 's' : ''}</p><div class="liste-ch" id="listeCh"></div>`
       : '<p class="vide">No changes since the saved version. Draw something and it appears here, line by line, as git will record it.</p>';
     h += patch();
-    if (ch.liste.length) h += '<div class="rangee-btn"><button class="btn" id="revenir">Revert this glyph</button><button class="btn" id="enregistrer" data-astuce="Accept changes|Make the current drawing the new reference: the blue and orange marks disappear.">Accept changes</button></div>';
+    if (ch.liste.length) h += `<div class="rangee-btn"><button class="btn" id="revenir">Revert this glyph</button><button class="btn" id="enregistrer" data-astuce="Accept the changes|Every glyph's current drawing becomes the new reference: the blue and orange marks disappear.">Accept all ${ch.liste.length}</button></div>`;
     const V = versions();
-    h += `<h4>Versions</h4>${V.length ? `<div class="versions">${V.map((x, i) => `<button data-v="${i}"><span>${ESC(x.nom)}</span><small>${new Date(x.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></button>`).join('')}</div>` : ''}<button class="btn" id="nvVersion">Save a version</button>`;
+    h += `${V.length ? '<h4>Versions</h4>' : ''}${V.length ? `<div class="versions">${V.map((x, i) => `<button data-v="${i}"><span>${ESC(x.nom)}</span><small>${new Date(x.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></button>`).join('')}</div>` : ''}<button class="btn" id="nvVersion">Save a version</button>`;
     box.innerHTML = h;
     box.querySelectorAll('[data-v]').forEach((b) => b.onclick = () => comparerAvec(+b.dataset.v));
     $('nvVersion').onclick = () => enregistrerVersion();
@@ -516,7 +516,7 @@ function inspecteur() {
     if (l) for (const c of ch.liste) {
       const b = document.createElement('button');
       b.toggleAttribute('aria-current', c.n === nom);
-      b.innerHTML = `<canvas></canvas><span>${ESC(c.n === 'space' ? 'Space' : c.n)}</span><small><i>+${c.plus}</i> <u>−${c.moins}</u></small>`;
+      b.innerHTML = `<canvas></canvas><span>${ESC(c.n === 'space' ? 'Space' : c.n)}</span><small>${c.plus ? `<i>+${c.plus}</i>` : ''} ${c.moins ? `<u>−${c.moins}</u>` : ''}</small>`;
       b.onclick = () => choisir(c.n);
       l.append(b);
       vignette(b.firstChild, c.n, false, 2);
@@ -535,22 +535,21 @@ function inspecteur() {
     const utilise = [...p.composes].filter(([, c]) => c.some((s) => s.nom === nom)).map(([k]) => k);
     const kerns = [...p.crenages].filter(([k]) => k.split(' ').includes(nom));
     const compose = p.composes.get(nom);
-    box.innerHTML = `<div class="g-tete"><canvas class="g-nom-cv" aria-label="${ESC(nom)}"></canvas><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
+    box.innerHTML = `<div class="g-tete"><span class="g-nom-t">${ESC(nom === 'space' ? 'Space' : nom)}</span><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
     <div class="g-tailles" data-astuce="The glyph at its real size, then twice and four times: what people will see on screen.">${[1, 2, 4].map((k) => `<figure><canvas data-k="${k}"></canvas><figcaption>${H * k} px</figcaption></figure>`).join('')}</div>
-    <h4 class="aide-h">Source <button class="insp-q" data-learn="file" aria-label="About the source">?</button></h4>
+    <h4 class="aide-h"><button class="aide-lien" data-learn="file" data-astuce="Source|Open the lesson in Learn.">Source</button></h4>
     ${compose ? `<pre class="code-lu"><span class="c-e">${ESC(nom)}</span> = ${compose.map((s, k) => `${ESC(s.nom)}${s.dy ? (s.dy < 0 ? ' up ' + -s.dy : ' down ' + s.dy) : ''}`).join(' + ')}</pre><p class="vide">A composed glyph is not drawn: it is a letter plus a mark. Edit the parts and it follows.</p>`
       : `<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div><p class="code-etat" id="codeEtat" aria-live="polite"></p>`}
-    <h4 class="aide-h">Measures <button class="insp-q" data-learn="width" aria-label="About widths">?</button></h4>
+    <h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Measures|Open the lesson in Learn.">Measures</button></h4>
     <dl class="faits">
       <dt data-astuce="Columns of the drawing, empty ones included.">Width</dt><dd>${W} px</dd>
       <dt data-astuce="Room the glyph takes in a line: its width plus the letter spacing.">Advance</dt><dd>${W + esp} px</dd>
       <dt data-astuce="Empty columns on each side of the ink. They set how close neighbours come.">Side space</dt><dd>${g} px left, ${d} px right</dd>
-      <dt>In the file</dt><dd><code>line ${(p.glyphes.get(nom)?.debut ?? 0) + 1}</code></dd>
     </dl>
-    <h4 class="aide-h">Used by <button class="insp-q" data-learn="compose" aria-label="About composed glyphs">?</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
-    <h4 class="aide-h">Kerning <button class="insp-q" data-learn="width" aria-label="About kerning">?</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<p class="vide">No pair. Kerning moves two letters closer when they look apart, like T and o.</p>'}`;
+    <h4 class="aide-h"><button class="aide-lien" data-learn="compose" data-astuce="Used by|Open the lesson in Learn.">Used by</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
+    <h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Kerning|Open the lesson in Learn.">Kerning</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<p class="vide">No pair. Kerning moves two letters closer when they look apart, like T and o.</p>'}`;
     box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
-    vignette(box.querySelector('.g-nom-cv'), nom, false, 4);
+
     box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
     if (!compose) brancherCode();
     const pr = $('paires');
@@ -571,18 +570,23 @@ function inspecteur() {
     const n = { error: 0, warn: 0, info: 0 }; cs.forEach((c) => n[c.niveau]++);
     const NOMS = { error: ['Errors', 'Fix these before exporting.'], warn: ['Warnings', ''], info: ['Notes', ''] };
     const vus = filtreCtrl === 'all' ? cs : cs.filter((c) => c.niveau === filtreCtrl);
-    let h = `<div class="ck-bilan ${n.error ? 'ck-mal' : 'ck-bien'}"><b>${n.error ? `${n.error} error${n.error > 1 ? 's' : ''} to fix` : 'Ready to export'}</b><span>${n.error ? 'Click a problem to open the glyph.' : `${n.warn} warning${n.warn === 1 ? '' : 's'}, ${n.info} note${n.info === 1 ? '' : 's'}. Every glyph is readable.`}</span></div>`;
-    h += `<div class="seg ck-filtres" role="group" aria-label="Filter">${[['all', 'All', cs.length], ['error', 'Errors', n.error], ['warn', 'Warnings', n.warn], ['info', 'Notes', n.info]].filter(([k, , c]) => k === 'all' || c).map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filtreCtrl === k}">${t} <b>${c}</b></button>`).join('')}</div>`;
+    let h = `<div class="ck-bilan ${n.error ? 'ck-mal' : 'ck-bien'}"><b>${n.error ? `${n.error} error${n.error > 1 ? 's' : ''} to fix` : 'Ready to export'}</b><span>${n.error ? 'Click a problem to open the glyph.' : [n.warn && `${n.warn} warning${n.warn === 1 ? '' : 's'}`, n.info && `${n.info} note${n.info === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'Nothing to report.'}</span></div>`;
+    const categories = ['error', 'warn', 'info'].filter((k) => n[k]).length;
+    if (categories > 1) h += `<div class="seg ck-filtres" role="group" aria-label="Filter">${[['all', 'All', cs.length], ['error', 'Errors', n.error], ['warn', 'Warnings', n.warn], ['info', 'Notes', n.info]].filter(([k, , c]) => k === 'all' || c).map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filtreCtrl === k}">${t} <b>${c}</b></button>`).join('')}</div>`;
     for (const niv of ['error', 'warn', 'info']) {
       const L = vus.filter((c) => c.niveau === niv);
       if (!L.length) continue;
-      h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4>${NOMS[niv][1] ? `<p class="ck-quoi">${NOMS[niv][1]}</p>` : ''}<div class="ck-liste">`;
-      h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}${c.code === 'coverage' ? '' : `<small>line ${c.ligne}</small>`}</span></button>`).join('');
+      if (categories > 1) h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4>`;
+      h += `${NOMS[niv][1] ? `<p class="ck-quoi">${NOMS[niv][1]}</p>` : ''}<div class="ck-liste">`;
+      h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${c.code === 'coverage' ? ESC(c.message.replace(/ Missing .*$/, ' Missing')) + ' ' + c.message.replace(/^.* Missing /, '').replace(/\.$/, '').split(' ').map((x) => `<span class="ck-creer" role="button" tabindex="0" data-creer="${ESC(x === 'space' ? ' ' : x)}" data-astuce="Add ${ESC(x)}|Creates the glyph and opens it.">${ESC(x)}</span>`).join(' ') : ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}${c.code === 'coverage' ? '' : `<small>line ${c.ligne}</small>`}</span></button>`).join('');
       h += '</div>';
     }
     if (!vus.length) h += '<p class="vide">Nothing in this filter.</p>';
-    h += `<h4 class="aide-h">From the command line</h4><pre class="code-lu">npx hashfont check ${ESC(FICHIER)}.txt --json</pre><p class="f-note">The same checks as JSON, for AI agents and CI.</p>`;
+    h += `<h4 class="aide-h">From the command line</h4><div class="cmd-copie"><code>hashfont check ${ESC(FICHIER)}.txt --json</code><button class="btn" data-copier-cmd>Copy</button></div>`;
     box.innerHTML = h;
+    box.querySelector('[data-copier-cmd]').onclick = async (e) => { try { await navigator.clipboard.writeText(e.target.previousSibling.textContent); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1400); } catch {} };
+    // un caractère manquant se crée d'un clic
+    box.querySelectorAll('[data-creer]').forEach((x) => { const go = (e) => { e.stopPropagation(); const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; const t = ajouterGlyphe(p, n); if (!t) return; nom = n; changer(t); dire(`${n} added. Draw it on the sheet.`); }; x.onclick = go; x.onkeydown = (e) => { if (e.key === 'Enter') go(e); }; });
     box.querySelectorAll('.ck-ligne').forEach((b) => b.onclick = () => { const c = cs[+b.dataset.i]; if (c.glyphe && (p.glyphes.has(c.glyphe) || p.composes.has(c.glyphe))) choisir(c.glyphe); });
     box.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtreCtrl = b.dataset.f; inspecteur(); });
     return;
@@ -643,11 +647,13 @@ function policeOnglet(box) {
     ${champ('version', 'Version', 'A number like 1.0, raised when you publish changes.')}
     ${champ('spacing', 'Spacing (px)', 'Empty columns added after every glyph, in pixels.', 'number')}
   </form>
-  <h4 class="aide-h">Grid <button class="insp-q" data-learn="lines" aria-label="About the grid">?</button></h4>
+  <h4 class="aide-h"><button class="aide-lien" data-learn="lines" data-astuce="Grid|Open the lesson in Learn.">Grid</button></h4>
   <dl class="faits">
     <dt>Line height</dt><dd>${hauteur(p)} px</dd>
-    <dt>Above, below the baseline</dt><dd>${m.ascent}, ${m.descent} px</dd>
-    <dt>Cap height, x-height</dt><dd>${m['cap-height']}, ${m['x-height']} px</dd>
+    <dt>Above the baseline</dt><dd>${m.ascent} px</dd>
+    <dt>Below the baseline</dt><dd>${m.descent} px</dd>
+    <dt>Cap height</dt><dd>${m['cap-height']} px</dd>
+    <dt>x-height</dt><dd>${m['x-height']} px</dd>
     <dt>Sharp at</dt><dd>${[1, 2, 3, 4].map((k) => hauteur(p) * k).join(', ')} px</dd>
   </dl>
   <div class="rangee-btn"><button class="btn" id="fDouble" data-astuce="Double the resolution|Every pixel becomes four: the font gets twice as many rows to add detail.">Double the resolution</button><button class="btn" id="fNouveau">New font…</button></div>
@@ -658,7 +664,7 @@ function policeOnglet(box) {
     <dt>Kerning pairs</dt><dd>${p.crenages.size}</dd>
     <dt>Source file</dt><dd>${texte.split('\n').length} lines, ${(new Blob([texte]).size / 1024).toFixed(1)} KB</dd>
   </dl>
-  <h4 class="aide-h">Languages <button class="insp-q" data-learn="langues" aria-label="About languages">?</button></h4>
+  <h4 class="aide-h"><button class="aide-lien" data-learn="langues" data-astuce="Languages|Open the lesson in Learn.">Languages</button></h4>
   <div class="couv">${c.map((x) => `<div class="couv-l" data-astuce="${ESC(x.nom)}|${x.manque.length ? 'Missing: ' + ESC(x.manque.map((q) => (q === ' ' ? 'space' : q)).join(' ')) : 'Every character is there.'}"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></div>`).join('')}</div>`;
   $('fDouble').onclick = () => changer(doubler(texte));
   $('fNouveau').onclick = () => ouvrirNouveau();
@@ -827,30 +833,63 @@ const ko = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
 let exportSale = true;
 const exportVu = () => { const r = $('export').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width > 0; };
 new IntersectionObserver(([e]) => { if (e.isIntersecting && exportSale) export_(); }).observe($('export'));
+const FORMATS_EXPORT = [
+  ['woff2', 'WOFF2', 'For the web'], ['ttf', 'TrueType', 'Install on a computer, use in apps and games'],
+  ['bdf', 'BDF', 'Bitmap font for terminals, X11, embedded screens'], ['yaff', 'YAFF', 'Text bitmap format, opens 60 more formats with monobit'],
+  ['png', 'Sprite sheet', 'PNG with a JSON map of every glyph, for game engines'], ['json', 'Sprite map', 'Positions and advances for the sheet'],
+  ['css', 'CSS', '@font-face, ready to paste'], ['txt', 'Source', 'The file itself, to keep in git'],
+];
+// la liste est toujours là ; les tailles arrivent quand la section approche, un clic calcule ce qu'il faut
+function listeExport() {
+  $('formats').innerHTML = FORMATS_EXPORT.map(([ext, titre, quoi]) => {
+    const d = fichiers && !exportSale ? fichiers[ext][0] : null;
+    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="${ext === 'woff2' ? '' : 'second'}">.${ext}</button></div>`;
+  }).join('') + `<button class="format-zip" id="toutZip" data-astuce="Every format|One .zip with the eight files, for your project or to share.">Download all formats (.zip)</button>`;
+  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(`${FICHIER}.${b.dataset.ext}`, d, type); });
+  $('toutZip').onclick = async () => {
+    if (exportSale || !fichiers) await export_(true);
+    const enc = new TextEncoder();
+    const z = zipper(FORMATS_EXPORT.map(([ext]) => [`${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]));
+    telecharger(`${FICHIER}.zip`, z, 'application/zip');
+  };
+}
+/* Un .zip sans compression : en-têtes locaux, répertoire central, CRC-32. Assez pour huit fichiers. */
+function zipper(fichiersZ) {
+  const T = zipper.t || (zipper.t = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; }));
+  const crc = (b) => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const parts = [], central = []; let pos = 0;
+  const enc = new TextEncoder();
+  for (const [nomZ, donnees] of fichiersZ) {
+    const n = enc.encode(nomZ), c = crc(donnees);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, donnees.length, true); h.setUint32(22, donnees.length, true); h.setUint16(26, n.length, true);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint32(16, c, true); e.setUint32(20, donnees.length, true); e.setUint32(24, donnees.length, true); e.setUint16(28, n.length, true); e.setUint32(42, pos, true);
+    parts.push(new Uint8Array(h.buffer), n, donnees); central.push(new Uint8Array(e.buffer), n);
+    pos += 30 + n.length + donnees.length;
+  }
+  const tailleC = central.reduce((a, b) => a + b.length, 0);
+  const fin = new DataView(new ArrayBuffer(22)); fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, fichiersZ.length, true); fin.setUint16(10, fichiersZ.length, true); fin.setUint32(12, tailleC, true); fin.setUint32(16, pos, true);
+  const tout = [...parts, ...central, new Uint8Array(fin.buffer)], out = new Uint8Array(tout.reduce((a, b) => a + b.length, 0));
+  let o = 0; for (const b of tout) { out.set(b, o); o += b.length; }
+  return out;
+}
 async function export_(force = false) {
-  if ((!force && !exportVu()) || !p) { exportSale = true; return; }
+  if ((!force && !exportVu()) || !p) { exportSale = true; if (!$('formats').children.length) listeExport(); return; }
   exportSale = false;
   const f = await exporter(p);
   const pl = await planche(p, 1);
   fichiers = {
-    woff2: [f.woff2, 'font/woff2', 'WOFF2', 'For the web'],
-    ttf: [f.ttf, 'font/ttf', 'TrueType', 'Install on a computer, use in apps and games'],
-    bdf: [bdf(p), 'text/plain', 'BDF', 'Bitmap font for terminals, X11, embedded screens'],
-    yaff: [yaff(p), 'text/plain', 'YAFF', 'Text bitmap format, opens 60 more formats with monobit'],
-    png: [pl.png, 'image/png', 'Sprite sheet', 'PNG with a JSON map of every glyph, for game engines'],
-    json: [pl.json, 'application/json', 'Sprite map', 'Positions and advances for the sheet'],
-    css: [cssFont(p, FICHIER), 'text/css', 'CSS', '@font-face, ready to paste'],
-    txt: [texte, 'text/plain', 'Source', 'The file itself, to keep in git'],
+    woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(p), 'text/plain'], yaff: [yaff(p), 'text/plain'],
+    png: [pl.png, 'image/png'], json: [pl.json, 'application/json'], css: [cssFont(p, FICHIER), 'text/css'], txt: [texte, 'text/plain'],
   };
-  $('formats').innerHTML = Object.entries(fichiers).map(([ext, [d, , titre, quoi]]) =>
-    `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${ko(typeof d === 'string' ? new Blob([d]).size : d.length)}</span><button data-ext="${ext}" class="${ext === 'woff2' ? '' : 'second'}">.${ext}</button></div>`).join('');
-  $('formats').querySelectorAll('button').forEach((b) => b.onclick = () => { const [d, type] = fichiers[b.dataset.ext]; telecharger(`${FICHIER}.${b.dataset.ext}`, d, type); });
+  listeExport();
 }
 
 /* ---------- Tout redessiner ---------- */
 function etat() {
   const ch = changes();
-  $('etat').innerHTML = ch.liste.length ? `${ch.liste.length} changed, <i>+${ch.plus}</i> <u>−${ch.moins}</u>` : 'saved';
+  $('etat').innerHTML = ch.liste.length ? `${ch.liste.length} changed, ${ch.plus ? `<i>+${ch.plus}</i>` : ''} ${ch.moins ? `<u>−${ch.moins}</u>` : ''}`.trim() : 'saved';
+  $('etat').dataset.change = ch.liste.length ? '1' : '';
+  $('etat').setAttribute('aria-label', ch.liste.length ? `${ch.liste.length} glyphs changed` : 'Saved');
   $('annuler').disabled = !hist.peutAnnuler;
   $('retablir').disabled = !hist.peutRetablir;
   document.title = `${ch.liste.length ? '● ' : ''}${FICHIER}.txt · hashfont`;
@@ -965,7 +1004,7 @@ async function importerPlanche(f) {
         </div>
         <label>First character <input name="premier" value="space" autocomplete="off" spellcheck="false"></label>
         <label>Or every character, in order <textarea name="cars" rows="2" spellcheck="false" placeholder="Leave empty to count up from the first character"></textarea></label>
-        <label>Advance <input name="chasse" type="number" min="0" max="64" placeholder="Trim each glyph"></label>
+        <label>Fixed advance in pixels <input name="chasse" type="number" min="0" max="64" placeholder="Off: each glyph is trimmed to its ink"></label>
         <div class="imp-essai"><canvas id="impEssai"></canvas></div>
         <div class="n-actions"><button type="button" class="btn" data-imp="fermer">Cancel</button><button class="btn plein" type="submit">Import</button></div>
       </form>
@@ -982,6 +1021,10 @@ async function importerPlanche(f) {
     vue.width = Math.round(bmp.width * ech * d); vue.height = Math.round(bmp.height * ech * d);
     vue.style.width = vue.width / d + 'px'; vue.style.height = vue.height / d + 'px';
     const k = vue.getContext('2d'); k.imageSmoothingEnabled = false; k.drawImage(bmp, 0, 0, vue.width, vue.height);
+    // ce qui est sauté est voilé
+    k.fillStyle = 'rgba(251,251,249,.62)';
+    if (oy) k.fillRect(0, 0, vue.width, Math.round(oy * ech * d));
+    if (ox) k.fillRect(0, Math.round(oy * ech * d), Math.round(ox * ech * d), vue.height);
     k.fillStyle = 'rgba(31,91,255,.75)';
     if (cw > 1 && ch > 1) {
       for (let x = ox; x <= bmp.width; x += cw) k.fillRect(Math.round(x * ech * d), 0, 1, vue.height);
@@ -1028,7 +1071,7 @@ const MENUS = [
     ['Save a version…', '', () => enregistrerVersion()],
     ['Copy share link', '', () => partager()],
     '-',
-    ['Open from the library…', '', () => $('library').scrollIntoView({ behavior: 'smooth' })],
+    ['Open from the library…', '', () => { location.hash = '#library'; }],
     ['Place reference image…', '', () => placerReference()],
     ['Export', '', null, null, [
       ['Show all formats', '', () => { $('export').scrollIntoView({ behavior: 'smooth' }); }],
@@ -1402,10 +1445,13 @@ function palette() {
  * à son adresse (#font/spleen-8x16), avec tout ce qu'il faut pour la choisir. */
 const BIBLIO = '/hashfont-library/';
 let biblio = null, familles = [], biEssai = 'pangram', biVue = stock.lire('pp.biVue') === 'grille' ? 'grille' : 'liste';
-const biFiltre = { style: null, taille: null, ecriture: null, chasse: null };
+const biFiltre = { style: null, taille: null, ecriture: null, chasse: null, graisse: null, largeur: null, comme: null, favoris: false };
+const ECHELLES_BI = { s: [16, 11], m: [22, 16], l: [30, 24] };
+let echelleBi = 'm';
+const favorisBi = new Set((() => { try { return JSON.parse(stock.lire('pp.favoris') || '[]'); } catch { return []; } })());
 const biCache = new Map(), biPolices = new Map();
 const ESSAIS_BI = { pangram: ['Pangram', 'Sphinx of black quartz, judge my vow'], alphabet: ['Alphabet', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz'], chiffres: ['Digits', '0123456789 +-=*/%$#@&'], phrase: ['Sentence', 'The quick brown fox jumps over the lazy dog.'] };
-const STYLES_BI = { terminal: 'Terminal', display: 'Display', small: 'Small', blackletter: 'Blackletter', sport: 'Sport', caps: 'Capitals', sans: 'Sans', serif: 'Serif', ui: 'Interface', icons: 'Icons', multiscript: 'Many scripts', handwriting: 'Handwriting', retro: 'Retro', game: 'Game', cjk: 'CJK' };
+const STYLES_BI = { italic: 'Italic', terminal: 'Terminal', display: 'Display', small: 'Small', blackletter: 'Blackletter', sport: 'Sport', caps: 'Capitals', sans: 'Sans', serif: 'Serif', ui: 'Interface', icons: 'Icons', handwriting: 'Handwriting', retro: 'Retro', game: 'Game', cjk: 'CJK' };
 const TAILLES_BI = [['s', 'Up to 8 px'], ['m', '9 to 12 px'], ['l', '13 to 16 px'], ['xl', '17 px and more']];
 const seauBi = (h) => (h <= 8 ? 's' : h <= 12 ? 'm' : h <= 16 ? 'l' : 'xl');
 const nombreBi = (n) => n.toLocaleString('en-US');
@@ -1424,6 +1470,8 @@ const ICO_BI = {
   bas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
+  etoile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8z"/></svg>',
+  pareil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="10" height="10" rx="1.5"/></svg>',
   retour: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
 };
 
@@ -1431,7 +1479,7 @@ const ICO_BI = {
 new IntersectionObserver(([e]) => document.body.classList.toggle('en-biblio', e.isIntersecting), { rootMargin: '0px 0px -40% 0px' }).observe($('library'));
 
 async function chargerBiblio() {
-  try { const r = await fetch(BIBLIO + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; biblio = await r.json(); }
+  try { biblio = await (window.__depart?.biblio || null); if (!biblio) { const r = await fetch(BIBLIO + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; biblio = await r.json(); } }
   catch { $('biListe').innerHTML = '<p class="bi-vide-t">The library loads with the online version of hashfont.</p>'; return; }
   const parNom = new Map();
   for (const f of biblio.fonts) {
@@ -1457,26 +1505,74 @@ async function chargerBiblio() {
   if (!biblio.fonts.every((f) => f.commercial)) $('library').querySelector('.bi-pied p').textContent = 'Every font here is free to use, share and change. Each keeps its license and its author’s name; check the license before using one in a product you sell.';
 
   $('biEssais').innerHTML = Object.entries(ESSAIS_BI).map(([k, [t]]) => `<button data-e="${k}" aria-pressed="${k === biEssai}">${t}</button>`).join('');
-  $('biEssais').querySelectorAll('button').forEach((b) => b.onclick = () => { biEssai = b.dataset.e; $('biTexte').value = ''; presseBi($('biEssais'), b); redessinerBiblio(); });
-  $('biTexte').addEventListener('input', () => { presseBi($('biEssais'), $('biTexte').value ? null : $('biEssais').querySelector(`[data-e="${biEssai}"]`)); redessinerBiblio(); });
+  $('biEssais').querySelectorAll('button').forEach((b) => b.onclick = () => { biEssai = b.dataset.e; $('biTexte').value = ''; presseBi($('biEssais'), b); redessinerBiblio(); ecrireEtatBi(); });
+  $('biEchelle').innerHTML = Object.keys(ECHELLES_BI).map((k) => `<button data-z="${k}" aria-pressed="${k === echelleBi}" aria-label="Preview size ${k.toUpperCase()}">${k.toUpperCase()}</button>`).join('');
+  $('biEchelle').querySelectorAll('button').forEach((b) => b.onclick = () => { echelleBi = b.dataset.z; presseBi($('biEchelle'), b); redessinerBiblio(); ecrireEtatBi(); });
+  $('biTexte').addEventListener('input', () => { presseBi($('biEssais'), $('biTexte').value ? null : $('biEssais').querySelector(`[data-e="${biEssai}"]`)); redessinerBiblio(); ecrireEtatBi(); });
   $('biCherche').addEventListener('input', rangsBiblio);
   $('biTri').addEventListener('change', rangsBiblio);
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.onclick = () => { biVue = b.dataset.vueBi; stock.ecrire('pp.biVue', biVue); rangsBiblio(); });
+  $('biReglages').onclick = () => { const o = $('library').classList.toggle('reglages-ouverts'); $('biReglages').setAttribute('aria-expanded', o); };
   let largeurAvant = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - largeurAvant) < 40) return; largeurAvant = innerWidth; redessinerBiblio(); });
+  const depuisAdresse = lireEtatBi();
+  presseBi($('biEssais'), $('biTexte').value ? null : $('biEssais').querySelector(`[data-e="${biEssai}"]`)); presseBi($('biEchelle'), $('biEchelle').querySelector(`[data-z="${echelleBi}"]`));
   rangsBiblio();
   routeBi();
 }
+/* Les filtres, le tri, la vue, la taille et le texte vivent dans l'adresse (#library?weight=bold&sort=gras),
+ * pour partager une recherche ; une page de police (#font/...) garde la sienne. */
+function ecrireEtatBi() {
+  if (!biblio || /^#font\//.test(location.hash) || !document.body.classList.contains('vue-biblio')) return;
+  const q = new URLSearchParams();
+  for (const [k, v2] of Object.entries(biFiltre)) if (v2) q.set(k, v2 === true ? '1' : v2);
+  if ($('biCherche').value.trim()) q.set('q', $('biCherche').value.trim());
+  if ($('biTri').value !== 'vedette') q.set('sort', $('biTri').value);
+  if (biVue !== 'liste') q.set('view', biVue);
+  if (echelleBi !== 'm') q.set('size', echelleBi);
+  if ($('biTexte').value) q.set('text', $('biTexte').value); else if (biEssai !== 'pangram') q.set('sample', biEssai);
+  const h = q.toString() ? '#library?' + q : (location.hash.startsWith('#library') ? '#library' : location.hash);
+  if (h !== location.hash) history.replaceState(null, '', location.pathname + location.search + h);
+}
+function lireEtatBi() {
+  const m = location.hash.match(/^#library\?(.*)$/); if (!m) return false;
+  const q = new URLSearchParams(m[1]);
+  for (const k of Object.keys(biFiltre)) if (q.has(k)) biFiltre[k] = k === 'favoris' ? q.get(k) === '1' : q.get(k);
+  if (q.has('q')) $('biCherche').value = q.get('q');
+  if (q.has('sort')) $('biTri').value = q.get('sort');
+  if (q.get('view') === 'grille') biVue = 'grille';
+  if (ECHELLES_BI[q.get('size')]) echelleBi = q.get('size');
+  if (q.has('text')) $('biTexte').value = q.get('text'); else if (ESSAIS_BI[q.get('sample')]) biEssai = q.get('sample');
+  return true;
+}
 function presseBi(box, b) { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }
-const essaiBi = (fam) => $('biTexte').value || ESSAIS_BI[biEssai][1];
+// une police qui n'écrit pas le latin se montre dans son écriture ; l'hébreu et l'arabe se lisent de droite à gauche
+const ECRITURES_BI = [['Japanese kana', 'いろはにほへと ちりぬるを わかよたれそ'], ['Chinese characters', '我能吞下玻璃而不伤身体'], ['Korean', '다람쥐 헌 쳇바퀴에 타고파'],
+  ['Devanagari', 'ऋषियों को सताने वाले दुष्ट राक्षसों'], ['Arabic', 'نص حكيم له سر قاطع وذو شأن عظيم'], ['Hebrew', 'דג סקרן שט בים מאוכזב ולפתע מצא חברה'],
+  ['Thai', 'เป็นมนุษย์สุดประเสริฐเลิศคุณค่า'], ['Georgian', 'გამარჯობა მსოფლიო'], ['Armenian', 'Բարեւ աշխարհ'], ['Cyrillic', 'Съешь же ещё этих мягких французских булок'], ['Greek', 'Ξεσκεπάζω την ψυχοφθόρα βδελυγμία']];
+const absentsBi = (q2, t) => { const L = [...t].filter((c) => c.trim()); return L.filter((c) => !(q2.glyphes.has(c) || q2.composes.has(c))).length / Math.max(1, L.length); };
+function essaiPour(fam, q2, texte) {
+  const choisi = texte || ESSAIS_BI[biEssai][1];
+  if (texte || absentsBi(q2, choisi) < 0.4) return choisi;
+  for (const [sc, t] of ECRITURES_BI) if (fam.scripts.has(sc) && absentsBi(q2, t) < 0.3) return t;
+  return choisi;
+}
+const essaiBi = (fam, q2) => essaiPour(fam, q2, $('biTexte').value);
+const visuelBi = (t) => (/[\u0590-\u08ff]/.test(t) ? t.split('\n').map((l) => [...l].reverse().join('')).join('\n') : t);
 
 /* Une ou plusieurs lignes de texte à une hauteur de capitale donnée (en points CSS), coupées
  * au dernier mot qui tient. Les caractères absents de la police restent en gris. */
+// la hauteur des capitales mesurée sur l'encre du H (ou du I, du 0), plus sûre que la valeur déclarée
+function capVisuelBi(q2) {
+  if (q2._cap) return q2._cap;
+  for (const c of 'HIE0') { if (!(q2.glyphes.has(c) || q2.composes.has(c))) continue; const r = grille(q2, c); const ys = r.map((l, y) => (l.includes('#') ? y : -1)).filter((y) => y >= 0); if (ys.length) return (q2._cap = ys[ys.length - 1] - ys[0] + 1); }
+  return (q2._cap = q2.meta['cap-height'] || Math.round(hauteur(q2) * 0.6));
+}
 function ligneBi(cv, q2, texte, largeur, cap, maxLignes = 1, interligne = 0.15) {
-  const capP = q2.meta['cap-height'] || Math.round(hauteur(q2) * 0.6);
+  const capP = capVisuelBi(q2);
   const t = Math.max(1, Math.round(cap / capP));
   const H = hauteur(q2), cols = Math.max(1, colsPour(largeur, t));
-  const lignes = couper(q2, texte || ' ', cols).slice(0, maxLignes);
+  const lignes = couper(q2, texte || ' ', cols).slice(0, maxLignes).map(visuelBi);
   const ent = Math.round(H * interligne);
   const { k, pp } = toile(cv, Math.max(1, ...lignes.map((l) => Math.min(cols, poser(q2, l).largeur))), lignes.length * (H + ent) - ent, t);
   k.fillStyle = v('--encre');
@@ -1486,38 +1582,57 @@ function ligneBi(cv, q2, texte, largeur, cap, maxLignes = 1, interligne = 0.15) 
 
 /* ---------- Les filtres : des menus, chaque choix avec son nombre de familles ---------- */
 const FILTRES_BI = [
-  { cle: 'style', titre: 'Style', tous: 'Any style', options: () => Object.keys(STYLES_BI).map((k) => [k, STYLES_BI[k]]), garde: (fam, v2) => fam.tags.has(v2) },
+  { cle: 'style', titre: 'Style', tous: 'Any style', options: () => Object.keys(STYLES_BI).map((k) => [k, STYLES_BI[k]]), garde: (fam, v2) => (v2 === 'italic' ? fam.variantes.some((f) => f.italic) : fam.tags.has(v2)) },
   { cle: 'taille', titre: 'Height', tous: 'Any height', options: () => TAILLES_BI, garde: (fam, v2) => fam.variantes.some((f) => seauBi(f.height) === v2) },
   { cle: 'ecriture', titre: 'Writing', tous: 'Any writing', options: () => [...new Set(familles.flatMap((f) => [...f.scripts]))].filter((s2) => s2 !== 'Latin').sort().map((s2) => [s2, s2]), garde: (fam, v2) => fam.scripts.has(v2) },
-  { cle: 'chasse', titre: 'Width', tous: 'Any width', options: () => [['mono', 'Monospace'], ['prop', 'Proportional']], garde: (fam, v2) => (v2 === 'mono' ? fam.mono : !fam.mono) },
+  { cle: 'graisse', titre: 'Weight', tous: 'Any weight', options: () => [['light', 'Light'], ['regular', 'Regular'], ['bold', 'Bold'], ['heavy', 'Heavy']], garde: (fam, v2) => fam.variantes.some((f) => f['weight-class'] === v2) },
+  { cle: 'largeur', titre: 'Width', tous: 'Any width', options: () => [['condensed', 'Condensed'], ['normal', 'Normal'], ['wide', 'Wide']], garde: (fam, v2) => fam.variantes.some((f) => f['width-class'] === v2) },
+  { cle: 'chasse', titre: 'Spacing', tous: 'Any spacing', options: () => [['mono', 'Monospace'], ['prop', 'Proportional']], garde: (fam, v2) => (v2 === 'mono' ? fam.mono : !fam.mono) },
 ];
 const chercheBi = (fam, q) => !q || [fam.nom, fam.auteur, fam.licence, ...fam.tags, ...fam.scripts, ...fam.variantes.map((f) => `${f.name} ${f.based_on?.name || ''}`)].join(' ').toLowerCase().includes(q);
 function passeBi(fam, sauf) {
   const q = $('biCherche').value.trim().toLowerCase();
+  if (biFiltre.favoris && !favorisBi.has(fam.nom)) return false;
+  if (biFiltre.comme && !procheDe(biFiltre.comme).has(fam.nom)) return false;
   return chercheBi(fam, q) && FILTRES_BI.every((F) => F.cle === sauf || !biFiltre[F.cle] || F.garde(fam, biFiltre[F.cle]));
 }
+// « ressemble à » : la famille elle-même, puis les familles de ses six voisins, dans cet ordre
+function procheDe(slug) {
+  const f = biblio.fonts.find((x) => x.slug === slug); if (!f) return new Map();
+  const m = new Map([[f.family || f.name, 0]]);
+  (f.similar || []).forEach((s2, i) => { const x = biblio.fonts.find((y) => y.slug === s2); if (x && !m.has(x.family || x.name)) m.set(x.family || x.name, i + 1); });
+  return m;
+}
+function basculerFavori(nom) { favorisBi.has(nom) ? favorisBi.delete(nom) : favorisBi.add(nom); stock.ecrire('pp.favoris', JSON.stringify([...favorisBi])); }
 function menusBi() {
+  const nActifs = Object.values(biFiltre).filter(Boolean).length;
+  if ($('biReglages')) $('biReglages').querySelector('b').textContent = nActifs || '';
   $('biMenus').innerHTML = FILTRES_BI.map((F) => {
     const val = biFiltre[F.cle], lab = val ? (F.options().find(([k]) => k === val) || [, val])[1] : '';
     return `<button class="bi-filtre${val ? ' actif' : ''}" data-f="${F.cle}" aria-haspopup="menu" aria-expanded="false">${F.titre}${lab ? `<b>${ESC(lab)}</b>` : ''}${ICO_BI.bas}</button>`;
-  }).join('');
-  $('biMenus').querySelectorAll('.bi-filtre').forEach((b) => b.onclick = (e) => { e.stopPropagation(); ouvrirPopBi(b); });
+  }).join('') + `<button class="bi-filtre bi-fav-f${biFiltre.favoris ? ' actif' : ''}" data-favoris aria-pressed="${biFiltre.favoris}" data-astuce="Favorites|The fonts you starred, kept in this browser.">${ICO_BI.etoile}Favorites<b>${favorisBi.size || ''}</b></button>`;
+  $('biMenus').querySelector('[data-favoris]').onclick = () => { biFiltre.favoris = !biFiltre.favoris; rangsBiblio(); };
+  $('biMenus').querySelectorAll('.bi-filtre[data-f]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); ouvrirPopBi(b); });
   // la ligne des filtres actifs : ce qui est montré, chaque filtre à retirer, tout effacer
   const actifs = FILTRES_BI.filter((F) => biFiltre[F.cle]);
   const q = $('biCherche').value.trim();
   const n = familles.filter((fam) => passeBi(fam)).length;
-  $('biActifs').hidden = !actifs.length && !q;
-  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC(F.options().find(([k]) => k === biFiltre[F.cle])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
+  const comme = biFiltre.comme && biblio.fonts.find((x) => x.slug === biFiltre.comme);
+  $('biActifs').hidden = !actifs.length && !q && !comme && !biFiltre.favoris;
+  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC(F.options().find(([k]) => k === biFiltre[F.cle])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
   $('biActifs').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { biFiltre[b.dataset.f] = null; rangsBiblio(); });
   const bq = $('biActifs').querySelector('[data-q]'); if (bq) bq.onclick = () => { $('biCherche').value = ''; rangsBiblio(); };
+  const bc = $('biActifs').querySelector('[data-comme]'); if (bc) bc.onclick = () => { biFiltre.comme = null; rangsBiblio(); };
+  const bf = $('biActifs').querySelector('[data-fav]'); if (bf) bf.onclick = () => { biFiltre.favoris = false; rangsBiblio(); };
   $('biActifs').querySelector('[data-tout]').onclick = effacerBi;
 }
-function effacerBi() { for (const k in biFiltre) biFiltre[k] = null; $('biCherche').value = ''; rangsBiblio(); }
+function effacerBi() { for (const k in biFiltre) biFiltre[k] = k === 'favoris' ? false : null; $('biCherche').value = ''; rangsBiblio(); }
 function ouvrirPopBi(b) {
   const pop = $('biPop'), F = FILTRES_BI.find((x) => x.cle === b.dataset.f);
   if (!pop.hidden && pop.dataset.f === F.cle) return fermerPopBi();
   const base = familles.filter((fam) => passeBi(fam, F.cle));
   const opts = F.options().map(([k, t]) => [k, t, base.filter((fam) => F.garde(fam, k)).length]).filter(([k, , c]) => c > 0 || biFiltre[F.cle] === k);
+  if (F.cle === 'style' || F.cle === 'ecriture') opts.sort((a, b2) => b2[2] - a[2]);
   pop.innerHTML = `<button role="menuitemradio" aria-checked="${!biFiltre[F.cle]}" data-v="">${F.tous}<span>${base.length}</span></button>` + opts.map(([k, t, c]) => `<button role="menuitemradio" aria-checked="${biFiltre[F.cle] === k}" data-v="${ESC(k)}">${ESC(t)}<span>${c}</span></button>`).join('');
   pop.dataset.f = F.cle; pop.hidden = false;
   document.querySelectorAll('.bi-filtre').forEach((x) => x.setAttribute('aria-expanded', x === b));
@@ -1553,7 +1668,11 @@ function rangsBiblio() {
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vueBi === biVue));
   const tri = $('biTri').value;
   const L = familles.filter((fam) => passeBi(fam));
-  L.sort({ vedette: (a, b) => !!a.collection - !!b.collection || a.nom.localeCompare(b.nom), nom: (a, b) => a.nom.localeCompare(b.nom), recent: (a, b) => b.ajout.localeCompare(a.ajout) || a.nom.localeCompare(b.nom), glyphes: (a, b) => b.glyphes - a.glyphes, petit: (a, b) => a.hMin - b.hMin, grand: (a, b) => b.hMax - a.hMax }[tri]);
+  const rep = (fam) => fam.variantes[fam.choix];
+  const proche = biFiltre.comme ? procheDe(biFiltre.comme) : null;
+  if (proche) L.sort((a, b) => proche.get(a.nom) - proche.get(b.nom));
+  else L.sort({ leger: (a, b) => rep(a).weight - rep(b).weight, gras: (a, b) => rep(b).weight - rep(a).weight, etroit: (a, b) => rep(a).width - rep(b).width, large: (a, b) => rep(b).width - rep(a).width,
+    vedette: (a, b) => !!a.collection - !!b.collection || a.nom.localeCompare(b.nom), nom: (a, b) => a.nom.localeCompare(b.nom), recent: (a, b) => b.ajout.localeCompare(a.ajout) || a.nom.localeCompare(b.nom), glyphes: (a, b) => b.glyphes - a.glyphes, petit: (a, b) => a.hMin - b.hMin, grand: (a, b) => b.hMax - a.hMax }[tri]);
   const box = $('biListe');
   box.className = 'bi-liste ' + biVue;
   if (vuBi) vuBi.disconnect();
@@ -1564,7 +1683,8 @@ function rangsBiblio() {
     return;
   }
   // les cartes déjà construites sont gardées et seulement réordonnées : un filtre ne redessine rien
-  const cleCarte = biVue + '|' + (biFiltre.taille || '');
+  ecrireEtatBi();
+  const cleCarte = biVue + '|' + (biFiltre.taille || '') + '|' + echelleBi;
   const garder = [];
   for (const fam of L) {
     const deja = cartesBi.get(fam);
@@ -1579,21 +1699,27 @@ function rangsBiblio() {
     const hauteurs = fam.hMin === fam.hMax ? `${fam.hMin} px` : `${fam.hMin} to ${fam.hMax} px`;
     const base = fam.variantes.find((f) => f.based_on)?.based_on;
     const insignes = [base && `Based on ${base.name.replace(/ Bold$/, '')}`, fam.mono && 'Monospace', ...[...fam.scripts].filter((s2) => s2 !== 'Latin' && s2 !== 'Latin Extended')].filter(Boolean).slice(0, 4);
-    c.innerHTML = `<div class="bi-tete-c"><a class="bi-nom" href="#font/${ESC(f0().slug)}" tabindex="-1"><canvas role="img" aria-label="${ESC(fam.nom)}"></canvas><span class="sr">${ESC(fam.nom)}</span></a>
+    c.innerHTML = `<div class="bi-tete-c"><a class="bi-nom" href="#font/${ESC(f0().slug)}" tabindex="-1"><canvas aria-hidden="true"></canvas><span class="bi-nom-t">${ESC(fam.nom)}</span></a>
         <p class="bi-meta"><span>${ESC(fam.auteur)}</span>${n > 1 ? `${n} styles, ` : ''}${hauteurs}<i></i>${nombreBi(fam.glyphes)} glyphs<i></i>${ESC(fam.licence)}</p></div>
       <div class="bi-voir"><canvas role="img" aria-label="${ESC(fam.nom)} preview"></canvas></div>
-      ${n > 1 ? `<div class="chips bi-var" role="group" aria-label="${ESC(fam.nom)} styles">${fam.variantes.map((f, i) => `<button data-v="${i}" aria-pressed="${i === fam.choix}"${!biFiltre.taille || seauBi(f.height) === biFiltre.taille ? '' : ' class="bi-hors"'}>${ESC(f.variant)}</button>`).join('')}</div>` : '<div class="bi-var"></div>'}
+      ${n > 1 ? `<div class="chips bi-var" role="group" aria-label="${ESC(fam.nom)} styles">${fam.variantes.map((f, i) => [f, i]).filter(([, i]) => n <= 7 || i < 6 || i === fam.choix).map(([f, i]) => `<button data-v="${i}" aria-pressed="${i === fam.choix}"${!biFiltre.taille || seauBi(f.height) === biFiltre.taille ? '' : ' class="bi-hors"'}>${ESC(f.variant)}</button>`).join('')}${n > 7 ? `<a class="bi-plus-v" href="#font/${ESC(f0().slug)}" aria-label="All ${n} styles of ${ESC(fam.nom)}">+${n - (fam.choix >= 6 ? 7 : 6)}</a>` : ''}</div>` : '<div class="bi-var"></div>'}
       ${insignes.length ? `<p class="bi-insignes">${insignes.map((t) => `<span>${ESC(t)}</span>`).join('')}</p>` : '<p class="bi-insignes"></p>'}
-      <div class="bi-act"><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
+      <div class="bi-act"><button class="ico bi-etoile" data-a="favori" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}" data-astuce="Star|Keep it in your favorites, in this browser.">${ICO_BI.etoile}</button><button class="ico" data-a="pareil" aria-label="Fonts that look like ${ESC(fam.nom)}" data-astuce="Look-alikes|Show the fonts that look the most like this one, measured on their pixels.">${ICO_BI.pareil}</button><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
     c._dessin = async () => {
       c._fait = true;
       const q2 = await policeBi(f0());
       const grille2 = biVue === 'grille', tel = innerWidth < 700;
-      ligneBi(c.querySelector('.bi-nom canvas'), q2, fam.nom, c.querySelector('.bi-tete-c').clientWidth || 280, tel ? 18 : 22);
-      ligneBi(c.querySelector('.bi-voir canvas'), q2, essaiBi(fam), c.querySelector('.bi-voir').clientWidth, tel ? 13 : grille2 ? 14 : 16, grille2 ? 2 : 1);
+      const [cNom, cEssai] = ECHELLES_BI[echelleBi];
+      // le nom dans sa police s'il s'y écrit en entier ; sinon il reste en lettres de l'interface
+      const nomPixel = absentsBi(q2, fam.nom) === 0;
+      if (nomPixel) ligneBi(c.querySelector('.bi-nom canvas'), q2, fam.nom, c.querySelector('.bi-tete-c').clientWidth || 280, tel ? Math.min(18, cNom) : cNom);
+      c.querySelector('.bi-nom').classList.toggle('pixel', nomPixel);
+      ligneBi(c.querySelector('.bi-voir canvas'), q2, essaiBi(fam, q2), c.querySelector('.bi-voir').clientWidth, tel ? Math.min(13, cEssai) : grille2 ? Math.min(cEssai, 14) : cEssai, grille2 || echelleBi === 'l' ? 2 : 1);
     };
     c.querySelectorAll('.bi-var button').forEach((b) => b.onclick = (e) => { e.stopPropagation(); fam.choix = +b.dataset.v; presseBi(b.parentNode, b); c.querySelector('.bi-nom').href = '#font/' + f0().slug; c._dessin(); });
     c.querySelector('[data-a="ouvrir"]').onclick = (e) => { e.stopPropagation(); ouvrirDansEditeur(f0()); };
+    c.querySelector('[data-a="favori"]').onclick = (e) => { e.stopPropagation(); basculerFavori(fam.nom); e.currentTarget.setAttribute('aria-pressed', favorisBi.has(fam.nom)); menusBi(); };
+    c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
     c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const r = await exporter(await policeBi(f0(), true)); telecharger(f0().slug + '.ttf', r.ttf, 'font/ttf'); };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
     c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); location.hash = '#font/' + f0().slug; } };
@@ -1606,9 +1732,8 @@ const cartesBi = new Map();
 function redessinerBiblio() { for (const c of cartesBi.values()) { c._fait = false; if (c.isConnected && c.getBoundingClientRect().top < innerHeight + 800) c._dessin(); else if (c.isConnected && vuBi) vuBi.observe(c); } if (pageBi) pageBi.dessin(); }
 async function ouvrirDansEditeur(f) {
   const t = await texteBi(f, true);
-  if (!$('biPage').hidden) history.replaceState(null, '', location.pathname + location.search);
-  fermerPageBi();
-  // remonter d'abord : l'export, voisin de la bibliothèque, ne se calcule pas pour rien
+  history.pushState(null, '', location.pathname + location.search);
+  fermerPageBi(); vueBiblio(false);
   scrollTo(0, 0);
   ouvrirTexte(t, f.slug + '.txt');
   dire(`${f.name} opened. Change it, then export your version. It stays under ${f.license}.`);
@@ -1617,7 +1742,18 @@ async function ouvrirDansEditeur(f) {
 /* ---------- La page d'une police : #font/<slug> ---------- */
 let pageBi = null, titreAvant = document.title, depuisListe = false;
 addEventListener('hashchange', (e) => { depuisListe = !/#font\//.test(e.oldURL); routeBi(); });
+/* Deux vues : l'éditeur, et la bibliothèque (#library, et ses pages #font/...). Chacune tient
+ * sa page ; la barre du haut ne montre que ce qui sert dans la vue ouverte. */
+function vueBiblio(oui) {
+  const avant = document.body.classList.contains('vue-biblio');
+  document.body.classList.toggle('vue-biblio', oui);
+  $('versEditeur').lastChild.textContent = FICHIER + '.txt';
+  if (oui && !avant) { scrollTo(0, 0); document.title = 'Library · hashfont'; if (biblio) redessinerBiblio(); }
+  if (!oui && avant) { titreAvant = `${FICHIER}.txt · hashfont`; etat(); rendre('tout'); }
+}
+function versEditeur() { history.pushState(null, '', location.pathname + location.search); routeBi(); }
 function routeBi() {
+  vueBiblio(/^#(library|font\/)/.test(location.hash));
   const m = location.hash.match(/^#font\/([a-z0-9-]+)$/);
   if (m && biblio) { const f = biblio.fonts.find((x) => x.slug === m[1]); if (f) return pageBiblio(f); }
   fermerPageBi();
@@ -1653,16 +1789,16 @@ async function pageBiblio(f) {
     ['Width', f.monospace ? 'Monospace, every letter and digit the same width' : 'Proportional'],
     ['Glyphs', nombreBi(f.glyphs)],
     ['Source', `${f.original_format === 'hashfont' ? 'Drawn in hashfont' : `Converted from ${f.original_format}`}${f.converted ? ` on ${f.converted}` : ''}`],
-    ['Text file', `${nombreBi(f.bytes)} bytes`],
+    ['Text file', ko(f.bytes)],
   ].filter(Boolean);
   const TAILLES_P = [['S', 16], ['M', 26], ['L', 40], ['XL', 64]];
   let taille = innerWidth < 700 ? 1 : 2;
   P.innerHTML = `<div class="bp-haut"><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}Library</button><span class="bp-fil">${ESC(fam.nom)}</span></div>
     <header class="bp-tete">
-      <h1 class="bp-titre"><canvas role="img" aria-label="${ESC(fam.nom)}"></canvas><span class="sr">${ESC(fam.nom)}</span></h1>
-      <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs<i></i>${f.height} px</p>
+      <h1 class="bp-titre"><canvas aria-hidden="true"></canvas><span class="bp-titre-t">${ESC(fam.nom)}</span></h1>
+      <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs</p>
       ${fam.variantes.length > 1 ? `<div class="chips bp-var" role="group" aria-label="Styles">${fam.variantes.map((x) => `<button data-slug="${ESC(x.slug)}" aria-pressed="${x === f}">${ESC(x.variant)}</button>`).join('')}</div>` : ''}
-      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl"><button class="btn" data-dl="ttf">${ICO_BI.dl}TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">.txt</button></span></div>
+      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl">${ICO_BI.dl}<button class="btn" data-dl="ttf">TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">TXT</button></span></div>
     </header>
     <section class="bp-essai" aria-label="Try it">
       <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bpTexte" placeholder="Type to try ${ESC(f.name)}" autocomplete="off" spellcheck="false" aria-label="Sample text" value="${ESC($('biTexte').value)}"></label>
@@ -1705,8 +1841,10 @@ async function pageBiblio(f) {
     if (pp >= 6) { for (let x = 1; x < r[0].length; x++) k.fillRect(x * pp, 0, 1, r.length * pp); for (let y = 1; y < r.length; y++) k.fillRect(0, y * pp, r[0].length * pp, 1); }
   };
   const dessin = () => {
-    const texte = $('bpTexte').value || ESSAIS_BI[biEssai][1];
-    ligneBi(P.querySelector('.bp-titre canvas'), q2, fam.nom, P.querySelector('.bp-tete').clientWidth, innerWidth < 700 ? 30 : 48);
+    const texte = essaiPour(fam, q2, $('bpTexte').value);
+    const nomPixel = absentsBi(q2, fam.nom) === 0;
+    if (nomPixel) ligneBi(P.querySelector('.bp-titre canvas'), q2, fam.nom, P.querySelector('.bp-tete').clientWidth, innerWidth < 700 ? 30 : 48);
+    P.querySelector('.bp-titre').classList.toggle('pixel', nomPixel);
     ligneBi(P.querySelector('.bp-grand canvas'), q2, texte, P.querySelector('.bp-grand').clientWidth, TAILLES_P[taille][1], 4);
     // la cascade : la vraie taille, puis deux, trois et quatre fois
     const casc = $('bpCascade');
@@ -1747,7 +1885,7 @@ async function pageBiblio(f) {
     if (k2 === 'bdf') return telecharger(f.slug + '.bdf', bdf(q2), 'application/x-font-bdf');
     const r = await exporter(q2); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
   });
-  P.querySelector('.bp-retour').focus({ preventScroll: true });
+  const h1 = P.querySelector('.bp-titre'); h1.tabIndex = -1; h1.focus({ preventScroll: true });
 }
 // la page ouverte garde le clavier : Échap revient à la bibliothèque, les raccourcis de l'éditeur dorment
 addEventListener('keydown', (e) => {
@@ -1965,7 +2103,7 @@ async function brancherDisque() {
 }
 
 /* ---------- Départ ---------- */
-const initial = await (await fetch('../fonts/carreau.txt')).text();
+const initial = await (window.__depart?.police || fetch('../fonts/carreau.txt').then((r) => r.text()));
 base = stock.lire('pp.base') || await depuisIdb('base') || initial;
 texte = stock.lire('pp.texte') || await depuisIdb('texte') || base;
 const params = new URLSearchParams(location.search);
@@ -1993,6 +2131,10 @@ choisirOutil('crayon');
 poserAstuces();
 rendre('tout');
 window.__texte = () => texte;
+$('versEditeur').onclick = (e) => { e.preventDefault(); versEditeur(); };
+{ const o = document.querySelector('.outils'); new ResizeObserver(() => o.classList.toggle('deborde', o.scrollWidth > o.clientWidth + 1)).observe(o); }
+addEventListener('popstate', () => routeBi());
+vueBiblio(/^#(library|font\/)/.test(location.hash));
 chargerBiblio();
 /* Quand on élargit ou réduit une colonne, l'aperçu et le spécimen se recomposent. */
 const largeurs = new Map();

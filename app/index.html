@@ -21,11 +21,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app.css">
 <script src="theme.js"></script>
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="../core/format.js">
+<link rel="modulepreload" href="../core/export.js">
+<link rel="modulepreload" href="../core/formats.js">
+<link rel="modulepreload" href="../core/creer.js">
+<link rel="modulepreload" href="textes.js">
+<link rel="modulepreload" href="../core/controle.js">
+<link rel="modulepreload" href="feuille.js">
+<link rel="modulepreload" href="../core/importer.js">
 </head>
 <body>
 <header class="barre">
   <div class="fichier">
     <button class="marque" id="marque" aria-label="About hashfont"><span class="tuile"><svg viewBox="-.25 -.25 5.5 5.5" data-ico="marque"></svg></span><span class="mot">hashfont</span></button>
+    <a class="btn ve-retour" id="versEditeur" href="./" data-astuce="Back to the editor|The font you were drawing, as you left it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>carreau.txt</span></a>
     <nav class="menus" id="menus" aria-label="Menu"></nav>
     <button class="ico menu-tel" id="menuTel" aria-label="Menu"><svg viewBox="0 0 9 9" data-ico="menu"></svg></button>
     <button class="nom" id="nomFichier" data-astuce="Rename|Click to rename the file and its exports.">carreau.txt</button>
@@ -67,7 +77,6 @@
       <button data-tr="miroir">Flip</button>
       <button data-tr="gras" title="Bold: grow every pixel one to the right">Bold</button>
       <button data-tr="inverser" title="Invert">Invert</button>
-      <button data-tr="vider" title="Clear">Clear</button>
     </div>
     <div class="seg largeur">
       <button data-tr="moins" class="ico" title="Remove the last column" aria-label="Narrower"><svg viewBox="0 0 7 7" data-ico="moins"></svg></button>
@@ -134,15 +143,17 @@
   <h2 class="sr">Library</h2>
   <div class="bi-barre">
     <label class="champ bi-cherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="biCherche" type="search" placeholder="Search fonts, authors, styles" autocomplete="off" spellcheck="false" aria-label="Search the library"></label>
+    <button class="btn bi-reglages" id="biReglages" aria-expanded="false" aria-controls="library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Filters<b></b></button>
     <label class="champ bi-essai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="biTexte" placeholder="Type to preview every font" autocomplete="off" spellcheck="false" aria-label="Preview text"></label>
     <div class="chips" id="biEssais" role="group" aria-label="Preview text"></div>
+    <div class="chips bi-echelle" id="biEchelle" role="group" aria-label="Preview size"></div>
     <a class="btn bi-ajout" href="https://github.com/TristanUlrich/hashfont-library#add-your-font" data-astuce="Add your font|Send a pull request with your .txt file and its license. The library checks it and builds it like the others."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your font</a>
   </div>
   <div class="bi-filtres">
     <div class="bi-menus" id="biMenus" role="group" aria-label="Filters"></div>
     <div class="bi-droite">
       <label class="bi-tri"><span>Sort</span><select id="biTri" aria-label="Sort">
-        <option value="vedette">Featured</option><option value="nom">Name</option><option value="recent">Recently added</option><option value="glyphes">Most glyphs</option><option value="petit">Smallest first</option><option value="grand">Largest first</option>
+        <option value="vedette">Featured</option><option value="nom">Name</option><option value="recent">Recently added</option><option value="glyphes">Most glyphs</option><option value="petit">Smallest first</option><option value="grand">Largest first</option><option value="leger">Lightest first</option><option value="gras">Boldest first</option><option value="etroit">Narrowest first</option><option value="large">Widest first</option>
       </select></label>
       <div class="seg bi-vue" role="group" aria-label="View">
         <button class="ico" data-vue-bi="liste" aria-pressed="true" aria-label="List" data-astuce="List|One font per line, with a long preview."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
