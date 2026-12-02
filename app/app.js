@@ -598,7 +598,7 @@ function inspecteur() {
     <dt>Author</dt><dd>${ESC(p.meta.author || '')}</dd>
     <dt>License</dt><dd>${ESC(p.meta.license || 'none')}</dd>
     <dt>Line height</dt><dd>${hauteur(p)} px</dd>
-    <dt>Ascent, descent</dt><dd>${p.meta.ascent}, ${p.meta.descent} px</dd>
+    <dt>Ascent, descent</dt><dd>${ESC(p.meta.ascent ?? 9)}, ${ESC(p.meta.descent ?? 2)} px</dd>
     <dt>Cap height, x-height</dt><dd>${p.meta['cap-height']}, ${p.meta['x-height']} px</dd>
     <dt>Letter spacing</dt><dd>${p.meta.spacing ?? 1} px</dd>
     <dt>Drawn glyphs</dt><dd>${p.glyphes.size}</dd>
@@ -608,7 +608,7 @@ function inspecteur() {
   </dl>
   <h4>Coverage</h4>
   <dl class="faits">${c.map((x) => `<dt>${x.nom}</dt><dd title="${x.manque.length ? 'Missing: ' + ESC(x.manque.join(' ')) : 'Complete'}">${Math.round((100 * x.ok) / x.total)} %</dd>`).join('')}</dl>
-  ${p.erreurs.length ? `<h4>Problems</h4><p class="vide">${p.erreurs.map((e) => `line ${e.ligne}: ${ESC(e.texte)}`).join('<br>')}</p>` : ''}`;
+  ${p.erreurs.length ? `<h4>Problems</h4><p class="vide">${p.erreurs.map((e) => `line ${e.ligne}: ${ESC(e.message || e.texte)}`).join('<br>')}</p>` : ''}`;
 }
 
 /* Le morceau du fichier que git montrera pour ce glyphe. */
@@ -628,7 +628,7 @@ function patch() {
       h += `<div class="l plus"><span class="n">${n}</span><span class="s">+</span><span>${marque(b[k], a[k])}</span></div>`;
     }
   }
-  return `<h4>${ESC(nom === 'space' ? 'Space' : nom)}, lines ${g.debut + 1} to ${g.rangs.at(-1) + 1}</h4><div class="patch"><header><span>${FICHIER}.txt</span><span>${b.filter((l, k) => l !== a[k]).length} rows</span></header><pre>${h}</pre></div>`;
+  return `<h4>${ESC(nom === 'space' ? 'Space' : nom)}, lines ${g.debut + 1} to ${g.rangs.at(-1) + 1}</h4><div class="patch"><header><span>${ESC(FICHIER)}.txt</span><span>${b.filter((l, k) => l !== a[k]).length} rows</span></header><pre>${h}</pre></div>`;
 }
 document.querySelectorAll('[data-insp]').forEach((b) => b.onclick = () => { onglet = b.dataset.insp; inspecteur(); });
 
@@ -1371,7 +1371,20 @@ function regardFantome(m) { fantome = m; feuille(); }
 const b64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deb64 = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 async function compresser(t) { return new Uint8Array(await new Response(new Blob([t]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()); }
-async function decompresser(u8) { return new Response(new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+// a share link never holds more than 4 MB of text: past that it is refused (a decompression bomb would freeze the tab)
+const MAX_LIEN = 4 * 1024 * 1024;
+async function decompresser(u8) {
+  const lecteur = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const morceaux = []; let n = 0;
+  for (;;) {
+    const { done, value } = await lecteur.read();
+    if (done) break;
+    n += value.length;
+    if (n > MAX_LIEN) { lecteur.cancel(); throw new Error('share link too large'); }
+    morceaux.push(value);
+  }
+  return new TextDecoder().decode(await new Blob(morceaux).arrayBuffer());
+}
 async function partager() {
   const u8 = await compresser(texte);
   let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode(...u8.subarray(i, i + 8192));
@@ -1455,7 +1468,9 @@ const ESSAIS_BI = { pangram: ['Pangram', 'Sphinx of black quartz, judge my vow']
 const STYLES_BI = { italic: 'Italic', terminal: 'Terminal', display: 'Display', small: 'Small', blackletter: 'Blackletter', sport: 'Sport', caps: 'Capitals', sans: 'Sans', serif: 'Serif', ui: 'Interface', icons: 'Icons', handwriting: 'Handwriting', retro: 'Retro', game: 'Game', cjk: 'CJK' };
 const TAILLES_BI = [['s', 'Up to 8 px'], ['m', '9 to 12 px'], ['l', '13 to 16 px'], ['xl', '17 px and more']];
 const seauBi = (h) => (h <= 8 ? 's' : h <= 12 ? 'm' : h <= 16 ? 'l' : 'xl');
-const nombreBi = (n) => n.toLocaleString('en-US');
+const nombreBi = (n) => (Number(n) || 0).toLocaleString('en-US');
+// links that come from the library index: only https ones are kept
+const httpsBi = (u) => (/^https:\/\//.test(u || '') ? u : '');
 // l'aperçu léger (lettres latines) pour la liste ; le fichier complet pour la page, l'ouverture, l'export
 const texteBi = async (f, complet = true) => {
   const cle = (complet ? 'c:' : 'a:') + f.slug;
@@ -1472,6 +1487,7 @@ const ICO_BI = {
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   etoile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5l2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.4-4.6 2.4.9-5.2L4.5 10l5.2-.8z"/></svg>',
+  comparer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="7" height="14" rx="1.5"/><rect x="13" y="5" width="7" height="14" rx="1.5"/></svg>',
   pareil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="10" height="10" rx="1.5"/><rect x="10" y="10" width="10" height="10" rx="1.5"/></svg>',
   retour: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
 };
@@ -1524,7 +1540,7 @@ async function chargerBiblio() {
 /* Les filtres, le tri, la vue, la taille et le texte vivent dans l'adresse (#library?weight=bold&sort=gras),
  * pour partager une recherche ; une page de police (#font/...) garde la sienne. */
 function ecrireEtatBi() {
-  if (!biblio || /^#font\//.test(location.hash) || !document.body.classList.contains('vue-biblio')) return;
+  if (!biblio || /^#(font|compare)\//.test(location.hash) || !document.body.classList.contains('vue-biblio')) return;
   const q = new URLSearchParams();
   for (const [k, v2] of Object.entries(biFiltre)) if (v2) q.set(k, v2 === true ? '1' : v2);
   if ($('biCherche').value.trim()) q.set('q', $('biCherche').value.trim());
@@ -1538,9 +1554,14 @@ function ecrireEtatBi() {
 function lireEtatBi() {
   const m = location.hash.match(/^#library\?(.*)$/); if (!m) return false;
   const q = new URLSearchParams(m[1]);
-  for (const k of Object.keys(biFiltre)) if (q.has(k)) biFiltre[k] = k === 'favoris' ? q.get(k) === '1' : q.get(k);
+  for (const k of Object.keys(biFiltre)) {
+    if (!q.has(k)) continue;
+    const v = q.get(k), F = FILTRES_BI.find((x) => x.cle === k);
+    // a value that is not one of the filter's choices (an old or hand-edited link) is ignored
+    if (k === 'favoris') biFiltre[k] = v === '1'; else if (!F || F.options().some(([o]) => o === v)) biFiltre[k] = v;
+  }
   if (q.has('q')) $('biCherche').value = q.get('q');
-  if (q.has('sort')) $('biTri').value = q.get('sort');
+  if ([...$('biTri').options].some((o) => o.value === q.get('sort'))) $('biTri').value = q.get('sort');
   if (q.get('view') === 'grille') biVue = 'grille';
   if (ECHELLES_BI[q.get('size')]) echelleBi = q.get('size');
   if (q.has('text')) $('biTexte').value = q.get('text'); else if (ESSAIS_BI[q.get('sample')]) biEssai = q.get('sample');
@@ -1555,7 +1576,9 @@ const absentsBi = (q2, t) => { const L = [...t].filter((c) => c.trim()); return 
 function essaiPour(fam, q2, texte) {
   const choisi = texte || ESSAIS_BI[biEssai][1];
   if (texte || absentsBi(q2, choisi) < 0.4) return choisi;
-  for (const [sc, t] of ECRITURES_BI) if (fam.scripts.has(sc) && absentsBi(q2, t) < 0.3) return t;
+  // the script a font is made for comes first (a Korean font also draws kana, but should show Korean)
+  const voulu = fam.variantes.find((v) => v.sample)?.sample;
+  for (const [sc, t] of [...ECRITURES_BI].sort((a, b) => (b[0] === voulu) - (a[0] === voulu))) if (fam.scripts.has(sc) && absentsBi(q2, t) < 0.3) return t;
   return choisi;
 }
 const essaiBi = (fam, q2) => essaiPour(fam, q2, $('biTexte').value);
@@ -1620,7 +1643,7 @@ function menusBi() {
   const n = familles.filter((fam) => passeBi(fam)).length;
   const comme = biFiltre.comme && biblio.fonts.find((x) => x.slug === biFiltre.comme);
   $('biActifs').hidden = !actifs.length && !q && !comme && !biFiltre.favoris;
-  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC(F.options().find(([k]) => k === biFiltre[F.cle])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
+  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC((F.options().find(([k]) => k === biFiltre[F.cle]) || [, biFiltre[F.cle]])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
   $('biActifs').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { biFiltre[b.dataset.f] = null; rangsBiblio(); });
   const bq = $('biActifs').querySelector('[data-q]'); if (bq) bq.onclick = () => { $('biCherche').value = ''; rangsBiblio(); };
   const bc = $('biActifs').querySelector('[data-comme]'); if (bc) bc.onclick = () => { biFiltre.comme = null; rangsBiblio(); };
@@ -1705,7 +1728,7 @@ function rangsBiblio() {
       <div class="bi-voir"><canvas role="img" aria-label="${ESC(fam.nom)} preview"></canvas></div>
       ${n > 1 ? `<div class="chips bi-var" role="group" aria-label="${ESC(fam.nom)} styles">${fam.variantes.map((f, i) => [f, i]).filter(([, i]) => n <= 7 || i < 6 || i === fam.choix).map(([f, i]) => `<button data-v="${i}" aria-pressed="${i === fam.choix}"${!biFiltre.taille || seauBi(f.height) === biFiltre.taille ? '' : ' class="bi-hors"'}>${ESC(f.variant)}</button>`).join('')}${n > 7 ? `<a class="bi-plus-v" href="#font/${ESC(f0().slug)}" aria-label="All ${n} styles of ${ESC(fam.nom)}">+${n - (fam.choix >= 6 ? 7 : 6)}</a>` : ''}</div>` : '<div class="bi-var"></div>'}
       ${insignes.length ? `<p class="bi-insignes">${insignes.map((t) => `<span>${ESC(t)}</span>`).join('')}</p>` : '<p class="bi-insignes"></p>'}
-      <div class="bi-act"><button class="ico bi-etoile" data-a="favori" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}" data-astuce="Star|Keep it in your favorites, in this browser.">${ICO_BI.etoile}</button><button class="ico" data-a="pareil" aria-label="Fonts that look like ${ESC(fam.nom)}" data-astuce="Look-alikes|Show the fonts that look the most like this one, measured on their pixels.">${ICO_BI.pareil}</button><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
+      <div class="bi-act"><button class="ico bi-etoile" data-a="favori" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}" data-astuce="Star|Keep it in your favorites, in this browser.">${ICO_BI.etoile}</button><button class="ico" data-a="pareil" aria-label="Fonts that look like ${ESC(fam.nom)}" data-astuce="Look-alikes|Show the fonts that look the most like this one, measured on their pixels.">${ICO_BI.pareil}</button><button class="ico bi-comp" data-a="comparer" aria-pressed="${panierBi.includes(f0().slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts side by side.">${ICO_BI.comparer}</button><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
     c._dessin = async () => {
       c._fait = true;
       const q2 = await policeBi(f0());
@@ -1719,7 +1742,8 @@ function rangsBiblio() {
     };
     c.querySelectorAll('.bi-var button').forEach((b) => b.onclick = (e) => { e.stopPropagation(); fam.choix = +b.dataset.v; presseBi(b.parentNode, b); c.querySelector('.bi-nom').href = '#font/' + f0().slug; c._dessin(); });
     c.querySelector('[data-a="ouvrir"]').onclick = (e) => { e.stopPropagation(); ouvrirDansEditeur(f0()); };
-    c.querySelector('[data-a="favori"]').onclick = (e) => { e.stopPropagation(); basculerFavori(fam.nom); e.currentTarget.setAttribute('aria-pressed', favorisBi.has(fam.nom)); menusBi(); };
+    c.querySelector('[data-a="favori"]').onclick = (e) => { e.stopPropagation(); basculerFavori(fam.nom); const on = favorisBi.has(fam.nom); e.currentTarget.setAttribute('aria-pressed', on); menusBi(); dire(on ? `${fam.nom} starred. ${favorisBi.size} in Favorites, kept in this browser.` : `${fam.nom} removed from Favorites.`); };
+    c.querySelector('[data-a="comparer"]').onclick = (e) => { e.stopPropagation(); comparerBi(f0().slug); };
     c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
     c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const r = await exporter(await policeBi(f0(), true)); telecharger(f0().slug + '.ttf', r.ttf, 'font/ttf'); };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
@@ -1740,9 +1764,48 @@ async function ouvrirDansEditeur(f) {
   dire(`${f.name} opened. Change it, then export your version. It stays under ${f.license}.`);
 }
 
+/* ---------- Comparer : jusqu'à quatre polices côte à côte, #compare/<a>,<b>... ---------- */
+const panierBi = [];
+function comparerBi(slug) {
+  const i = panierBi.indexOf(slug);
+  if (i >= 0) panierBi.splice(i, 1); else { if (panierBi.length >= 4) panierBi.shift(); panierBi.push(slug); }
+  majPanierBi();
+}
+function majPanierBi() {
+  document.querySelectorAll('.bi-carte').forEach((c) => { const b = c.querySelector('[data-a="comparer"]'); const a = c.querySelector('.bi-nom'); if (b && a) b.setAttribute('aria-pressed', panierBi.includes(a.getAttribute('href').slice(6))); });
+  let t = $('biPanier');
+  if (!t) { t = document.createElement('div'); t.id = 'biPanier'; t.className = 'bi-panier'; document.body.append(t); }
+  t.hidden = !panierBi.length || !document.body.classList.contains('vue-biblio');
+  const noms = panierBi.map((s2) => { const f = biblio.fonts.find((x) => x.slug === s2); return f ? f.name : s2; });
+  t.innerHTML = `<span>${panierBi.length === 1 ? `${ESC(noms[0])}: pick one more to compare` : `Compare ${noms.map(ESC).join(', ')}`}</span><button class="btn" data-a="vider">Clear</button><a class="btn plein" href="#compare/${panierBi.join(',')}"${panierBi.length < 2 ? ' aria-disabled="true" tabindex="-1"' : ''}>Compare ${panierBi.length}</a>`;
+  t.querySelector('[data-a="vider"]').onclick = () => { panierBi.length = 0; majPanierBi(); };
+}
+async function pageComparer(slugs) {
+  const fs = slugs.map((s2) => biblio.fonts.find((x) => x.slug === s2)).filter(Boolean);
+  const P = $('biPage');
+  if (P.hidden) titreAvant = document.title;
+  P.hidden = false; document.documentElement.classList.add('fige'); document.title = 'Compare · hashfont library';
+  const ps = await Promise.all(fs.map((f) => policeBi(f, true)));
+  const lignes = [['Height', (f) => `${f.height} px`], ['Glyphs', (f) => nombreBi(f.glyphs)], ['Weight', (f) => `${f['weight-class']}, ${f.stroke} px stems`], ['Width', (f) => f['width-class']],
+    ['Spacing', (f) => (f.monospace ? 'Monospace' : 'Proportional')], ['Writing', (f) => (f.scripts || []).filter((x) => x !== 'Latin').slice(0, 4).join(', ') || 'Latin'], ['License', (f) => f.license]];
+  P.innerHTML = `<div class="bp-haut"><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}Library</button></div>
+    <header class="bp-tete"><h1 class="bc-titre">Compare</h1>
+      <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bcTexte" placeholder="Type to compare" autocomplete="off" spellcheck="false" value="${ESC($('biTexte').value)}"></label>
+        <div class="chips" id="bcTaille">${['S', 'M', 'L'].map((t, i) => `<button data-i="${i}" aria-pressed="${i === 1}">${t}</button>`).join('')}</div></div></header>
+    <div class="bc-liste">${fs.map((f, i) => `<section class="bc-ligne"><div class="bc-qui"><a href="#font/${ESC(f.slug)}"><b>${ESC(f.name)}</b></a><span>${ESC(f.author)}</span></div><div class="bc-voir"><canvas data-i="${i}"></canvas></div></section>`).join('')}</div>
+    <table class="bc-table"><thead><tr><th></th>${fs.map((f) => `<th>${ESC(f.name)}</th>`).join('')}</tr></thead><tbody>${lignes.map(([t, v]) => `<tr><th>${t}</th>${fs.map((f) => `<td>${ESC(v(f))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  let taille = 1;
+  const dessin = () => { const texte = $('bcTexte').value || ESSAIS_BI[biEssai][1]; P.querySelectorAll('.bc-voir canvas').forEach((cv) => { const i = +cv.dataset.i; ligneBi(cv, ps[i], essaiPour(familles.find((x) => x.variantes.includes(fs[i])), ps[i], $('bcTexte').value), cv.parentNode.clientWidth, [16, 26, 40][taille], 2); }); };
+  pageBi = { dessin }; dessin();
+  $('bcTexte').oninput = dessin;
+  $('bcTaille').querySelectorAll('button').forEach((b) => b.onclick = () => { taille = +b.dataset.i; presseBi($('bcTaille'), b); dessin(); });
+  P.querySelector('[data-a="retour"]').onclick = retourBi;
+  P.scrollTop = 0;
+}
+
 /* ---------- La page d'une police : #font/<slug> ---------- */
 let pageBi = null, titreAvant = document.title, depuisListe = false;
-addEventListener('hashchange', (e) => { depuisListe = !/#font\//.test(e.oldURL); routeBi(); });
+addEventListener('hashchange', (e) => { depuisListe = !/#(font|compare)\//.test(e.oldURL); routeBi(); });
 /* Deux vues : l'éditeur, et la bibliothèque (#library, et ses pages #font/...). Chacune tient
  * sa page ; la barre du haut ne montre que ce qui sert dans la vue ouverte. */
 function vueBiblio(oui) {
@@ -1754,7 +1817,10 @@ function vueBiblio(oui) {
 }
 function versEditeur() { history.pushState(null, '', location.pathname + location.search); routeBi(); }
 function routeBi() {
-  vueBiblio(/^#(library|font\/)/.test(location.hash));
+  vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));
+  if (biblio) majPanierBi();
+  const mc = location.hash.match(/^#compare\/([a-z0-9,-]+)$/);
+  if (mc && biblio) return pageComparer(mc[1].split(',').slice(0, 4));
   const m = location.hash.match(/^#font\/([a-z0-9-]+)$/);
   if (m && biblio) { const f = biblio.fonts.find((x) => x.slug === m[1]); if (f) return pageBiblio(f); }
   fermerPageBi();
@@ -1799,7 +1865,7 @@ async function pageBiblio(f) {
       <h1 class="bp-titre"><canvas aria-hidden="true"></canvas><span class="bp-titre-t">${ESC(fam.nom)}</span></h1>
       <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs</p>
       ${fam.variantes.length > 1 ? `<div class="chips bp-var" role="group" aria-label="Styles">${fam.variantes.map((x) => `<button data-slug="${ESC(x.slug)}" aria-pressed="${x === f}">${ESC(x.variant)}</button>`).join('')}</div>` : ''}
-      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl">${ICO_BI.dl}<button class="btn" data-dl="ttf">TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">TXT</button></span></div>
+      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl">${ICO_BI.dl}<button class="btn" data-dl="ttf">TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">TXT</button>${fam.variantes.length > 1 ? `<button class="btn" data-a="famille" data-astuce="The whole family|Every style of ${ESC(fam.nom)} as TTF, with the license, in one .zip.">Family .zip</button>` : ''}</span><button class="ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}</button><button class="ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison.">${ICO_BI.comparer}</button></div>
     </header>
     <section class="bp-essai" aria-label="Try it">
       <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bpTexte" placeholder="Type to try ${ESC(f.name)}" autocomplete="off" spellcheck="false" aria-label="Sample text" value="${ESC($('biTexte').value)}"></label>
@@ -1815,13 +1881,13 @@ async function pageBiblio(f) {
       </section>
       <aside class="bp-cote">
         <section class="bp-zoom" id="bpZoom" aria-live="polite"></section>
-        <section><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(f.based_on.source)}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
+        <section><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(httpsBi(f.based_on.source) || '#')}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
         <section><h2>Writing</h2><p class="bi-insignes">${[...(f.scripts || ['Latin'])].map((s2) => `<span>${ESC(s2)}</span>`).join('')}</p>
-          ${cv.length ? `<div class="couv">${cv.map(([n, pc]) => `<div class="couv-l"><span>${ESC(n)}</span><span class="couv-j"><i style="width:${pc}%"></i></span><b>${pc}%</b></div>`).join('')}</div>` : ''}</section>
+          ${cv.length ? `<div class="couv">${cv.map(([n, pc]) => `<div class="couv-l"><span>${ESC(n)}</span><span class="couv-j"><i style="width:${+pc || 0}%"></i></span><b>${+pc || 0}%</b></div>`).join('')}</div>` : ''}</section>
         <section><h2>License</h2>
           <p class="bp-lic">${ESC(f.license)}. ${f.commercial ? 'Free to use in anything, including products you sell.' : 'Check the license before any commercial use.'} Keep the author’s name and the license with the font${f.reserved_font_name ? ', and give your changed version a new name' : ''}.</p>
           <div class="bp-attrib"><code id="bpAttrib">${ESC(f.attribution || `${f.name} by ${f.author}, ${f.license}`)}</code><button class="btn" data-a="copier">Copy</button></div>
-          <p class="bp-liens"><a href="${ESC(BIBLIO + f.license_file)}" target="_blank" rel="noopener">Read the license</a>${f.source ? `<a href="${ESC(f.source)}" target="_blank" rel="noopener">Original release</a>` : ''}<a href="https://github.com/TristanUlrich/hashfont-library/tree/main/fonts/${ESC(f.slug)}" target="_blank" rel="noopener">Folder on GitHub</a></p>
+          <p class="bp-liens"><a href="${ESC(BIBLIO + f.license_file)}" target="_blank" rel="noopener">Read the license</a>${httpsBi(f.source) ? `<a href="${ESC(f.source)}" target="_blank" rel="noopener">Original release</a>` : ''}<a href="https://github.com/TristanUlrich/hashfont-library/tree/main/fonts/${ESC(f.slug)}" target="_blank" rel="noopener">Folder on GitHub</a></p>
         </section>
       </aside>
     </div>
@@ -1878,6 +1944,17 @@ async function pageBiblio(f) {
   P.querySelectorAll('[data-a="retour"]').forEach((b) => b.onclick = retourBi);
   P.querySelectorAll('.bp-var button').forEach((b) => b.onclick = () => history.replaceState(null, '', '#font/' + b.dataset.slug) || routeBi());
   P.querySelector('[data-a="ouvrir"]').onclick = () => ouvrirDansEditeur(f);
+  P.querySelector('[data-a="favori-p"]').onclick = (e) => { basculerFavori(fam.nom); const on = favorisBi.has(fam.nom); e.currentTarget.setAttribute('aria-pressed', on); dire(on ? `${fam.nom} starred.` : `${fam.nom} removed from Favorites.`); };
+  P.querySelector('[data-a="comparer-p"]').onclick = (e) => { comparerBi(f.slug); e.currentTarget.setAttribute('aria-pressed', panierBi.includes(f.slug)); };
+  const bz = P.querySelector('[data-a="famille"]');
+  if (bz) bz.onclick = async () => {
+    bz.disabled = true; bz.textContent = 'Preparing…';
+    const enc = new TextEncoder(), fichiersZ = [];
+    for (const v2 of fam.variantes) { const q3 = await policeBi(v2, true); const r = await exporter(q3); fichiersZ.push([`${v2.slug}.ttf`, r.ttf]); }
+    try { fichiersZ.push(['LICENSE.txt', enc.encode(await (await fetch(BIBLIO + f.license_file)).text())]); } catch {}
+    telecharger(`${fam.nom.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.zip`, zipper(fichiersZ), 'application/zip');
+    bz.disabled = false; bz.textContent = 'Family .zip';
+  };
   const tb = P.querySelector('[data-a="tous"]'); if (tb) tb.onclick = () => { tous = !tous; tb.textContent = tous ? 'Show fewer' : `Show ${f.glyphs > MAX_CARTE ? 'the first ' + nombreBi(MAX_CARTE) : 'all ' + nombreBi(f.glyphs)}`; dessin(); };
   P.querySelector('[data-a="copier"]').onclick = async (e) => { try { await navigator.clipboard.writeText($('bpAttrib').textContent); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1400); } catch { getSelection().selectAllChildren($('bpAttrib')); } };
   P.querySelectorAll('[data-dl]').forEach((b) => b.onclick = async () => {
@@ -2056,7 +2133,7 @@ function ouvrirTexte(t, nomF) {
   const q = lire(t);
   base = t; pb = q; hist = historique(t); garderTexte('base', t);
   $('nomFichier').textContent = nomF;
-  FICHIER = nomF.replace(/\.txt$/i, ''); stock.ecrire('pp.fichier', FICHIER);
+  FICHIER = nomF.replace(/\.txt$/i, '').replace(/[^\w .()-]/g, '_').slice(0, 80) || 'font'; stock.ecrire('pp.fichier', FICHIER);
   nom = q.glyphes.has('a') ? 'a' : [...q.glyphes.keys()][0];
   feuilleCv.cle = null;
   changer(t, { garder: false });
@@ -2121,7 +2198,17 @@ if (params.has('demo')) {
   g[12] = [...'#####.']; g[11] = [...'....##'];
   texte = remplacer(q2, 'g', g.map((r) => r.join('')));
 }
-if (location.hash.startsWith('#f=')) { try { base = texte = await decompresser(deb64(location.hash.slice(3))); FICHIER = 'shared'; } catch { console.warn('bad share link'); } }
+if (location.hash.startsWith('#f=')) {
+  try {
+    const recu = await decompresser(deb64(location.hash.slice(3)));
+    // the work in progress is kept as a version before the shared font replaces it
+    if (texte !== initial && texte !== recu) {
+      const L = versions(); L.unshift({ nom: 'Before opening a shared link', date: Date.now(), texte }); stock.ecrire('pp.versions', JSON.stringify(L.slice(0, 30)));
+      setTimeout(() => dire('Your previous work is kept in Changes > Versions.'), 900);
+    }
+    base = texte = recu; FICHIER = 'shared';
+  } catch { setTimeout(() => dire('This share link is damaged or too large. Nothing was opened.'), 600); }
+}
 else if (!params.has('demo')) await brancherDisque();
 if (!direct && FICHIER === 'carreau' && stock.lire('pp.fichier')) FICHIER = stock.lire('pp.fichier');
 $('nomFichier').textContent = FICHIER + '.txt';
@@ -2135,7 +2222,7 @@ window.__texte = () => texte;
 $('versEditeur').onclick = (e) => { e.preventDefault(); versEditeur(); };
 { const o = document.querySelector('.outils'); new ResizeObserver(() => o.classList.toggle('deborde', o.scrollWidth > o.clientWidth + 1)).observe(o); }
 addEventListener('popstate', () => routeBi());
-vueBiblio(/^#(library|font\/)/.test(location.hash));
+vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));
 chargerBiblio();
 /* Quand on élargit ou réduit une colonne, l'aperçu et le spécimen se recomposent. */
 const largeurs = new Map();

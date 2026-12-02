@@ -6,7 +6,7 @@ import { grille, hauteur, couverture } from './format.js';
 export function controler(p) {
   const out = [];
   const ajoute = (niveau, code, ligne, glyphe, message) => out.push({ niveau, code, ligne, glyphe, message });
-  for (const e of p.erreurs) ajoute('error', 'syntax', e.ligne, null, `Cannot read this line: "${e.texte.trim()}". Rows use only # and .; a glyph starts with "name:".`);
+  for (const e of p.erreurs) ajoute('error', 'syntax', e.ligne, null, e.message || `Cannot read this line: "${String(e.texte || '').trim().slice(0, 80)}". Rows use only # and .; a glyph starts with "name:".`);
   const H = hauteur(p);
   for (const k of ['ascent', 'descent', 'cap-height', 'x-height']) if (p.meta[k] === undefined) ajoute('warn', 'metric-missing', 1, null, `"${k}" is not set; a default is used. Add a line like "${k}  7".`);
   if (!p.meta.license) ajoute('warn', 'license-missing', 1, null, 'No license. Add "license  OFL-1.1" (or your choice) so people know how they may use the font.');
