@@ -29,8 +29,8 @@ designers who like pixels, and anyone who wants a font that is truly theirs.
 **Contents:** [See it work](#see-it-work) · [Why a text file](#why-a-text-file) ·
 [Quick start](#quick-start) · [The library](#the-library) · [AI agents](#work-with-an-ai-agent) ·
 [The editor](#the-editor) · [Import](#bring-a-font-in) · [Export](#export) ·
-[Command line](#command-line) · [How it works](#how-it-works) · [Compare](#how-it-compares) ·
-[Questions](#questions)
+[Use your font](#use-your-font) · [Command line](#command-line) · [How it works](#how-it-works) ·
+[Limits](#known-limits) · [Compare](#how-it-compares) · [Questions](#questions)
 
 ## See it work
 
@@ -253,6 +253,31 @@ Or all of them at once, in one `.zip`. Each connected group of pixels becomes a 
 outline, so no hairline appears between pixels, and the font is sharp at every whole
 multiple of its height.
 
+## Use your font
+
+A pixel font is sharp only at **whole multiples of its height**: a 16 px font at 16, 32 or 48 px,
+never at 20. Everywhere below, pick the size that way and turn off smoothing.
+
+**On a website**, the CSS export is ready to paste. For a font 16 px tall:
+
+```css
+@font-face {
+  font-family: "Limes";
+  src: url("limes-16.woff2") format("woff2"), url("limes-16.ttf") format("truetype");
+  font-display: swap;
+}
+.limes { font-family: "Limes", monospace; font-size: 32px; line-height: 1;
+         -webkit-font-smoothing: none; font-smooth: never; }
+```
+
+**In a game engine** (Godot, Unity, GameMaker, LÖVE...), import the TTF and turn off
+antialiasing and hinting in the engine's font settings, or use the PNG sprite sheet with its
+JSON map, which gives the position and advance of every glyph for engines that draw text
+from images.
+
+**In a terminal or on a small screen**, use the BDF file: X11 and most embedded display
+libraries read it directly, or convert it with [monobit](https://github.com/robhagemans/monobit).
+
 ## Command line
 
 ```
@@ -301,6 +326,14 @@ format for bitmap fonts.
 - **Checked on every change.** Each push builds every format and validates the TTF and
   WOFF2 files with fontTools; in the library, every font passes `hashfont check`.
 
+## Known limits
+
+- WOFF2 files are valid but not compressed yet: they are about the size of the TTF.
+- Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
+  software reads only `GPOS`.
+- One-color fonts only: no color, no vector outlines other than the pixel squares.
+- Fonts above 5 MB of text (Chinese, Korean, Unifont) take a second or two to open.
+
 ## How it compares
 
 | | hashfont | BitFontMaker2 | Bits'N'Picas | monobit |
@@ -345,6 +378,15 @@ Issues and pull requests are welcome. The code has no dependencies and no build 
 `app/index.html` through any static server, or run `node cli/hashfont.mjs edit`.
 See [CONTRIBUTING.md](CONTRIBUTING.md), and [AGENTS.md](AGENTS.md) if you work with an AI
 agent. To add a font, see the [library](https://github.com/TristanUlrich/hashfont-library#add-your-font).
+
+## Credits
+
+The fonts of the library are the work of their authors, from Frederic Cambus (Spleen) and
+TakWolf (Ark Pixel, Fusion Pixel) to VileR (the Oldschool PC Font Pack) and the Unifont
+contributors: see every name in the
+[library's thanks](https://github.com/TristanUlrich/hashfont-library#thanks). The text format
+borrows its setting names from [YAFF](https://github.com/robhagemans/monobit/blob/master/YAFF.md)
+by Rob Hagemans.
 
 ## License
 

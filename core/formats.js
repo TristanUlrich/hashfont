@@ -70,7 +70,7 @@ export function css(p, fichier) {
   font-display: swap;
 }
 
-/* Net à toute taille multiple de ${H} px : ${H}, ${H * 2}, ${H * 3}, ${H * 4}… */
+/* Sharp at every whole multiple of ${H} px: ${H}, ${H * 2}, ${H * 3}, ${H * 4}... */
 .${nom.toLowerCase().replace(/[^a-z0-9]/g, '')} {
   font-family: "${nom}", monospace;
   font-size: ${H * 2}px;

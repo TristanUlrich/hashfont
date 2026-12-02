@@ -1059,12 +1059,13 @@ addEventListener('resize', () => { if (innerWidth !== lw || (innerWidth >= 1100 
 
 /* ---------- Menus, à la manière des outils de création ---------- */
 const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl ';
+const ALT = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌥' : 'Alt ';
 function annulerRetablir(sens) { const t = sens > 0 ? hist.retablir() : hist.annuler(); texte = t; p = lire(t); garderTexte('texte', t); ecrireDisque(); rendre('tout'); }
 function transformer(k) { if (!p.glyphes.has(nom)) return; if (k === 'plus' || k === 'moins') { const t = largeurGlyphe(p, nom, k === 'plus' ? 1 : -1); if (t) changer(t); return; } ecrireRangs(TRANSFORMS[k](rangsDe())); }
 let pressePapier = null;
 const MENUS = [
   ['File', [
-    ['New font…', 'Alt N', () => ouvrirNouveau()],
+    ['New font…', ALT + 'N', () => ouvrirNouveau()],
     ['Open…', MOD + 'O', () => $('fichierIn').click()],
     ['Save source (.txt)', MOD + 'S', () => telecharger(`${FICHIER}.txt`, texte)],
     ['Rename file…', '', () => renommerFichier()],

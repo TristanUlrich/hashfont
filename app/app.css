@@ -824,3 +824,11 @@ body:not(.vue-biblio) .biblio { display: none; }
 .imp-corps { align-items: start; }
 .case { min-width: 0; overflow: hidden; }
 .case canvas { max-width: 88%; max-height: 88%; }
+/* le tri a l'allure des autres filtres */
+.bi-tri select { appearance: none; -webkit-appearance: none; padding: 0 30px 0 12px; font-weight: 500;
+  background: var(--blanc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236c6e76' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 15px; }
+/* chiffres de l'interface en Ronzino, alignés ; la chasse fixe reste au code */
+.bp-cascade span, .cascade .t b, .g-tailles figcaption { font: 12px Ronzino, sans-serif; font-variant-numeric: tabular-nums; }
+/* Learn : le titre près de son contenu, loin du précédent */
+.l-groupe h4 { margin: 28px 0 6px; }
+.l-groupe:first-child h4 { margin-top: 8px; }
