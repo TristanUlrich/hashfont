@@ -1,0 +1,20 @@
+name: check
+on: [push, pull_request]
+jobs:
+  fonts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check the demo font
+        run: node cli/hashfont.mjs check fonts/carreau.txt
+      - name: Build every format
+        run: node cli/hashfont.mjs build fonts/carreau.txt -o dist
+      - name: Render a sample
+        run: node cli/hashfont.mjs render fonts/carreau.txt "Sphinx of black quartz" -o dist/sample.png
+      - name: Validate the TrueType and WOFF2 files with fontTools
+        run: |
+          pip install fonttools brotli
+          python -c "from fontTools.ttLib import TTFont; [TTFont(f) for f in ('dist/carreau.ttf','dist/carreau.woff2')]; print('fontTools reads both files')"
