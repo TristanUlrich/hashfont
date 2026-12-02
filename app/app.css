@@ -730,3 +730,8 @@ html.fige { overflow: hidden; }
   --actif: #2b2d34; --hors-a: #16171b; --hors-b: #1b1c21; --texte: #c9cbd2; --voile-case: rgba(239,239,233,.12);
   --ok-fond: #15301f; --ok: #6fdc9b; --alerte-fond: #33290d; --alerte: #f0c14b; --erreur: #ff9a6a; --survol-seg: rgba(255,255,255,.06); --ombre: rgba(0,0,0,.4); } }
 .tous-g { margin: 8px 0 4px; min-height: 32px; font-size: 13px; width: 100%; }
+.bp-g-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.bp-g-tete h2 { margin: 0; }
+.bp-g-cherche { flex: 0 1 280px; height: 36px; }
+.bp-absent { margin: 0; color: var(--gris); }
+.bp-mesures dd a { color: var(--encre); text-underline-offset: 3px; }

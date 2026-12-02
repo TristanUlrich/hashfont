@@ -4,7 +4,7 @@
 
 The library.
 
-- An open library of 119 free pixel fonts in 40 families, in its own repository
+- An open library of 425 free pixel fonts in 147 families, in its own repository
   ([hashfont-library](https://github.com/TristanUlrich/hashfont-library)), browsable below
   the editor: preview your text in every font, filter by style, height, writing system and
   width, list or grid.
