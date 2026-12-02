@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (December 2026)
+
+- The library is its own view (`#library`), with a link back to the font you were drawing.
+- Sort and filter fonts by how they look: weight and width are measured on each font's
+  pixels; sort from lightest to boldest or narrowest to widest; find the look-alikes of a font.
+- Favorites, preview sizes, and filters kept in the page address to share a search.
+- Fonts that do not write Latin are previewed in their own script; Hebrew and Arabic read
+  right to left. Names show at once, in plain letters, until the pixel version is drawn.
+- The library loads in parallel from the first moment; off-screen cards wait.
+- Export: the list is always there, sizes come when needed, and "Download all formats (.zip)".
+- Click a missing character in Checks to create it. Cleaner inspector tabs. Larger touch
+  targets, and a phone layout for the library.
+- The library: 422 fonts in 148 families, with UW ttyp0 remapped to Unicode (3,278 glyphs per
+  size) and more sizes of Spleen, Fusion Pixel, Kirsch and Unifont.
+
 ## 0.3.0 (December 2026)
 
 - Import a font drawn as a PNG sprite sheet, in the editor (with the grid shown over the

@@ -81,10 +81,10 @@ body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas
 #groupes { overflow-y: auto; padding: 4px 12px 24px; flex: 1; scrollbar-width: thin; }
 .groupe h3 { margin: 14px 0 6px; font-size: 12px; font-weight: 500; color: var(--gris); display: flex; justify-content: space-between; }
 .groupe h3 span { font-variant-numeric: tabular-nums; color: var(--gris-2); font-weight: 400; }
-.cases { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); gap: 2px; }
 .case { position: relative; aspect-ratio: 1; display: grid; place-items: center; border-radius: 6px; }
 .case:hover { background: var(--tete); }
-.case[aria-current] { background: var(--encre); }
+.case[aria-current] { background: var(--tete); box-shadow: inset 0 0 0 2px var(--encre); }
 .case canvas { image-rendering: pixelated; pointer-events: none; }
 .case.compose canvas { opacity: .55; }
 .case.change::after { content: ''; position: absolute; top: 4px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--ajout); }
@@ -93,7 +93,7 @@ body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas
 .couverture .l b { font-weight: 500; }
 .couverture .l span { color: var(--gris); font-variant-numeric: tabular-nums; }
 .couverture .jauge { grid-column: 1 / -1; height: 3px; background: var(--trait); border-radius: 2px; overflow: hidden; }
-.couverture .jauge i { display: block; height: 100%; background: var(--encre); }
+.couverture .jauge i { display: block; height: 100%; background: var(--gris-2); }
 
 /* L'atelier : outils, barre de formule, feuille */
 .atelier { display: flex; flex-direction: column; overflow: hidden; background: var(--blanc); }
@@ -500,8 +500,8 @@ svg.trait { fill: none; shape-rendering: geometricPrecision; width: 18px; height
 .couv { display: grid; gap: 8px; }
 .couv-l { display: grid; grid-template-columns: 90px 1fr 54px; align-items: center; gap: 10px; font-size: 13px; }
 .couv-l b { font: 12px Necto, monospace; text-align: right; font-weight: 400; color: var(--gris); }
-.couv-j { height: 6px; background: var(--trait); border-radius: 3px; overflow: hidden; }
-.couv-j i { display: block; height: 100%; background: var(--encre); border-radius: 3px; }
+.couv-j { height: 3px; background: var(--trait); border-radius: 2px; overflow: hidden; }
+.couv-j i { display: block; height: 100%; background: var(--gris-2); border-radius: 2px; }
 /* En-tête : la marque et le nom, le fichier qu'on renomme */
 .marque { width: auto; height: 32px; padding: 0 10px 0 3px; gap: 8px; display: inline-flex; align-items: center; background: none; color: var(--encre); border-radius: 9px; }
 .marque:hover { background: var(--tete); }
@@ -749,3 +749,78 @@ html.fige { overflow: hidden; }
 .imp-essai { min-height: 44px; padding: 10px; background: var(--blanc); border: 1px solid var(--trait); border-radius: 8px; overflow: hidden; }
 .imp-essai canvas { display: block; image-rendering: pixelated; }
 @media (min-width: 760px) { .imp-corps { grid-template-columns: minmax(0, 1fr) 300px; } }
+/* les cartes hors écran ne sont ni mises en page ni peintes avant d'approcher */
+.bi-carte { content-visibility: auto; contain-intrinsic-size: auto 170px; }
+
+/* Deux vues : l'éditeur, ou la bibliothèque à elle seule */
+.ve-retour { display: none; gap: 4px; padding-left: 8px; min-height: 34px; font-weight: 600; }
+.ve-retour svg { width: 17px; height: 17px; }
+body:not(.vue-biblio) .biblio { display: none; }
+.vue-biblio .glyphes, .vue-biblio .atelier, .vue-biblio .inspecteur, .vue-biblio .specimen, .vue-biblio .poignee, .vue-biblio .rouvrir,
+.vue-biblio .tabs-mobile, .vue-biblio .menus, .vue-biblio .menu-tel, .vue-biblio #nomFichier, .vue-biblio .etat, .vue-biblio .direct,
+.vue-biblio #annuler, .vue-biblio #retablir, .vue-biblio #versExport, .vue-biblio .bi-lien { display: none !important; }
+.vue-biblio .ve-retour { display: inline-flex; }
+.vue-biblio { grid-template-areas: "barre" "biblio" !important; grid-template-rows: 52px auto !important; grid-template-columns: minmax(0, 1fr) !important; padding-bottom: 0 !important; }
+.vue-biblio .biblio { border-top: 0; min-height: calc(100dvh - 52px); }
+.format-zip { margin-top: 6px; min-height: 40px; border-radius: 10px; border: 1px solid #3a3c44; color: var(--sur-sombre); font-weight: 500; }
+.format-zip:hover { background: var(--sombre-2); }
+/* le nom écrit en lettres de l'interface tant que sa version pixel n'est pas prête */
+.bi-nom-t { font: 600 20px/1.2 Ronzino, sans-serif; letter-spacing: -.01em; color: var(--encre); }
+.bi-nom canvas, .bp-titre canvas { display: none; }
+.bi-nom.pixel canvas, .bp-titre.pixel canvas { display: block; }
+.bi-nom.pixel .bi-nom-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.bp-titre-t { font: 700 40px/1.1 Ronzino, sans-serif; letter-spacing: -.02em; }
+.bp-titre.pixel .bp-titre-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.bi-voir { min-height: 32px; }
+.bi-plus-v { display: inline-flex; align-items: center; padding: 0 9px; min-height: 28px; border-radius: 7px; color: var(--gris); font-weight: 500; font-size: 13px; text-decoration: none; }
+.bi-plus-v:hover { color: var(--encre); background: var(--tete); }
+
+/* Téléphone : l'état devient un point, la barre d'outils dit qu'elle continue, des cibles de 44 px */
+@media (max-width: 599px) {
+  .etat { font-size: 0; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .etat[data-change="1"] { background: var(--ajout); }
+}
+/* la barre d'outils dit qu'elle continue quand elle déborde, à toute largeur */
+.outils.deborde { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); padding-right: 40px; }
+@media (pointer: coarse) {
+  .chips button, .bi-filtre, .bi-tri select, .btn, .bi-pastille, .bi-plus-v { min-height: 44px; }
+  .ico { width: 44px; height: 44px; }
+  .bi-pop button { min-height: 44px; }
+}
+/* Bibliothèque au téléphone : recherche et bouton Filters ; le reste se déplie */
+.bi-reglages { display: none; gap: 6px; }
+.bi-reglages svg { width: 18px; height: 18px; }
+.bi-reglages b { color: var(--ajout); font-weight: 600; }
+@media (max-width: 699px) {
+  .bi-reglages { display: inline-flex; flex: none; }
+  .bi-cherche { flex: 1 1 0; }
+  .biblio:not(.reglages-ouverts) .bi-essai, .biblio:not(.reglages-ouverts) #biEssais, .biblio:not(.reglages-ouverts) .bi-echelle,
+  .biblio:not(.reglages-ouverts) .bi-filtres, .biblio:not(.reglages-ouverts) .bi-ajout { display: none; }
+  .bi-ajout { display: none; }
+}
+/* Page de police : un lien de retour simple, une seule icône pour les téléchargements */
+.bp-retour { border-color: transparent; background: none; padding-left: 2px; }
+.bp-retour:hover { background: var(--tete); }
+.bp-fil { display: none; }
+.bp-dl > svg { width: 18px; height: 18px; color: var(--gris); margin-right: 2px; }
+.bp-dl { align-items: center; }
+.bp-titre:focus { outline: none; }
+/* Inspecteur : finitions (critique du 2 décembre, deuxième passe) */
+.ck-bien { background: none; padding: 4px 0 10px; } .ck-bien b { color: var(--encre); }
+.cmd-copie { display: flex; align-items: center; gap: 8px; background: var(--tete); border-radius: 10px; padding: 8px 8px 8px 12px; }
+.cmd-copie code { flex: 1; min-width: 0; font: var(--mono); overflow-wrap: anywhere; }
+.cmd-copie .btn { min-height: 30px; font-size: 13px; }
+.aide-lien { font: inherit; color: inherit; padding: 0; text-underline-offset: 3px; }
+.aide-lien:hover { text-decoration: underline; }
+.g-tete { display: flex; align-items: baseline; gap: 10px; }
+.g-nom-t { font: 600 18px Ronzino, sans-serif; }
+.liens button, .paires button { background: var(--tete); border: 0; border-radius: 8px; }
+.cmd-copie code { white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+.ck-creer { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 6px; background: var(--ajout-fond); color: var(--ajout); font: 13px Necto, monospace; cursor: pointer; }
+.ck-creer:hover { background: var(--ajout); color: var(--fond); }
+/* bibliothèque : les deux champs de même largeur */
+@media (min-width: 700px) { .bi-cherche, .bi-essai { flex: 1 1 280px; } }
+.imp-reglages .n-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.imp-corps { align-items: start; }
+.case { min-width: 0; overflow: hidden; }
+.case canvas { max-width: 88%; max-height: 88%; }
