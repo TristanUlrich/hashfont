@@ -74,7 +74,7 @@ async function repondre(req, res) {
     if (req.method === 'PUT') {
       let corps = '';
       for await (const morceau of req) { corps += morceau; if (corps.length > 4e6) { res.writeHead(413); return res.end(); } }
-      if (!/^[\s\S]*:\s*$/m.test(corps)) { res.writeHead(400); return res.end('not a font file'); }
+      if (!/:\s*$/m.test(corps)) { res.writeHead(400); return res.end('not a font file'); }
       dernierEcrit = corps;
       await writeFile(fichier, corps);
       res.writeHead(204); return res.end();

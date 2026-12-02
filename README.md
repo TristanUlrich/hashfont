@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
-  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 422 fonts</b></a> ·
+  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 488 fonts</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#work-with-an-ai-agent">AI agents</a> ·
   <a href="docs/FORMAT.md">File format</a>
@@ -11,12 +11,12 @@
 <p align="center">
   <a href="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml"><img src="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml/badge.svg" alt="check"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17181c" alt="MIT license"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.4.0-17181c" alt="version 0.4.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.0-17181c" alt="version 0.5.0"></a>
   <img src="https://img.shields.io/badge/dependencies-0-17181c" alt="no dependencies">
 </p>
 
 **hashfont** is a free, open source pixel font editor that runs in your browser, with an open
-library of 422 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard,
+library of 488 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard,
 Ark Pixel or PICO-8, change it, and download real font files: TTF, WOFF2, BDF and more.
 
 Every font is a plain text file where each glyph is a block of `#` and `.`. You can read it,
@@ -40,7 +40,7 @@ outlined in blue.
 
 <img src="docs/public/demo-agent.gif" alt="An AI agent rewrites the 0 of Limes into a slashed zero; the editor redraws each pixel as the file changes" width="100%">
 
-**422 fonts, sorted by how they look.** Type once and every font shows it. Filter by weight,
+**488 fonts, sorted by how they look.** Type once and every font shows it. Filter by weight,
 width, height or writing system, ask for the look-alikes of a font, then open the one you like.
 
 <img src="docs/public/demo-library.gif" alt="Typing a sentence previews it in every font, then filtering by weight, showing the look-alikes of Spleen, opening its page and searching a glyph" width="100%">
@@ -145,17 +145,19 @@ updates; draw in the page and the file is written back. Node 18 or newer, no dep
 
 ## The library
 
-422 free pixel fonts in 148 families, from 5 to 64 pixels tall, 942,947 glyphs in all,
+488 free pixel fonts in 167 families, from 5 to 64 pixels tall, 1,309,971 glyphs in all,
 gathered in [hashfont-library](https://github.com/TristanUlrich/hashfont-library):
 
 | Kind | Fonts |
 |---|---|
 | Terminal and code | Spleen, Limes, UW ttyp0, Leggie, Cozette, Gohufont, Curie, Proggy, the X11 Fixed and Clean |
-| Game and display | PICO-8, Jersey, Retro Pixel, Monocraft, Coin Slot, Monogram, Silkscreen, Tiny5 |
+| Game and display | PICO-8, Jersey, Retro Pixel, Monocraft, Coin Slot, Monogram, Silkscreen, Tiny5, Matrix, NegaTape |
 | Blackletter | Jacquard, Jacquarda Bastarda |
 | Old PCs | 221 fonts of IBM and compatible machines, from VileR's Ultimate Oldschool PC Font Pack |
-| Japanese, Chinese, Korean | Ark Pixel, Fusion Pixel, Galmuri, Misaki, Moja, Kiosk, Tessera |
-| Every script | GNU Unifont and its 55,530 glyphs, ClearlyU, Unscii |
+| Japanese | Shinonome, M+ Bitmap, k8x12, Misaki, MaruMinya, Kiosk, Tessera |
+| Chinese | Ark Pixel, Fusion Pixel, Abacus 11, GB Song and Fangsong |
+| Korean | Galmuri, Baekmuk (Batang, Dotum, Gulim, Headline), Moeum, Moja |
+| Every script | GNU Unifont and its 55,530 glyphs, Efont Unicode (Thai, Lao, Devanagari, Hebrew and CJK in one font), Fairfax, ClearlyU, Unscii, Newspaper Arabic |
 
 <img src="docs/public/library-grid.png" alt="The library in grid view, filtered on bold fonts" width="100%">
 
@@ -169,14 +171,23 @@ fonts you like; the page address keeps your filters, so a search can be shared.
 
 **Use it.** Each font has its own page and address (for example `#font/spleen-8x16`): every
 glyph, its measures, the languages it covers, its license and the credit line to copy. Open it
-in the editor to make your version, or download TTF, WOFF2, BDF or the text source.
+in the editor to make your version, or download TTF, WOFF2, BDF or the text source; a family
+with several sizes downloads as one `.zip`. Pick two to four fonts and **compare** them on the
+same line of your text, with their heights, weights and licenses side by side.
+
+The library also has a plain [website](https://tristanulrich.github.io/hashfont-library/)
+with one page per family, so search engines can find each font and a link to it shows its
+specimen when shared.
 
 **Trust it.** Every license was read at its source; each font keeps its license file, its
 author and a link to the original. All of them may be used in products you sell. Fonts with
-an OFL Reserved Font Name were renamed as that license asks (Terminus became Limes).
+an OFL Reserved Font Name were renamed as that license asks (Terminus became Limes, Neo Dunggeunmo
+became Moeum). Old X11 fonts numbered in Japanese, Chinese and Korean encodings were renumbered
+in Unicode, so they type like any other font.
 
 **Add yours.** Send a pull request with your `.txt` file, a short `font.json` and its license.
-Every font is checked automatically on each change.
+Every font is checked automatically on each change, and a pull request may only touch those
+three files: the library is served from the same site as the editor, so nothing else gets in.
 
 ## Work with an AI agent
 
@@ -341,7 +352,7 @@ format for bitmap fonts.
 | Runs in the browser | yes | yes | no, desktop | no, command line |
 | Source you can read and diff | yes | no | no | yes, YAFF |
 | Made to work with AI agents | yes | no | no | no |
-| Library of free fonts to start from | 422 fonts | no | no | no |
+| Library of free fonts to start from | 488 fonts | no | no | no |
 | Open source | yes | no | yes | yes |
 | TTF and WOFF2 export | yes | through other tools | TTF | bitmap only |
 
@@ -357,7 +368,7 @@ in the Font tab. Fonts from the library keep their own license.
 your file. Nothing is sent anywhere.
 
 **Can I open an existing font?** Yes: hashfont `.txt` files, BDF, YAFF and PNG sprite sheets
-in the editor; pixel TTFs with the library's converter. Or start from any of the 422 fonts.
+in the editor; pixel TTFs with the library's converter. Or start from any of the 488 fonts.
 
 **Can I use a library font in a commercial game?** Yes, every one allows it. Keep the license
 file and the credit line shown on the font's page; fonts under CC BY-SA stay under that

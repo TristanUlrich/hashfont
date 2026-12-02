@@ -15,7 +15,7 @@ export function bdf(p) {
   const W = Math.max(...gs.map((g) => g.r[0].length));
   const nom = String(p.meta.name || 'Pixel').replace(/[^A-Za-z0-9]/g, '');
   let t = `STARTFONT 2.1\nFONT -${nom}-${nom}-Medium-R-Normal--${H}-${H * 10}-75-75-P-${W * 10}-ISO10646-1\nSIZE ${H} 75 75\nFONTBOUNDINGBOX ${W} ${H} 0 ${-D}\n`;
-  t += `STARTPROPERTIES 4\nFONT_ASCENT ${A}\nFONT_DESCENT ${D}\nFAMILY_NAME "${p.meta.name || 'Pixel'}"\nCOPYRIGHT "${p.meta.license || ''}"\nENDPROPERTIES\nCHARS ${gs.length}\n`;
+  t += `STARTPROPERTIES 4\nFONT_ASCENT ${A}\nFONT_DESCENT ${D}\nFAMILY_NAME "${propre(p.meta.name) || 'Pixel'}"\nCOPYRIGHT "${propre(p.meta.license)}"\nENDPROPERTIES\nCHARS ${gs.length}\n`;
   for (const g of gs) {
     const w = g.r[0].length, cp = g.ch.codePointAt(0);
     t += `STARTCHAR U+${cp.toString(16).toUpperCase().padStart(4, '0')}\nENCODING ${cp}\nSWIDTH ${Math.round(((w + esp) * 1000) / H)} 0\nDWIDTH ${w + esp} 0\nBBX ${w} ${H} 0 ${-D}\nBITMAP\n`;
@@ -32,7 +32,7 @@ export function bdf(p) {
 
 export function yaff(p) {
   const D = p.meta.descent ?? 2, esp = p.meta.spacing ?? 1;
-  let t = `yaff: 1.0.4\nname: ${p.meta.name || 'Pixel'}\nfamily: ${p.meta.name || 'Pixel'}\n`;
+  let t = `yaff: 1.0.4\nname: ${propre(p.meta.name) || 'Pixel'}\nfamily: ${propre(p.meta.name) || 'Pixel'}\n`;
   if (p.meta.author) t += `author: ${p.meta.author}\n`;
   if (p.meta.license) t += `notice: ${p.meta.license}\n`;
   t += `shift-up: ${-D}\nright-bearing: ${esp}\n\n`;
@@ -61,8 +61,12 @@ export async function planche(p, echelle = 1) {
   return { png, json: JSON.stringify({ font: p.meta.name, lineHeight: H * echelle, baseline: (p.meta.ascent || 9) * echelle, glyphs: pos }, null, 1) };
 }
 
+// a name or license written into an exported file: letters, digits, spaces and simple punctuation only,
+// so it cannot close a CSS string or start a new BDF or YAFF property
+const propre = (s) => String(s ?? '').replace(/[^\p{L}\p{N} .,_()&+'-]/gu, '').slice(0, 120);
 export function css(p, fichier) {
-  const nom = p.meta.name || 'Pixel', H = hauteur(p);
+  const nom = propre(p.meta.name) || 'Pixel', H = hauteur(p);
+  fichier = String(fichier).replace(/[^\w .()-]/g, '_');
   return `@font-face {
   font-family: "${nom}";
   src: url("${fichier}.woff2") format("woff2"),

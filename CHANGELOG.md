@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.0 (December 2026)
+
+- Compare two to four library fonts on the same line of your text (`#compare/a,b`), with
+  their heights, weights, widths and licenses side by side.
+- Download a whole family (every size and style) as one `.zip` from its page.
+- The star now shows: filled and gold when a font is in your favorites.
+- The library is one tap away on a phone, and the editor offers "Start from a free font".
+- The library has a plain website: one page per family with its specimen, a sitemap.
+- The library: 488 fonts in 167 families (1,309,971 glyphs). New: Shinonome, M+ Bitmap, k8x12,
+  MaruMinya, NegaTape and NegaClip (Japanese), Baekmuk and Moeum (Korean), Efont Unicode, GB Song
+  and Fangsong, Abacus 11 (Chinese), Newspaper Arabic, Fairfax, Matrix and Micro Misc. Each font
+  shows a sample in the script it is made for.
+- Security: a line of the source file can no longer freeze the page (comment parsing is now
+  linear, lines over 2,000 characters are ignored); a share link is refused above 4 MB of
+  text and keeps your previous work as a version; sizes in the file must be whole numbers;
+  font names are cleaned before they go into exported CSS, BDF and YAFF files; library links
+  must be https; PNG and BDF imports have size limits; the library refuses pull requests
+  that touch anything but a font's three files.
+
 ## 0.4.0 (December 2026)
 
 - The library is its own view (`#library`), with a link back to the font you were drawing.

@@ -5,6 +5,15 @@
 
 const RANGEE = /^[#.]+$/;
 
+/* Un commentaire // commence en début de ligne, ou après un espace. Parcours linéaire : une
+ * expression régulière ici repartait de chaque espace et gelait sur une longue ligne. */
+function sansCommentaire(b) {
+  let j = b.indexOf('//');
+  if (j < 0) return b;
+  if (!b.slice(0, j).trim()) return '';
+  while (j >= 0) { if (j > 0 && (b[j - 1] === ' ' || b[j - 1] === '\t')) return b.slice(0, j); j = b.indexOf('//', j + 1); }
+  return b;
+}
 export function lire(texte) {
   const lignes = texte.split('\n');
   const meta = {};
@@ -14,7 +23,9 @@ export function lire(texte) {
   const erreurs = [];
   let courant = null;
   lignes.forEach((brute, i) => {
-    const l = (/^\s*\/\//.test(brute) ? '' : brute.replace(/\s+\/\/.*$/, '')).trimEnd();
+    // une ligne démesurée (plus de 2000 caractères) n'est pas une police : ignorée, sans la parcourir
+    if (brute.length > 2000) { erreurs.push({ ligne: i + 1, message: 'Line too long (over 2000 characters), ignored.' }); courant = null; return; }
+    const l = sansCommentaire(brute).trimEnd();
     if (!l.trim()) { courant = null; return; }
     if (courant && RANGEE.test(l.trim())) { courant.rangs.push(i); return; }
     const t = l.trim();
@@ -43,12 +54,17 @@ export function lire(texte) {
     const kern = t.match(/^kern\s+(\S+)\s+(\S+)\s+(-?\d+)$/);
     if (kern) { crenages.set(kern[1] + ' ' + kern[2], +kern[3]); return; }
     const kv = t.match(/^([a-z-]+)\s+(.+)$/);
-    if (kv) { meta[kv[1]] = /^-?\d+$/.test(kv[2]) ? +kv[2] : kv[2]; return; }
+    if (kv) {
+      const n = /^-?\d+$/.test(kv[2]) ? +kv[2] : NaN;
+      // the size keys must be whole numbers between 0 and 1000: anything else is reported and ignored
+      if (NOMBRES.has(kv[1])) { if (n >= 0 && n <= 1000) meta[kv[1]] = n; else erreurs.push({ ligne: i + 1, texte: brute, message: `${kv[1]} must be a whole number of pixels.` }); return; }
+      meta[kv[1]] = Number.isNaN(n) ? kv[2] : n; return;
+    }
     erreurs.push({ ligne: i + 1, texte: brute });
   });
   for (const g of glyphes.values()) {
     const ws = new Set(g.rangs.map((r) => lignes[r].trim().length));
-    if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: `${g.nom} : rangées de longueurs différentes` });
+    if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: g.nom, message: `The rows of ${g.nom} have different lengths: every row of a glyph must be as wide as the others.` });
   }
   return { lignes, meta, glyphes, composes, crenages, erreurs };
 }
@@ -78,6 +94,7 @@ export function grille(p, nom, prof = 0) {
   return out.map((r) => r.join(''));
 }
 
+const NOMBRES = new Set(['ascent', 'descent', 'cap-height', 'x-height', 'spacing']);
 export function hauteur(p) { return (p.meta.ascent || 9) + (p.meta.descent ?? 2); }
 
 /** Une case vide (le carré creux des vieux écrans), pour une lettre absente. */

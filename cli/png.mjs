@@ -17,10 +17,12 @@ export function lirePNG(octets) {
     else if (t === 'IEND') break;
     p += 12 + n;
   }
+  // 16 million pixels at most: a sprite sheet is far smaller, and a forged header cannot fill the memory
+  if (!W || !H || W * H > 16e6) throw new Error('this image is too large to be a sprite sheet (16 million pixels at most)');
   if (entrelace) throw new Error('interlaced PNG files are not supported: save it again without interlacing');
   const canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
   const bpp = Math.max(1, (canaux * prof) >> 3), ligne = (W * canaux * prof + 7) >> 3;
-  const z = inflateSync(Buffer.concat(idat));
+  const z = inflateSync(Buffer.concat(idat), { maxOutputLength: (W * 8 + 1) * H + 1024 });
   const brut = Buffer.alloc(ligne * H);
   for (let y = 0; y < H; y++) {
     const f = z[y * (ligne + 1)], src = z.subarray(y * (ligne + 1) + 1, (y + 1) * (ligne + 1)), dst = brut.subarray(y * ligne, (y + 1) * ligne), haut = y ? brut.subarray((y - 1) * ligne, y * ligne) : null;

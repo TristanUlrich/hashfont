@@ -43,6 +43,8 @@ export function depuisBDF(texte, { licence, auteur } = {}) {
   const ascent = +(props.FONT_ASCENT ?? (bbox ? bbox[1] + bbox[3] : 8));
   const descent = +(props.FONT_DESCENT ?? (bbox ? -bbox[3] : 0));
   const H = ascent + descent;
+  // a pixel font is never taller than 256 rows: past that the header is wrong or forged
+  if (!(H > 0 && H <= 256 && ascent >= 0 && descent >= 0)) throw new Error('This BDF file gives a height of ' + H + ' rows; a pixel font has between 1 and 256.');
   const unicode = /10646/.test(props.CHARSET_REGISTRY || '') || !props.CHARSET_REGISTRY;
   const glyphes = new Map();
   let cur = null;
@@ -58,6 +60,7 @@ export function depuisBDF(texte, { licence, auteur } = {}) {
       const cp = cur.enc;
       if (cp >= 0 && (unicode || cp < 256) && imprimable(cp)) {
         const [w, h, xo, yo] = cur.bbx;
+        if (!(w >= 0 && w <= 256 && h >= 0 && h <= 256)) { cur = null; continue; }
         const largeur = Math.max(cur.dw || w + Math.max(0, xo), w + Math.max(0, xo), 1);
         const rangs = Array.from({ length: H }, () => Array(largeur).fill('.'));
         cur.bits.forEach((hex, r) => {

@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>carreau.txt · hashfont</title>
 <meta name="description" content="A pixel font editor and an open library of free pixel fonts. Every glyph is a block of # and . that git can diff and an AI agent can write. Export TTF, WOFF2, BDF, YAFF.">
 <meta name="theme-color" content="#fbfbf9">
@@ -45,7 +46,7 @@
   <div class="actions">
     <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
     <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
-    <a class="btn bi-lien" href="#library" data-astuce="Library|Free pixel fonts to open, change and export.">Library</a>
+    <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|488 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
     <a class="btn plein" href="#export" id="versExport">Export</a>
   </div>
   <input type="file" id="fichierIn" accept=".txt,.bdf,.yaff,.png,text/plain,image/png" hidden>
@@ -128,6 +129,7 @@
     <div class="preset chips" data-chips></div>
   </div>
   <div class="cascade" id="cascade"></div>
+  <a class="vers-biblio" href="#library"><span><b>Start from a free font</b> 488 pixel fonts, from 5 to 64 px, in every script. Open one, change it, export it.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   <div class="sortie" id="export">
     <h2>Export</h2>
     <div class="formats" id="formats"></div>
