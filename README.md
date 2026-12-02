@@ -137,10 +137,10 @@ rules of a good pixel font.
 
 ## The library
 
-hashfont comes with an open library of pixel fonts written in the same format: 425 fonts in
-147 families today, from 6 to 43 pixels tall, 754,919 glyphs in all. Terminal faces (Spleen,
+hashfont comes with an open library of pixel fonts written in the same format: 426 fonts in
+148 families today, from 5 to 43 pixels tall, 755,014 glyphs in all. Terminal faces (Spleen,
 Limes, UW ttyp0, Leggie, Cozette, Gohufont, the X11 Fixed and Clean), 221 fonts from
-old IBM and compatible PCs, game and display faces (Jersey, Retro Pixel, Monocraft, Coin
+old IBM and compatible PCs, game and display faces (PICO-8, Jersey, Retro Pixel, Monocraft, Coin
 Slot, Monogram, Silkscreen), blackletter (Jacquard), and fonts that write Japanese, Chinese
 and Korean (Ark Pixel, Fusion Pixel, Galmuri, Misaki, Moja), up to GNU Unifont and its
 55,530 glyphs. Every one may be used, changed and shared, including in products you sell,
@@ -243,7 +243,16 @@ hashfont edit   font.txt                   open the editor, live-synced with the
 hashfont check  font.txt [--json]          list problems with line numbers
 hashfont render font.txt "Text" [-o a.png] [--scale 4]
 hashfont build  font.txt [-o dist]         write TTF, WOFF2, BDF, YAFF and CSS
+hashfont import font.bdf  [-o font.txt]    convert a BDF or YAFF font
+hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."] [--width 4]
+                                           convert a sprite sheet, glyphs in a grid of cells
 ```
+
+To bring in a font you already have, open it in the editor (File, Open, or drop it on the
+page) or use `import`. BDF and YAFF are read as they are. A sprite sheet, the PNG image of
+glyphs in equal cells that game engines use, needs the size of one cell; the editor shows the
+grid over the image and a sentence written with the result while you set it. The size of a
+pixel and the background color are found on their own.
 
 `edit` listens on 127.0.0.1 only. Each run gets a random key that only the page it opens
 knows, so no other website can read or change your file.
