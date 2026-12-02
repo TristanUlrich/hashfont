@@ -34,23 +34,36 @@ designers who like pixels, and anyone who wants a font that is truly theirs.
 
 ## See it work
 
-<table>
-<tr>
-<td width="50%" valign="top"><img src="docs/public/demo-agent.gif" alt="An AI agent rewrites the 0 of Limes into a slashed zero; the editor redraws each pixel as the file changes"><br><b>Your agent edits the file, the editor follows.</b> The agent adds the slash of a zero to Limes, pixel by pixel, in the text file. The page redraws it within a second; new pixels are outlined in blue.</td>
-<td width="50%" valign="top"><img src="docs/public/demo-library.gif" alt="Typing a sentence previews it in every font, then filtering by weight, showing the look-alikes of Spleen, opening its page and searching a glyph"><br><b>422 fonts, sorted by how they look.</b> Type once, every font shows it. Filter by weight, width, height or writing system, ask for look-alikes of a font, then open the one you like.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/public/demo-import.gif" alt="Importing the PICO-8 sprite sheet: the grid is shown over the image and the sample becomes readable once the offset is right"><br><b>Bring in a font drawn as an image.</b> Give the size of one cell; the grid is drawn over the image and a sentence is written with the result while you adjust it.</td>
-<td valign="top"><img src="docs/public/font-page-glyphs.png" alt="The page of Ark Pixel 12: a map of 23,893 glyphs, with the Chinese character 像 shown large and as text"><br><b>Every glyph, as pixels and as text.</b> Each font has a page with its full glyph map. Pick a glyph, or search for it, and see it large next to its source.</td>
-</tr>
-<tr>
-<td valign="top"><img src="docs/public/editor-dark.png" alt="The editor in dark theme with Galmuri, a Korean font, on the glyph 한"><br><b>Any script, light or dark.</b> Galmuri draws Korean and Japanese; the editor follows your system theme or the one you pick in View.</td>
-<td valign="top"><img src="docs/public/library-grid.png" alt="The library in grid view, filtered on bold fonts"><br><b>A library you can use as is.</b> Every font keeps its license and its author's name. Star the ones you like; the address keeps your filters, so a search can be shared.</td>
-</tr>
-</table>
+**Your agent edits the file, the editor follows.** The agent adds the slash of a zero to
+Limes, pixel by pixel, in the text file. The page redraws it within a second; new pixels are
+outlined in blue.
+
+<img src="docs/public/demo-agent.gif" alt="An AI agent rewrites the 0 of Limes into a slashed zero; the editor redraws each pixel as the file changes" width="100%">
+
+**422 fonts, sorted by how they look.** Type once and every font shows it. Filter by weight,
+width, height or writing system, ask for the look-alikes of a font, then open the one you like.
+
+<img src="docs/public/demo-library.gif" alt="Typing a sentence previews it in every font, then filtering by weight, showing the look-alikes of Spleen, opening its page and searching a glyph" width="100%">
+
+**Bring in a font drawn as an image.** Give the size of one cell; the grid is drawn over the
+image and a sentence is written with the result while you adjust it.
+
+<img src="docs/public/demo-import.gif" alt="Importing the PICO-8 sprite sheet: the grid is shown over the image and the sample becomes readable once the offset is right" width="100%">
+
+**Every glyph, as pixels and as text.** Each font has a page with its full glyph map. Pick a
+glyph, or search for it, and see it large next to its source.
+
+<img src="docs/public/font-page-glyphs.png" alt="The page of Ark Pixel 12: a map of 23,893 glyphs, with the Chinese character 像 shown large and as text" width="100%">
+
+**Any script, light or dark.** Galmuri draws Korean and Japanese; the editor follows your
+system theme or the one you pick in View.
+
+<img src="docs/public/editor-dark.png" alt="The editor in dark theme with Galmuri, a Korean font, on the glyph 한" width="100%">
+
+**On a phone.** The whole tool works there: draw with a finger, two fingers to zoom, and it
+installs and runs offline.
 
 <p align="center"><img src="docs/public/phones.png" alt="Three phones: drawing the a of Limes, the library, and the page of PICO-8" width="100%"></p>
-<p align="center"><sub>The whole tool works on a phone: draw with a finger, two fingers to zoom, and it installs and runs offline.</sub></p>
 
 ## Why a text file
 
@@ -144,12 +157,15 @@ gathered in [hashfont-library](https://github.com/TristanUlrich/hashfont-library
 | Japanese, Chinese, Korean | Ark Pixel, Fusion Pixel, Galmuri, Misaki, Moja, Kiosk, Tessera |
 | Every script | GNU Unifont and its 55,530 glyphs, ClearlyU, Unscii |
 
+<img src="docs/public/library-grid.png" alt="The library in grid view, filtered on bold fonts" width="100%">
+
 <img src="docs/public/font-page.png" alt="The page of Ark Pixel: sizes, a sample in Latin, Chinese and Japanese, and the waterfall from 1x to 4x" width="100%">
 
 **Find a font.** Type your own text to preview every font at once. Filter by style, height,
 writing system, spacing, and by look: **weight** and **width** are measured on the pixels of
 each font, not guessed from its name. Sort from lightest to boldest or narrowest to widest,
-or ask for the **look-alikes** of a font, found by comparing the shapes of its letters.
+or ask for the **look-alikes** of a font, found by comparing the shapes of its letters. Star the
+fonts you like; the page address keeps your filters, so a search can be shared.
 
 **Use it.** Each font has its own page and address (for example `#font/spleen-8x16`): every
 glyph, its measures, the languages it covers, its license and the credit line to copy. Open it
