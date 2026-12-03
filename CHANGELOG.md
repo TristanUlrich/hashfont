@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 (December 2026)
+
+- Fixed: a TTF or WOFF2 exported from a font with more than about 8,000 characters (Korean,
+  Chinese, Japanese, Unifont) had a broken character map and Chrome refused it. The map is now
+  written as ranges, with a format 12 table that also reaches characters beyond the first
+  65,536 (emoji, rare CJK).
+- WOFF2 from the command line is now compressed with Brotli: about ten times smaller than the
+  TTF (Spleen 8x16: 133 KB to 14 KB). In the editor, library fonts download as these files.
+- A home page at tristanulrich.github.io/hashfont/ that says what hashfont is, instead of a
+  redirect, with a sitemap, a 404 page and llms.txt.
+- The library website: one page per family with its facts measured on the pixels, a live
+  sample in the font itself, direct downloads (WOFF2, TTF, a zip per family), sixteen lists by
+  writing system and by use, structured data and a sitemap with true dates.
+
 ## 0.5.0 (December 2026)
 
 - Compare two to four library fonts on the same line of your text (`#compare/a,b`), with

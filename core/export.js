@@ -133,16 +133,36 @@ export function ttf(p) {
   tables.maxp = new Ecrit().u32(0x00010000).u16(items.length).u16(maxPts).u16(maxCont).u16(0).u16(0).u16(2)
     .u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).u16(0).fin();
 
-  // cmap format 4 : un segment par caractère
-  const paires = items.map((it, gid) => [it.code, gid]).filter(([c]) => c !== null && c < 0x10000).sort((a, b) => a[0] - b[0]);
-  const segs = paires.map(([c, g]) => [c, c, (g - c + 65536) % 65536]).concat([[0xffff, 0xffff, 1]]);
+  // cmap : des plages où codes et glyphes se suivent (format 12, tout Unicode, et format 4 pour
+  // le plan de base). Un segment par caractère dépassait la taille d'une table format 4 au-delà
+  // de 8 000 caractères environ, et Chrome refusait alors la police (corrigé le 3 décembre 2026).
+  const paires = items.map((it, gid) => [it.code, gid]).filter(([c]) => c !== null && c <= 0x10ffff).sort((a, b) => a[0] - b[0]);
+  const plages = [];
+  for (const [c, g] of paires) {
+    const d = plages.at(-1);
+    if (d && c === d[1] + 1 && g === d[2] + (c - d[0])) d[1] = c; else plages.push([c, c, g]);
+  }
+  const f12 = new Ecrit().u16(12).u16(0).u32(16 + 12 * plages.length).u32(0).u32(plages.length);
+  plages.forEach(([a, z, g]) => f12.u32(a).u32(z).u32(g));
+  const base = [];
+  for (const [a, z, g] of plages) if (a < 0xffff) base.push([a, Math.min(z, 0xfffe), (g - a + 65536) % 65536]);
+  const segs = base.concat([[0xffff, 0xffff, 1]]);
   const n = segs.length, sr = 2 * 2 ** Math.floor(Math.log2(n));
-  const f4 = new Ecrit().u16(4).u16(16 + 8 * n).u16(0).u16(2 * n).u16(sr).u16(Math.log2(sr / 2)).u16(2 * n - sr);
-  segs.forEach((s) => f4.u16(s[1])); f4.u16(0);
-  segs.forEach((s) => f4.u16(s[0]));
-  segs.forEach((s) => f4.u16(s[2]));
-  segs.forEach(() => f4.u16(0));
-  tables.cmap = new Ecrit().u16(0).u16(2).u16(0).u16(3).u32(20).u16(3).u16(1).u32(20).octets(f4.fin()).fin();
+  const sous = [];
+  if (16 + 8 * n <= 0xffff) {
+    const f4 = new Ecrit().u16(4).u16(16 + 8 * n).u16(0).u16(2 * n).u16(sr).u16(Math.log2(sr / 2)).u16(2 * n - sr);
+    segs.forEach((s) => f4.u16(s[1])); f4.u16(0);
+    segs.forEach((s) => f4.u16(s[0]));
+    segs.forEach((s) => f4.u16(s[2]));
+    segs.forEach(() => f4.u16(0));
+    sous.push([3, 1, f4.fin()]);
+  }
+  sous.push([3, 10, f12.fin()]);
+  const cm = new Ecrit().u16(0).u16(sous.length);
+  let posCmap = 4 + 8 * sous.length;
+  for (const [pl, en, t] of sous) { cm.u16(pl).u16(en).u32(posCmap); posCmap += t.length; }
+  for (const [, , t] of sous) cm.octets(t);
+  tables.cmap = cm.fin();
 
   // name
   const famille = (p.meta.name || 'Pixel').toString();
@@ -221,7 +241,9 @@ function brotliBrut(data) {
 const CONNUES = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern'];
 const b128 = (v) => { const o = []; do { o.unshift(v & 127); v >>>= 7; } while (v); return o.map((b, i) => (i < o.length - 1 ? b | 128 : b)); };
 
-export function woff2(t) {
+// `compresser` (optional) turns the table stream into a real Brotli stream: zlib in Node, the
+// browser's CompressionStream where it knows Brotli. Without it the stream is stored, still valid.
+export async function woff2(t, compresser) {
   const dir = new Ecrit();
   const morceaux = [];
   for (const tag of t.tags) {
@@ -234,7 +256,9 @@ export function woff2(t) {
   }
   const brut = new Uint8Array(morceaux.reduce((s, m) => s + m.length, 0));
   let o = 0; for (const m of morceaux) { brut.set(m, o); o += m.length; }
-  const flux = brotliBrut(brut);
+  let flux = null;
+  if (compresser) { try { flux = await compresser(brut); } catch { flux = null; } }
+  if (!flux || !flux.length) flux = brotliBrut(brut);
   const total = Math.ceil((48 + dir.length + flux.length) / 4) * 4;
   const h = new Ecrit().tag('wOF2').u32(0x00010000).u32(total).u16(t.tags.length).u16(0).u32(t.octets.length).u32(flux.length)
     .u16(1).u16(0).u32(0).u32(0).u32(0).u32(0).u32(0);
@@ -242,7 +266,7 @@ export function woff2(t) {
   return h.fin();
 }
 
-export async function exporter(p) {
+export async function exporter(p, compresser) {
   const t = ttf(p);
-  return { ttf: t.octets, woff2: woff2(t), glyphes: t.glyphes };
+  return { ttf: t.octets, woff2: await woff2(t, compresser), glyphes: t.glyphes };
 }

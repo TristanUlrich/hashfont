@@ -875,7 +875,7 @@ function zipper(fichiersZ) {
 async function export_(force = false) {
   if ((!force && !exportVu()) || !p) { exportSale = true; if (!$('formats').children.length) listeExport(); return; }
   exportSale = false;
-  const f = await exporter(p);
+  const f = await exporter(p, brotliNav);
   const pl = await planche(p, 1);
   fichiers = {
     woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(p), 'text/plain'], yaff: [yaff(p), 'text/plain'],
@@ -1393,6 +1393,16 @@ async function partager() {
   catch { await demander('Share link', lien, 'Copy this link. The font is inside it.'); }
 }
 
+// the files the library builds for every font (TTF, Brotli WOFF2, BDF): taken as they are when
+// they exist, built here otherwise
+async function fichierBi(f, ext) {
+  try { const r = await fetch(`${BIBLIO}files/${f.slug}/${f.slug}.${ext}`); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; } catch { return null; }
+}
+// Brotli in the browser, where CompressionStream knows it: the WOFF2 is then truly compressed
+async function brotliNav(u8) {
+  let cs; try { cs = new CompressionStream('brotli'); } catch { return null; }
+  return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(cs)).arrayBuffer());
+}
 /* ---------- Versions nommées ---------- */
 function versions() { try { return JSON.parse(stock.lire('pp.versions') || '[]'); } catch { return []; } }
 async function enregistrerVersion() {
@@ -1745,7 +1755,7 @@ function rangsBiblio() {
     c.querySelector('[data-a="favori"]').onclick = (e) => { e.stopPropagation(); basculerFavori(fam.nom); const on = favorisBi.has(fam.nom); e.currentTarget.setAttribute('aria-pressed', on); menusBi(); dire(on ? `${fam.nom} starred. ${favorisBi.size} in Favorites, kept in this browser.` : `${fam.nom} removed from Favorites.`); };
     c.querySelector('[data-a="comparer"]').onclick = (e) => { e.stopPropagation(); comparerBi(f0().slug); };
     c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
-    c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const r = await exporter(await policeBi(f0(), true)); telecharger(f0().slug + '.ttf', r.ttf, 'font/ttf'); };
+    c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const pret = await fichierBi(f0(), 'ttf'); telecharger(f0().slug + '.ttf', pret || (await exporter(await policeBi(f0(), true), brotliNav)).ttf, 'font/ttf'); };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
     c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); location.hash = '#font/' + f0().slug; } };
     garder.push(c);
@@ -1887,7 +1897,7 @@ async function pageBiblio(f) {
         <section><h2>License</h2>
           <p class="bp-lic">${ESC(f.license)}. ${f.commercial ? 'Free to use in anything, including products you sell.' : 'Check the license before any commercial use.'} Keep the author’s name and the license with the font${f.reserved_font_name ? ', and give your changed version a new name' : ''}.</p>
           <div class="bp-attrib"><code id="bpAttrib">${ESC(f.attribution || `${f.name} by ${f.author}, ${f.license}`)}</code><button class="btn" data-a="copier">Copy</button></div>
-          <p class="bp-liens"><a href="${ESC(BIBLIO + f.license_file)}" target="_blank" rel="noopener">Read the license</a>${httpsBi(f.source) ? `<a href="${ESC(f.source)}" target="_blank" rel="noopener">Original release</a>` : ''}<a href="https://github.com/TristanUlrich/hashfont-library/tree/main/fonts/${ESC(f.slug)}" target="_blank" rel="noopener">Folder on GitHub</a></p>
+          <p class="bp-liens"><a href="${ESC(BIBLIO + f.license_file)}" target="_blank" rel="noopener">Read the license</a>${httpsBi(f.source) ? `<a href="${ESC(f.source)}" target="_blank" rel="noopener">Original release</a>` : ''}<a href="https://github.com/TristanUlrich/hashfont-library/tree/main/fonts/${ESC(f.slug)}" target="_blank" rel="noopener">Folder on GitHub</a><a href="https://tristanulrich.github.io/hashfont-library/f/${ESC(fam.nom.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''))}/" target="_blank" rel="noopener">Share this family</a></p>
         </section>
       </aside>
     </div>
@@ -1950,7 +1960,7 @@ async function pageBiblio(f) {
   if (bz) bz.onclick = async () => {
     bz.disabled = true; bz.textContent = 'Preparing…';
     const enc = new TextEncoder(), fichiersZ = [];
-    for (const v2 of fam.variantes) { const q3 = await policeBi(v2, true); const r = await exporter(q3); fichiersZ.push([`${v2.slug}.ttf`, r.ttf]); }
+    for (const v2 of fam.variantes) { const pret = await fichierBi(v2, 'ttf'); fichiersZ.push([`${v2.slug}.ttf`, pret || (await exporter(await policeBi(v2, true), brotliNav)).ttf]); }
     try { fichiersZ.push(['LICENSE.txt', enc.encode(await (await fetch(BIBLIO + f.license_file)).text())]); } catch {}
     telecharger(`${fam.nom.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.zip`, zipper(fichiersZ), 'application/zip');
     bz.disabled = false; bz.textContent = 'Family .zip';
@@ -1960,8 +1970,9 @@ async function pageBiblio(f) {
   P.querySelectorAll('[data-dl]').forEach((b) => b.onclick = async () => {
     const k2 = b.dataset.dl;
     if (k2 === 'txt') return telecharger(f.slug + '.txt', await texteBi(f, true));
+    const pret = await fichierBi(f, k2); if (pret) return telecharger(`${f.slug}.${k2}`, pret, k2 === 'bdf' ? 'application/x-font-bdf' : 'font/' + k2);
     if (k2 === 'bdf') return telecharger(f.slug + '.bdf', bdf(q2), 'application/x-font-bdf');
-    const r = await exporter(q2); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
+    const r = await exporter(q2, brotliNav); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
   });
   const h1 = P.querySelector('.bp-titre'); h1.tabIndex = -1; h1.focus({ preventScroll: true });
 }

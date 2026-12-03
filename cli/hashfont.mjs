@@ -12,7 +12,7 @@
  * plain files, `check --json` gives machine-readable problems, `render` lets an agent
  * look at what it drew. */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
-import { deflateSync } from 'node:zlib';
+import { deflateSync, brotliCompressSync, constants } from 'node:zlib';
 import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lire, poser, couper, hauteur } from '../core/format.js';
@@ -21,6 +21,12 @@ import { bdf, yaff, css } from '../core/formats.js';
 import { controler } from '../core/controle.js';
 import { importer, depuisPlanche } from '../core/importer.js';
 import { lirePNG } from './png.mjs';
+// Brotli for WOFF2: the best level on small fonts; lower levels on large ones, which would
+// otherwise take minutes (a 6 MB font: 5 minutes at 11, 3.5 seconds at 9 for 23 % more bytes)
+export function brotli(u8) {
+  const z = constants, q = u8.length < 5e5 ? 11 : u8.length < 2e6 ? 10 : 9;
+  return brotliCompressSync(u8, { params: { [z.BROTLI_PARAM_MODE]: z.BROTLI_MODE_FONT, [z.BROTLI_PARAM_QUALITY]: q, [z.BROTLI_PARAM_LGWIN]: 24, [z.BROTLI_PARAM_SIZE_HINT]: u8.length } });
+}
 
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -94,7 +100,7 @@ if (cmd === 'edit') {
   if (cmd === 'build') {
     const dest = opt('-o', 'dist'), nom = basename(fichier, '.txt');
     await mkdir(dest, { recursive: true });
-    const f = await exporter(p);
+    const f = await exporter(p, brotli);
     const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom) };
     for (const [ext, d] of Object.entries(sorties)) await writeFile(join(dest, `${nom}.${ext}`), d);
     console.log(`Wrote ${Object.keys(sorties).map((e) => `${dest}/${nom}.${e}`).join(', ')}`);
