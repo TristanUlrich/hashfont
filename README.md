@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml"><img src="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml/badge.svg" alt="check"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17181c" alt="MIT license"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.5.0-17181c" alt="version 0.5.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.0-17181c" alt="version 0.6.0"></a>
   <img src="https://img.shields.io/badge/dependencies-0-17181c" alt="no dependencies">
 </p>
 
