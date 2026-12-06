@@ -208,6 +208,13 @@ tr.l-base td, tr.l-base th { border-bottom: 2px solid var(--encre); }
 .cascade canvas { display: block; max-width: 100%; }
 .sortie h2 { font-size: 22px; margin: 0 0 14px; }
 .formats { display: grid; gap: 6px; }
+.ex-jeu { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.ex-jeu > span { color: #8d8f98; font-size: 13px; }
+.ex-jeu input { grid-column: 1 / -1; background: var(--sombre-2); border: 1px solid #3a3c44; color: var(--sur-sombre); border-radius: 8px; padding: 9px 12px; font: 15px Necto, monospace; }
+.ex-usage { margin-top: 26px; position: relative; }
+.ex-usage h3 { font-size: 16px; font-weight: 500; margin: 0 0 10px; }
+.ex-usage pre { margin: 10px 0 0; background: var(--sombre-2); color: var(--sur-sombre); border-radius: 10px; padding: 14px; font: 12.5px/1.55 Necto, ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; }
+.ex-copie { position: absolute; right: 8px; bottom: 8px; padding: 4px 10px; border-radius: 6px; background: var(--sombre); color: var(--sur-sombre); box-shadow: inset 0 0 0 1px #4a4c55; font-size: 12px; }
 .format { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 12px; padding: 12px 14px; background: var(--sombre-2); border-radius: 10px; }
 .format b { font-weight: 500; }
 .format small { display: block; color: #8d8f98; font-size: 12px; }

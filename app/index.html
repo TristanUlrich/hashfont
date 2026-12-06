@@ -26,6 +26,7 @@
 <link rel="modulepreload" href="../core/format.js">
 <link rel="modulepreload" href="../core/export.js">
 <link rel="modulepreload" href="../core/formats.js">
+<link rel="modulepreload" href="../core/moteurs.js">
 <link rel="modulepreload" href="../core/creer.js">
 <link rel="modulepreload" href="textes.js">
 <link rel="modulepreload" href="../core/controle.js">
@@ -132,7 +133,10 @@
   <a class="vers-biblio" href="#library"><span><b>Start from a free font</b> 488 pixel fonts, from 5 to 64 px, in every script. Open one, change it, export it.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
   <div class="sortie" id="export">
     <h2>Export</h2>
+    <div class="ex-jeu"><span>Characters</span><div class="preset" id="exJeu" role="group" aria-label="Characters to export"><button data-j="tout" aria-pressed="true">All</button><button data-j="ascii" aria-pressed="false">ASCII</button><button data-j="latin1" aria-pressed="false">Latin-1</button><button data-j="perso" aria-pressed="false">Custom</button></div>
+      <input id="exPerso" hidden placeholder="Only these characters, e.g. 0123456789:" aria-label="Characters to keep" maxlength="4000"></div>
     <div class="formats" id="formats"></div>
+    <div class="ex-usage"><h3>Use it in</h3><div class="preset" id="exCible" role="tablist" aria-label="Where to use the font"></div><pre id="exCode" tabindex="0"></pre><button class="ex-copie" id="exCopie">Copy</button></div>
   </div>
 </section>
 

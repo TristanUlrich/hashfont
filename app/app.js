@@ -3,6 +3,7 @@
 import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont } from '../core/formats.js';
+import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
 import { PRESETS as PRESETS_POLICE, vierge, doubler } from '../core/creer.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler } from '../core/controle.js';
@@ -836,6 +837,7 @@ new IntersectionObserver(([e]) => { if (e.isIntersecting && exportSale) export_(
 const FORMATS_EXPORT = [
   ['woff2', 'WOFF2', 'For the web'], ['ttf', 'TrueType', 'Install on a computer, use in apps and games'],
   ['bdf', 'BDF', 'Bitmap font for terminals, X11, embedded screens'], ['yaff', 'YAFF', 'Text bitmap format, opens 60 more formats with monobit'],
+  ['fnt', 'BMFont', 'For Godot, Phaser, LÖVE, libGDX, MonoGame: the .fnt and its PNG'], ['h', 'Arduino', 'Adafruit GFX header for OLED and TFT screens'],
   ['png', 'Sprite sheet', 'PNG with a JSON map of every glyph, for game engines'], ['json', 'Sprite map', 'Positions and advances for the sheet'],
   ['css', 'CSS', '@font-face, ready to paste'], ['txt', 'Source', 'The file itself, to keep in git'],
 ];
@@ -843,13 +845,13 @@ const FORMATS_EXPORT = [
 function listeExport() {
   $('formats').innerHTML = FORMATS_EXPORT.map(([ext, titre, quoi]) => {
     const d = fichiers && !exportSale ? fichiers[ext][0] : null;
-    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="${ext === 'woff2' ? '' : 'second'}">.${ext}</button></div>`;
-  }).join('') + `<button class="format-zip" id="toutZip" data-astuce="Every format|One .zip with the eight files, for your project or to share.">Download all formats (.zip)</button>`;
-  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(`${FICHIER}.${b.dataset.ext}`, d, type); });
+    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="${ext === 'woff2' ? '' : 'second'}">.${ext === 'fnt' ? 'zip' : ext}</button></div>`;
+  }).join('') + `<button class="format-zip" id="toutZip" data-astuce="Every format|One .zip with every file, for your project or to share.">Download all formats (.zip)</button>`;
+  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(b.dataset.ext === 'fnt' ? `${FICHIER}-bmfont.zip` : `${FICHIER}.${b.dataset.ext}`, d, type); });
   $('toutZip').onclick = async () => {
     if (exportSale || !fichiers) await export_(true);
     const enc = new TextEncoder();
-    const z = zipper(FORMATS_EXPORT.map(([ext]) => [`${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]));
+    const z = zipper([...FORMATS_EXPORT.filter(([ext]) => ext !== 'fnt').map(([ext]) => [`${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]), ...fichiers.bmf]);
     telecharger(`${FICHIER}.zip`, z, 'application/zip');
   };
 }
@@ -873,16 +875,71 @@ function zipper(fichiersZ) {
   return out;
 }
 async function export_(force = false) {
+  if (p && !majJeu.fait) { majJeu.fait = true; majJeu(); usage(); }
   if ((!force && !exportVu()) || !p) { exportSale = true; if (!$('formats').children.length) listeExport(); return; }
   exportSale = false;
-  const f = await exporter(p, brotliNav);
-  const pl = await planche(p, 1);
+  const q = pourExport();
+  const f = await exporter(q, brotliNav);
+  const pl = await planche(q, 1);
+  // BMFont : le .fnt et ses pages PNG, rangés ensemble ; le PNG compressé par le navigateur
+  const at = atlas(q), deflate = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  const bmf = [[`${FICHIER}.fnt`, new TextEncoder().encode(bmfont(q, FICHIER, at))], [`${FICHIER}.xml`, new TextEncoder().encode(bmfontXML(q, FICHIER, at))], ...await Promise.all(at.pages.map(async (pg, i) => [`${FICHIER}_${i}.png`, await pngAtlas(pg, deflate)]))];
   fichiers = {
-    woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(p), 'text/plain'], yaff: [yaff(p), 'text/plain'],
-    png: [pl.png, 'image/png'], json: [pl.json, 'application/json'], css: [cssFont(p, FICHIER), 'text/css'], txt: [texte, 'text/plain'],
+    bmf, fnt: [zipper(bmf), 'application/zip'], h: [adafruitGFX(q), 'text/x-c'],
+    woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(q), 'text/plain'], yaff: [yaff(q), 'text/plain'],
+    png: [pl.png, 'image/png'], json: [pl.json, 'application/json'], css: [cssFont(q, FICHIER), 'text/css'], txt: [texte, 'text/plain'],
   };
-  listeExport();
+  listeExport(); usage(); majJeu();
 }
+
+/* Les caractères à exporter : tous, l'ASCII, le Latin-1, ou une liste à soi (une horloge n'a
+ * besoin que de 0123456789:). Moins de caractères, c'est un fichier plus léger pour un petit écran. */
+let jeuEx = stock.lire('pp.jeu') || 'tout', persoEx = stock.lire('pp.jeuPerso') || '0123456789:';
+function gardeEx() {
+  if (jeuEx === 'ascii') return (c) => c >= 0x20 && c <= 0x7e;
+  if (jeuEx === 'latin1') return (c) => (c >= 0x20 && c <= 0x7e) || (c >= 0xa0 && c <= 0xff);
+  if (jeuEx === 'perso') { const L = new Set([...persoEx].map((c) => c.codePointAt(0))); L.add(32); return (c) => L.has(c); }
+  return null;
+}
+function pourExport() {
+  const g = gardeEx(); if (!g) return p;
+  const ok = (n) => (n === 'space' ? g(32) : [...n].length === 1 ? g(n.codePointAt(0)) : null);
+  // les glyphes sans caractère (pièces d'accent) restent : les compositions gardées en ont besoin
+  return { ...p, glyphes: new Map([...p.glyphes].filter(([n]) => ok(n) !== false)), composes: new Map([...p.composes].filter(([n]) => ok(n) === true)) };
+}
+function majJeu() {
+  $('exJeu').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.j === jeuEx)));
+  $('exPerso').hidden = jeuEx !== 'perso'; $('exPerso').value = persoEx;
+  const n = pourExport(), nb = [...n.glyphes.keys(), ...n.composes.keys()].filter((x) => x === 'space' || [...x].length === 1).length;
+  $('exJeu').querySelector('[data-j="tout"]').textContent = jeuEx === 'tout' ? `All (${nb})` : 'All';
+  $('exJeu').querySelector(`[data-j="${jeuEx}"]`).textContent = { tout: `All (${nb})`, ascii: `ASCII (${nb})`, latin1: `Latin-1 (${nb})`, perso: `Custom (${nb})` }[jeuEx];
+}
+$('exJeu').querySelectorAll('button').forEach((b) => b.onclick = () => { jeuEx = b.dataset.j; stock.ecrire('pp.jeu', jeuEx); majJeu(); exportSale = true; export_(true); });
+$('exPerso').oninput = () => { persoEx = $('exPerso').value; stock.ecrire('pp.jeuPerso', persoEx); majJeu(); clearTimeout(majJeu.t); majJeu.t = setTimeout(() => { exportSale = true; export_(true); }, 400); };
+
+/* Comment s'en servir : les lignes exactes pour chaque moteur et chaque puce, avec le nom du
+ * fichier et la taille de cette police. */
+let cibleEx = stock.lire('pp.cible') || 'godot';
+function usage() {
+  const H = hauteur(p), A = p.meta.ascent || 9, n = FICHIER, base = String(p.meta.name || 'Pixel').replace(/[^A-Za-z0-9]/g, '').replace(/^(\d)/, 'F$1') || 'Pixel';
+  const gfx = /\d$/.test(base) ? base : base + H, fam = String(p.meta.name || 'Pixel').replace(/["\\]/g, '');
+  const C = {
+    godot: ['Godot', `1. Download BMFont (.zip) and put ${n}.fnt and ${n}_0.png in your project.\n2. Project Settings > Rendering > Textures > Default Texture Filter: Nearest.\n3. In a Label or RichTextLabel: Theme Overrides > Fonts > Font: ${n}.fnt\n   Theme Overrides > Font Sizes: ${H} (or ${H * 2}, ${H * 3}: whole multiples stay sharp).\n\nIn code:\n$Label.add_theme_font_override("font", load("res://${n}.fnt"))`],
+    phaser: ['Phaser', `// BMFont (.zip): ${n}.xml and ${n}_0.png next to your game\nconst config = { pixelArt: true, /* ... */ };\n\npreload() {\n  this.load.bitmapFont('${n}', '${n}_0.png', '${n}.xml');\n}\ncreate() {\n  this.add.bitmapText(8, 8, '${n}', 'Hello', ${H});\n}`],
+    love: ['LÖVE', `-- BMFont (.zip): ${n}.fnt and ${n}_0.png next to main.lua\nlove.graphics.setDefaultFilter("nearest", "nearest")\nlocal font = love.graphics.newFont("${n}.fnt")\n\nfunction love.draw()\n  love.graphics.setFont(font)\n  love.graphics.print("Hello", 8, 8)\nend`],
+    libgdx: ['libGDX', `// BMFont (.zip): ${n}.fnt and ${n}_0.png in assets/\nBitmapFont font = new BitmapFont(Gdx.files.internal("${n}.fnt"));\nfont.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);\n\nbatch.begin();\nfont.draw(batch, "Hello", 8, 100);\nbatch.end();`],
+    arduino: ['Arduino', `// Download Arduino (.h) and put ${n}.h next to your sketch.\n// Works with Adafruit GFX displays: SSD1306, SH1106, ST7735, ST7789, ILI9341...\n#include <Adafruit_GFX.h>\n#include "${n}.h"\n\ndisplay.setFont(&${gfx});\ndisplay.setCursor(0, ${A});   // the cursor is the baseline: ${A} px below the top\ndisplay.print("Hello");\ndisplay.display();`],
+    u8g2: ['U8g2', `# U8g2 converts BDF fonts with its bdfconv tool (in the U8g2 repository, tools/font/bdfconv)\nbdfconv -f 1 -m '32-127' -n ${n.replace(/[^A-Za-z0-9_]/g, '_')} -o ${n}.c ${n}.bdf\n\n// then, in your sketch, include ${n}.c and:\nu8g2.setFont(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nu8g2.drawStr(0, ${A}, "Hello");`],
+    esphome: ['ESPHome', `# Put ${n}.bdf in your ESPHome config folder\nfont:\n  - file: "${n}.bdf"\n    id: pixel\n\ndisplay:\n  - platform: ...\n    lambda: |-\n      it.print(0, 0, id(pixel), "Hello");`],
+    lvgl: ['LVGL', `# LVGL converts TTF or WOFF with lv_font_conv (Node.js)\nnpx lv_font_conv --font ${n}.ttf --size ${H} --bpp 1 --no-compress \\\n  --format lvgl --range 0x20-0x7E -o ${n}.c\n\n// then:\nLV_FONT_DECLARE(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nlv_obj_set_style_text_font(label, &${n.replace(/[^A-Za-z0-9_]/g, '_')}, 0);`],
+    web: ['Web', `/* ${n}.woff2 next to your CSS */\n@font-face {\n  font-family: "${fam}";\n  src: url("${n}.woff2") format("woff2");\n  font-display: swap;\n}\n.pixel {\n  font-family: "${fam}", monospace;\n  font-size: ${H * 2}px;   /* whole multiples of ${H} stay sharp */\n  -webkit-font-smoothing: none;\n}`],
+  };
+  if (!C[cibleEx]) cibleEx = 'godot';
+  $('exCible').innerHTML = Object.entries(C).map(([k, [t]]) => `<button role="tab" data-c="${k}" aria-selected="${k === cibleEx}" aria-pressed="${k === cibleEx}">${t}</button>`).join('');
+  $('exCode').textContent = C[cibleEx][1];
+  $('exCible').querySelectorAll('button').forEach((b) => b.onclick = () => { cibleEx = b.dataset.c; stock.ecrire('pp.cible', cibleEx); usage(); });
+}
+$('exCopie').onclick = async () => { try { await navigator.clipboard.writeText($('exCode').textContent); $('exCopie').textContent = 'Copied'; setTimeout(() => { $('exCopie').textContent = 'Copy'; }, 1400); } catch { getSelection().selectAllChildren($('exCode')); } };
 
 /* ---------- Tout redessiner ---------- */
 function etat() {
@@ -1396,6 +1453,8 @@ async function partager() {
 // the files the library builds for every font (TTF, Brotli WOFF2, BDF): taken as they are when
 // they exist, built here otherwise
 async function fichierBi(f, ext) {
+  // only the WOFF2 lives on the website; the TTF and BDF are release downloads, built here instead
+  if (ext !== 'woff2') return null;
   try { const r = await fetch(`${BIBLIO}files/${f.slug}/${f.slug}.${ext}`); return r.ok ? new Uint8Array(await r.arrayBuffer()) : null; } catch { return null; }
 }
 // Brotli in the browser, where CompressionStream knows it: the WOFF2 is then truly compressed

@@ -4,7 +4,7 @@
  *   hashfont edit  font.txt              open the editor, live-synced with the file
  *   hashfont check font.txt [--json]     list problems, with line numbers
  *   hashfont render font.txt "Hello" [-o out.png] [--scale 4]   draw text to a PNG
- *   hashfont build font.txt [-o dist]    write .ttf .woff2 .bdf .yaff .css
+ *   hashfont build font.txt [-o dist]    write .ttf .woff2 .bdf .yaff .css .fnt (BMFont) .h (Arduino)
  *   hashfont import font.bdf [-o font.txt]  convert a BDF or YAFF font to hashfont text
  *   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."]  convert a sprite sheet
  *
@@ -18,6 +18,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { lire, poser, couper, hauteur } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, css } from '../core/formats.js';
+import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
 import { controler } from '../core/controle.js';
 import { importer, depuisPlanche } from '../core/importer.js';
 import { lirePNG } from './png.mjs';
@@ -37,7 +38,7 @@ function readFileSync0() { return `hashfont: pixel fonts written as text
   hashfont edit  font.txt                open the editor, live-synced with the file
   hashfont check font.txt [--json]       list problems with line numbers
   hashfont render font.txt "Hello" [-o out.png] [--scale 4]
-  hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css
+  hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css, .fnt + .png (BMFont), .h (Adafruit GFX)
   hashfont import font.bdf [-o font.txt] convert a BDF or YAFF font
   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "ABC..."] [--scale 4] [--width 4]
                                          convert a sprite sheet: glyphs in a grid of cells`; }
@@ -101,7 +102,9 @@ if (cmd === 'edit') {
     const dest = opt('-o', 'dist'), nom = basename(fichier, '.txt');
     await mkdir(dest, { recursive: true });
     const f = await exporter(p, brotli);
-    const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom) };
+    const at = atlas(p);
+    const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom), fnt: bmfont(p, nom, at), xml: bmfontXML(p, nom, at), h: adafruitGFX(p) };
+    for (const [i, pg] of at.pages.entries()) await writeFile(join(dest, `${nom}_${i}.png`), await pngAtlas(pg, (u) => deflateSync(u, { level: 9 })));
     for (const [ext, d] of Object.entries(sorties)) await writeFile(join(dest, `${nom}.${ext}`), d);
     console.log(`Wrote ${Object.keys(sorties).map((e) => `${dest}/${nom}.${e}`).join(', ')}`);
   }

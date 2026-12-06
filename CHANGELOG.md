@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.7.0 (December 2026)
+
+- Export to BMFont (.fnt text and .xml, with PNG pages): Godot, Phaser, LÖVE, libGDX, MonoGame,
+  Defold and Cocos read it. Checked by loading it in Phaser 3.80 and by drawing text back.
+- Export to the Adafruit GFX library (.h) for Arduino and ESP32 screens (SSD1306, ST7789,
+  ILI9341...), glyphs cropped to their ink.
+- Choose the characters to export: all, ASCII, Latin-1 or your own list; every file shrinks
+  (a clock font, 12 characters: 2.7 KB of WOFF2 instead of 20.8 KB).
+- "Use it in": the exact lines for Godot, Phaser, LÖVE, libGDX, Arduino, U8g2, ESPHome, LVGL and
+  the web, with your file names and sizes, ready to copy.
+- The library's family zips now hold BMFont and Arduino files for every font.
+
 ## 0.6.0 (December 2026)
 
 - Fixed: a TTF or WOFF2 exported from a font with more than about 8,000 characters (Korean,

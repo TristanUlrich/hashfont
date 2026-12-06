@@ -11,13 +11,14 @@
 <p align="center">
   <a href="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml"><img src="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml/badge.svg" alt="check"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17181c" alt="MIT license"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.0-17181c" alt="version 0.6.0"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-17181c" alt="version 0.7.0"></a>
   <img src="https://img.shields.io/badge/dependencies-0-17181c" alt="no dependencies">
 </p>
 
 **hashfont** is a free, open source pixel font editor that runs in your browser, with an open
 library of 488 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard,
-Ark Pixel or PICO-8, change it, and download real font files: TTF, WOFF2, BDF and more.
+Ark Pixel or PICO-8, change it, and download it for any target: TTF and WOFF2, BMFont for Godot, Phaser and LÖVE, a header
+for Arduino screens, BDF and more.
 
 Every font is a plain text file where each glyph is a block of `#` and `.`. You can read it,
 review it in git, and let an AI agent edit it while the editor redraws it live. It is made for
@@ -251,43 +252,72 @@ Open a file in the editor (File, Open, or drop it on the page), or use the comma
 
 ## Export
 
+Draw a font once, then take it to every engine and every screen.
+
 | Format | Use it for |
 |---|---|
-| WOFF2 | Websites |
-| TTF | Computers, apps, game engines |
-| BDF | Terminals, X11, microcontrollers and small screens |
+| WOFF2 | Websites (compressed with Brotli from the command line) |
+| TTF | Computers, apps, Unity, GameMaker, any program that installs fonts |
+| BMFont (.fnt, .xml + PNG) | Godot, Phaser, LÖVE, libGDX, MonoGame, Defold, Cocos |
+| Arduino (.h) | The Adafruit GFX library: SSD1306, SH1106, ST7735, ST7789, ILI9341 screens on Arduino and ESP32 |
+| BDF | Terminals, X11, U8g2, ESPHome |
 | YAFF | [monobit](https://github.com/robhagemans/monobit), which converts to about sixty bitmap formats |
 | PNG + JSON | A sprite sheet and the position of every glyph, for custom game text |
 | CSS | `@font-face`, ready to paste |
 
-Or all of them at once, in one `.zip`. Each connected group of pixels becomes a single
-outline, so no hairline appears between pixels, and the font is sharp at every whole
-multiple of its height.
+Or all of them at once, in one `.zip`. Choose which characters go in (all, ASCII, Latin-1 or
+your own list, like `0123456789:` for a clock) and every file shrinks to match: a small screen
+has little memory. Each connected group of pixels becomes a single outline, so no hairline
+appears between pixels.
 
 ## Use your font
 
 A pixel font is sharp only at **whole multiples of its height**: a 16 px font at 16, 32 or 48 px,
-never at 20. Everywhere below, pick the size that way and turn off smoothing.
+never at 20. Pick the size that way and turn off smoothing. The editor's Export panel shows the
+exact lines for each target, with your file names and sizes filled in.
 
-**On a website**, the CSS export is ready to paste. For a font 16 px tall:
+**Godot 4.** Put the `.fnt` and its PNG in the project, set Project Settings > Rendering >
+Textures > Default Texture Filter to Nearest, and pick the `.fnt` as the Label's font.
+
+**Phaser.**
+
+```js
+this.load.bitmapFont('limes', 'limes-16_0.png', 'limes-16.xml');
+this.add.bitmapText(8, 8, 'limes', 'Hello', 16);
+```
+
+**LÖVE.**
+
+```lua
+love.graphics.setDefaultFilter("nearest", "nearest")
+local font = love.graphics.newFont("limes-16.fnt")
+```
+
+**Arduino and ESP32** (Adafruit GFX):
+
+```cpp
+#include "limes-16.h"
+display.setFont(&Limes16);
+display.setCursor(0, 12);   // the cursor is the baseline
+display.print("Hello");
+```
+
+**U8g2** converts the BDF with its `bdfconv` tool; **ESPHome** reads the BDF directly;
+**LVGL** converts the TTF with `npx lv_font_conv --font limes-16.ttf --size 16 --bpp 1 --format lvgl`.
+
+**On a website**, the CSS export is ready to paste:
 
 ```css
 @font-face {
   font-family: "Limes";
-  src: url("limes-16.woff2") format("woff2"), url("limes-16.ttf") format("truetype");
+  src: url("limes-16.woff2") format("woff2");
   font-display: swap;
 }
-.limes { font-family: "Limes", monospace; font-size: 32px; line-height: 1;
-         -webkit-font-smoothing: none; font-smooth: never; }
+.limes { font-family: "Limes", monospace; font-size: 32px; -webkit-font-smoothing: none; }
 ```
 
-**In a game engine** (Godot, Unity, GameMaker, LÖVE...), import the TTF and turn off
-antialiasing and hinting in the engine's font settings, or use the PNG sprite sheet with its
-JSON map, which gives the position and advance of every glyph for engines that draw text
-from images.
-
-**In a terminal or on a small screen**, use the BDF file: X11 and most embedded display
-libraries read it directly, or convert it with [monobit](https://github.com/robhagemans/monobit).
+Every one of these was checked by drawing text back from the exported files, and the BMFont
+export by loading it in Phaser 3.80.
 
 ## Command line
 
