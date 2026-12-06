@@ -1,6 +1,6 @@
 {
   "name": "hashfont",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "A pixel font editor and an open library of free pixel fonts, each glyph written as # and . in plain text. Draw in the browser, review changes in git, let your AI agent draw with you, export TTF, WOFF2, BDF and more. No dependencies.",
   "type": "module",
   "bin": {

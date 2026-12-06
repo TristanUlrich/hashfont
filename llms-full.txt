@@ -1,0 +1,261 @@
+# hashfont
+
+> A free, open source pixel font editor that runs in the browser, with a library of 491 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
+
+## Use
+- [Editor](https://tristanulrich.github.io/hashfont/app/): draw, review, test and export a pixel font; no account, works offline
+- [Font library](https://tristanulrich.github.io/hashfont-library/): 491 free pixel fonts in 169 families, one page per family, with licenses and downloads
+- [Library index (JSON)](https://tristanulrich.github.io/hashfont-library/index.json): every font with its license, height, glyph count, scripts and file paths
+
+## Docs
+- [README](https://github.com/TristanUlrich/hashfont/blob/main/README.md): what it does, quick start, command line, how it compares
+- [File format](https://github.com/TristanUlrich/hashfont/blob/main/docs/FORMAT.md): the hashfont text format, key by key
+- [Agent guide](https://github.com/TristanUlrich/hashfont/blob/main/AGENTS.md): how an AI agent should edit a hashfont file
+- [Engines and screens](https://github.com/TristanUlrich/hashfont/blob/main/docs/ENGINES.md): exact steps for Godot, Phaser, LÖVE, libGDX, Arduino (Adafruit GFX), U8g2, ESPHome, LVGL, web
+- [Everything in one file](https://tristanulrich.github.io/hashfont/llms-full.txt): this list, the format, the agent guide and the engine guide
+
+## Optional
+- [Changelog](https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md)
+- [Source code](https://github.com/TristanUlrich/hashfont)
+
+
+# docs/FORMAT.md
+
+# The hashfont format
+
+A whole font is one plain text file. You can read it, edit it in any editor, review it
+in a pull request, and an AI agent can write it.
+
+## A complete example
+
+```
+// Lines starting with // are notes.
+
+name        Carreau
+author      Tristan Ulrich
+license     OFL-1.1
+version     1.0
+ascent      11     // rows above the baseline, accents included
+descent     2      // rows below the baseline
+cap-height  8
+x-height    6
+spacing     2      // empty columns between two glyphs
+
+A:
+......
+......
+......
+.####.
+##..##
+##..##
+##..##
+######
+##..##
+##..##
+##..##
+......
+......
+
+acute:
+......
+......
+..##..
+.##...
+......
+......
+......
+......
+......
+......
+......
+......
+......
+
+é = e + acute
+É = E + acute up 2
+
+kern T o -1
+```
+
+## The rules
+
+1. **A filled pixel is `#`, an empty one is `.`.** Nothing else in a row.
+2. **A glyph starts with its name and a colon.** The name is the character itself
+   (`A:`, `é:`, `#:`, `::`), `space:` for the space, or any word for a part that is not
+   a character (`acute:`, `dotless-i:`).
+3. **Every glyph has the full height of the line**: `ascent + descent` rows. The baseline
+   runs under row number `ascent`. Writing every row, empty ones included, means what you
+   see is exactly where the pixel lands.
+4. **The width of a glyph is the length of its rows**, all equal. Its advance (the room
+   it takes in a line) is its width plus `spacing`.
+5. **Accented letters are composed**: `é = e + acute` centres the mark above the letter
+   at the height it was drawn. `up N`, `down N`, `left N`, `right N` move it.
+6. **Kerning** pulls two glyphs closer (or apart): `kern T o -1`.
+7. **Notes** start with `//`, at the start of a line or after a value.
+8. A blank line between glyphs is optional and recommended.
+
+## Settings
+
+| Key | Meaning |
+|---|---|
+| `name` | Family name of the font |
+| `author`, `license`, `version` | Written into the exported font files |
+| `ascent` | Rows above the baseline, accents included |
+| `descent` | Rows below the baseline |
+| `cap-height` | Height of capitals, in rows |
+| `x-height` | Height of lowercase letters such as x |
+| `spacing` | Empty columns added after every glyph |
+
+The keys follow the names used by [YAFF](https://github.com/robhagemans/monobit/blob/master/YAFF.md),
+the closest open text format for bitmap fonts. YAFF writes ink as `@` because `#` starts
+a comment there; hashfont exports YAFF so a font can reach the sixty formats monobit
+converts to.
+
+## Why this shape
+
+- **Readable**: the file is a picture of the font.
+- **Reviewable**: one glyph per block, one row per line, so `git diff` shows the glyph
+  and the row that changed.
+- **Mergeable**: two people editing two glyphs never touch the same lines.
+- **Writable by agents**: a language model edits text reliably; `hashfont check --json`
+  tells it what to fix, with line numbers.
+
+
+# AGENTS.md
+
+# Working on hashfont with an AI agent
+
+- Fonts are plain text files (`fonts/*.txt`). The format is documented in `docs/FORMAT.md`.
+- `node cli/hashfont.mjs edit fonts/carreau.txt` opens the editor live-synced with the file.
+- `node cli/hashfont.mjs check <font> --json` must report zero errors before you commit.
+- `node cli/hashfont.mjs render <font> "text" -o out.png` lets you look at your work.
+- No dependencies: do not add packages. Code lives in `core/` (shared), `app/` (editor),
+  `cli/` (commands). The skill for end users is `skill/SKILL.md`.
+
+
+# docs/ENGINES.md
+
+# Use your font in an engine or on a screen
+
+hashfont exports one font to many targets. This page gives the exact steps for each. In the
+editor, **Export > Use it in** shows the same lines with your file names and sizes filled in.
+
+A pixel font is sharp only at **whole multiples of its height**: a 16 px font at 16, 32 or
+48 px. Everywhere below, pick the size that way and turn smoothing or filtering off.
+
+| Target | File from Export | Checked how |
+|---|---|---|
+| Godot 4 | BMFont: `.fnt` + `_0.png` | format read by Godot's BMFont importer |
+| Phaser 3 | BMFont: `.xml` + `_0.png` | loaded and drawn in Phaser 3.80 (`outils/moteurs/phaser.html`) |
+| LÖVE | BMFont: `.fnt` + `_0.png` | text drawn back from the exported files |
+| libGDX, MonoGame, Defold, Cocos | BMFont: `.fnt` + `_0.png` | same format |
+| Unity, GameMaker | TTF | standard TrueType |
+| Arduino, ESP32 (Adafruit GFX) | `.h` | glyphs redrawn with the library's own drawing rule |
+| U8g2 | BDF, converted with `bdfconv` | |
+| ESPHome | BDF | |
+| LVGL | TTF, converted with `lv_font_conv` | |
+| Web | WOFF2 + CSS | loaded in Chrome on 166 library pages |
+
+## Godot 4
+
+1. Put `myfont.fnt` and `myfont_0.png` in the project.
+2. Project Settings > Rendering > Textures > Default Texture Filter: **Nearest**.
+3. On a Label: Theme Overrides > Fonts > Font: `myfont.fnt`; Font Sizes: the font's height.
+
+```gdscript
+$Label.add_theme_font_override("font", load("res://myfont.fnt"))
+```
+
+## Phaser 3
+
+```js
+const config = { pixelArt: true /* ... */ };
+
+preload() {
+  this.load.bitmapFont('myfont', 'myfont_0.png', 'myfont.xml');
+}
+create() {
+  this.add.bitmapText(8, 8, 'myfont', 'Hello', 16);
+}
+```
+
+## LÖVE
+
+```lua
+love.graphics.setDefaultFilter("nearest", "nearest")
+local font = love.graphics.newFont("myfont.fnt")
+function love.draw()
+  love.graphics.setFont(font)
+  love.graphics.print("Hello", 8, 8)
+end
+```
+
+## libGDX
+
+```java
+BitmapFont font = new BitmapFont(Gdx.files.internal("myfont.fnt"));
+font.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+```
+
+## Arduino and ESP32 (Adafruit GFX)
+
+Works with every display driven by Adafruit GFX: SSD1306, SH1106, ST7735, ST7789, ILI9341 and
+more. Glyphs are cropped to their ink to save flash memory. Under Export, **Characters** keeps
+only what you print (a clock: `0123456789:`), and the header shrinks to match.
+
+```cpp
+#include <Adafruit_GFX.h>
+#include "myfont.h"
+
+display.setFont(&MyFont16);
+display.setCursor(0, 12);   // the cursor is the baseline, not the top of the text
+display.print("Hello");
+display.display();
+```
+
+The variable name and the baseline are written at the top of the `.h` file.
+
+## U8g2
+
+```sh
+bdfconv -f 1 -m '32-127' -n my_font -o my_font.c myfont.bdf
+```
+
+```cpp
+u8g2.setFont(my_font);
+u8g2.drawStr(0, 12, "Hello");
+```
+
+## ESPHome
+
+```yaml
+font:
+  - file: "myfont.bdf"
+    id: pixel
+display:
+  - platform: ...
+    lambda: |-
+      it.print(0, 0, id(pixel), "Hello");
+```
+
+## LVGL
+
+```sh
+npx lv_font_conv --font myfont.ttf --size 16 --bpp 1 --no-compress --format lvgl --range 0x20-0x7E -o myfont.c
+```
+
+## Web
+
+```css
+@font-face {
+  font-family: "My Font";
+  src: url("myfont.woff2") format("woff2");
+  font-display: swap;
+}
+.pixel { font-family: "My Font", monospace; font-size: 32px; -webkit-font-smoothing: none; }
+```
+
+## Something missing?
+
+Playdate, PICO-8 and others are not exported yet. Tell us which one you need in an
+[issue](https://github.com/TristanUlrich/hashfont/issues).

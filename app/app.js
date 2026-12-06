@@ -13,6 +13,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
+const VERSION_HF = '0.8.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -737,17 +738,26 @@ const LECONS = [
   ['Spacing and testing', 'width', 'Width, spacing, kerning', () => `<p>Each glyph has its own <b>width</b>. The <b>letter spacing</b> (${p.meta.spacing ?? 1} px here, in the Font tab) is added after every glyph, so a glyph's <b>advance</b> is its width plus the spacing. The empty columns inside a glyph are its <b>side space</b>.</p><p><b>Kerning</b> fixes pairs that look too far apart, like <code>T</code> then <code>o</code>: one line in the file, <code>kern T o -1</code>, moves the o one pixel closer. The Kerning sample shows the usual suspects.</p>`],
   ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; File, Place reference image puts a picture under the grid to trace.</p>`],
   ['Using your font', 'web', 'On a website', () => `<p>Download the WOFF2 and the CSS at the bottom of the page, put them next to your page, and use the class:</p><pre>${ESC(`<link rel="stylesheet" href="${FICHIER}.css">\n<h1 class="${(p.meta.name || 'font').toLowerCase().replace(/[^a-z0-9]/g, '')}">Hello</h1>`)}</pre><p>Use sizes that are whole multiples of ${hauteur(p)} px (${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3}…) and the pixels stay sharp.</p>`],
-  ['Using your font', 'games', 'In a game', () => `<p>Most engines (Godot, Unity, GameMaker, Phaser) load the <b>TTF</b> directly; set the font size to a multiple of ${hauteur(p)} and turn off smoothing or filtering.</p><p>For your own text renderer, take the <b>sprite sheet</b> (PNG) and its <b>JSON</b>: for every character it gives its position, its width and its advance. Small screens and microcontrollers usually read <b>BDF</b>.</p>`],
-  ['Using your font', 'export', 'Export formats', () => `<dl class="faits lexique"><dt>WOFF2</dt><dd>websites</dd><dt>TTF</dt><dd>computers, apps, games</dd><dt>BDF</dt><dd>terminals, X11, small screens</dd><dt>YAFF</dt><dd>text bitmap format; monobit converts it to sixty more</dd><dt>PNG + JSON</dt><dd>sprite sheet for game engines</dd><dt>CSS</dt><dd>@font-face ready to paste</dd><dt>TXT</dt><dd>the source itself</dd></dl><p>Each pixel island becomes one outline, so no seams appear between pixels.</p>`],
+  ['Using your font', 'games', 'In a game', () => `<p>Download <b>BMFont</b> from Export: a <code>.fnt</code> (and an <code>.xml</code>) with its PNG. Godot, Phaser, LÖVE, libGDX, MonoGame, Defold and Cocos read it as is. Set the texture filter to <b>Nearest</b> and use a size of ${hauteur(p)}, ${hauteur(p) * 2} or ${hauteur(p) * 3}.</p><p>Unity and GameMaker load the <b>TTF</b>: turn off antialiasing and use the same sizes. For a text renderer of your own, the <b>sprite sheet</b> and its <b>JSON</b> give the position, width and advance of every character.</p><p>Under Export, <b>Use it in</b> shows the exact lines for each engine with this font's name and size.</p>`],
+  ['Using your font', 'export', 'Export formats', () => `<dl class="faits lexique"><dt>WOFF2</dt><dd>websites</dd><dt>TTF</dt><dd>computers, apps, Unity, GameMaker</dd><dt>BMFont</dt><dd>Godot, Phaser, LÖVE, libGDX, MonoGame</dd><dt>Arduino (.h)</dt><dd>Adafruit GFX screens: SSD1306, ST7789, ILI9341</dd><dt>BDF</dt><dd>U8g2, ESPHome, terminals, X11</dd><dt>YAFF</dt><dd>text bitmap format; monobit converts it to sixty more</dd><dt>PNG + JSON</dt><dd>sprite sheet with the place of every glyph</dd><dt>CSS</dt><dd>@font-face ready to paste</dd><dt>TXT</dt><dd>the source itself</dd></dl><p><b>Characters</b> above the list keeps only what you need: ASCII, Latin-1 or your own list. Every file shrinks to match, which matters on a microcontroller.</p><p>Each pixel island becomes one outline, so no seams appear between pixels.</p>`],
+  ['Using your font', 'ecrans', 'On small screens', () => `<p>For an Arduino or ESP32 with an OLED or TFT screen, download <b>Arduino (.h)</b>. Put it next to your sketch, then:</p><pre>#include "${FICHIER}.h"\ndisplay.setFont(&amp;…);\ndisplay.setCursor(0, ${p.meta.ascent || 9});\ndisplay.print("Hello");</pre><p>The cursor is the <b>baseline</b>, ${p.meta.ascent || 9} pixels below the top of the line. Glyphs are cropped to their ink to save flash memory; keep only the characters you print (a clock needs <code>0123456789:</code>).</p><p><b>U8g2</b> converts the BDF with its <code>bdfconv</code> tool, <b>ESPHome</b> reads the BDF directly, and <b>LVGL</b> converts the TTF with <code>lv_font_conv</code>.</p>`],
+  ['Using your font', 'nettete', 'Keeping it sharp', () => `<p>A pixel font is sharp only at <b>whole multiples of its height</b>. This one is ${hauteur(p)} pixels tall: use ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} or ${hauteur(p) * 4} px, never something in between.</p><p>Turn off smoothing: <code>-webkit-font-smoothing: none</code> on the web, a <b>Nearest</b> texture filter in game engines, no antialiasing in design tools. On screens that scale the page (a phone at 2.5×), the result can still blur a little: whole sizes keep it to a minimum.</p>`],
   ['Using your font', 'langues', 'Languages and accents', () => `<p>The Font tab measures how many characters of each language your font has, and lists the missing ones when you hover a line. To add one, use Glyph, Add glyph and type it, or its code like <code>U+00DF</code>.</p><p>Accented letters are usually one line each: <code>ü = u + dieresis</code>. Draw the mark once and compose.</p>`],
   ['Working together', 'file', 'The file is the font', () => `<p>Everything you draw is written to one text file. Each glyph is a block: its name, a colon, then one row per line of pixels, <code>#</code> filled and <code>.</code> empty. Change a glyph here in the Source, or in any text editor.</p><pre>${ESC([p.lignes[p.glyphes.get('A')?.debut ?? 0], ...(p.glyphes.get('A')?.rangs || []).map((i) => p.lignes[i])].join('\n'))}</pre><p>Because the font is text, git shows exactly which glyph and which row changed, and an AI agent can read and write it.</p>`],
   ['Working together', 'changes', 'Changes and versions', () => `<p>The sheet shows what changed since the saved version: <span style="color:var(--ajout)">blue</span> pixels were added, <span style="color:var(--retrait)">orange</span> squares were removed. The Changes tab shows the same change as git will record it.</p><p>Save named versions (File, Save a version) and compare with any of them. Press <kbd>D</kbd> to switch between changes, the saved version and no marks.</p>`],
   ['Working together', 'git', 'Fonts in git', () => `<p>Keep the <code>.txt</code> in your repository. A pull request then shows the glyphs that changed, row by row, and two people drawing two glyphs never conflict. To have git name the glyph in every change:</p><pre>git config diff.hashfont.xfuncname '^([^#. ].*):$'\necho '*.txt diff=hashfont' >> .gitattributes</pre>`],
   ['Working together', 'ai', 'With an AI agent', () => `<p>Open the editor next to your agent; both work on the same file.</p><pre>npx hashfont edit ${ESC(FICHIER)}.txt</pre><p>Your agent edits the file, this page updates by itself. You draw here, the file is written back. Try asking it:</p><pre>Draw a 7 px tall pixel font for a space game, capitals and figures only. Run hashfont check after each change.</pre><p>It can also check, look and export:</p><pre>npx hashfont check ${ESC(FICHIER)}.txt --json\nnpx hashfont render ${ESC(FICHIER)}.txt "Hello" -o hello.png\nnpx hashfont build ${ESC(FICHIER)}.txt -o dist</pre><p>Give it the skill in <code>skill/SKILL.md</code> so it knows the rules of a good pixel font.</p>`],
+  ['Questions', 'faq-free', 'Is it free?', () => `<p>Yes. hashfont is open source under the MIT license, with no account, no limit and no tracking. Fonts you draw are yours: choose any license for them.</p><p>Fonts from the library keep their own license (OFL, MIT, BSD, CC0, public domain and others). All of them allow commercial use; keep the author's name and the license file with the font.</p>`],
+  ['Questions', 'faq-stockage', 'Where is my work kept?', () => `<p>In this browser, on this device: nothing is sent to a server. Large fonts go to the browser's database. Use <b>File, Save source</b> to keep the <code>.txt</code> on your disk, and <b>Save a version</b> for named copies you can compare with later.</p><p>The editor works offline once opened. With <code>npx hashfont edit font.txt</code>, it reads and writes a file on your disk instead.</p>`],
+  ['Questions', 'faq-flou', 'Why does my font look blurry?', () => `<p>Almost always the size: ${hauteur(p)} px fonts must be shown at ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} px. Then smoothing: turn it off (see <b>Keeping it sharp</b>). In a game engine, set the texture filter to Nearest.</p>`],
+  ['Questions', 'faq-licence', 'Licenses and renaming', () => `<p>If you change a font from the library, keep its license. Fonts under the SIL Open Font License may <b>reserve their name</b>: a changed version must take a new one. The library already renamed those it converted (Terminus became Limes) and says what each is based on.</p><p>The credit line to copy is on every font's page in the library.</p>`],
+  ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, or a font drawn as a <b>PNG sprite sheet</b>: give the size of one cell and the grid is laid over the image while a sentence is written with the result.</p><p>Pixel TTF fonts and Unifont <code>.hex</code> files are converted by the library's tools (<code>tools/ttf2hashfont.py</code>).</p>`],
+  ['Questions', 'faq-biblio', 'Add a font to the library', () => `<p>Send a pull request to <a href="https://github.com/TristanUlrich/hashfont-library" target="_blank" rel="noopener">hashfont-library</a> with three files in <code>fonts/&lt;name&gt;/</code>: the <code>.txt</code>, a short <code>font.json</code> and the license. Every font is checked automatically, and the license must allow sharing and changes.</p>`],
+  ['Questions', 'faq-bug', 'Something does not work', () => `<p>Tell us on <a href="https://github.com/TristanUlrich/hashfont/issues" target="_blank" rel="noopener">GitHub</a>: what you did, what you expected, and your browser. If a font is involved, attach its <code>.txt</code> (File, Save source).</p>`],
   ['Reference', 'glossary', 'Glossary', () => `<dl class="faits lexique">${[['Advance', 'room a glyph takes in a line: width plus spacing'], ['Ascent', 'rows above the baseline'], ['Baseline', 'the line letters sit on'], ['Bitmap font', 'a font drawn with pixels, like this one'], ['Cap height', 'height of capitals'], ['Composed glyph', 'a letter built from others, like é from e and acute'], ['Counter', 'the hole inside o, e, a'], ['Descent', 'rows below the baseline'], ['Glyph', 'the drawing of one character'], ['Kerning', 'a correction of the space between two specific glyphs'], ['Mark', 'an accent drawn once and placed on letters'], ['Monospaced', 'every glyph has the same width'], ['Outline', 'the vector shape a font file stores; here, one per pixel island'], ['Side space', 'empty columns at the sides of a glyph'], ['Spacing', 'empty columns added after every glyph'], ['Stem', 'a vertical stroke, like in n or H'], ['x-height', 'height of lowercase letters such as x']].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
   ['Reference', 'keys', 'Keyboard shortcuts', () => $('raccourcis').querySelector('dl').outerHTML.replace('<dl>', '<dl class="faits lexique">')],
   ['Reference', 'cli', 'Command line', () => `<pre>npx hashfont edit   font.txt\nnpx hashfont check  font.txt [--json]\nnpx hashfont render font.txt "Text" [-o a.png] [--scale 4]\nnpx hashfont build  font.txt [-o dist]</pre><p><b>edit</b> opens this editor live-synced with the file. <b>check</b> lists problems with line numbers and exits with an error while errors remain. <b>render</b> draws text to a PNG. <b>build</b> writes TTF, WOFF2, BDF, YAFF and CSS. Node 18 or newer, no dependencies.</p>`],
-  ['Reference', 'about', 'About hashfont', () => `<p><b>hashfont</b> 0.1 draws pixel fonts written as text. No account, no server, no tracking; your work stays in this browser and in your files.</p><p>Code under the MIT license. The Carreau demo font under the SIL Open Font License. Interface fonts Ronzino and Necto Mono by Collletttivo.</p>`],
+  ['Reference', 'about', 'About hashfont', () => `<p><b>hashfont</b> ${VERSION_HF} draws pixel fonts written as text, and takes them to every engine and screen. No account, no server, no tracking; your work stays in this browser and in your files.</p><p>Code under the MIT license (<a href="https://github.com/TristanUlrich/hashfont" target="_blank" rel="noopener">GitHub</a>, <a href="https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md" target="_blank" rel="noopener">what's new</a>). The Carreau demo font under the SIL Open Font License. Interface fonts Ronzino and Necto Mono by Collletttivo.</p>`],
 ];
 function apprendre(box) {
   const groupes = [...new Set(LECONS.map((l) => l[0]))];
@@ -824,7 +834,7 @@ function specimen() {
     const lignes = couper(p, texteCourant(), cols);
     const H = hauteur(p);
     const { k: ctx, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, k);
-    ctx.fillStyle = v('--sur-sombre');
+    ctx.fillStyle = v('--encre');
     lignes.forEach((l, i) => ecrire(ctx, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s) => c.fillRect(x, y, s, s)));
   }
 }
@@ -835,18 +845,21 @@ let exportSale = true;
 const exportVu = () => { const r = $('export').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0 && r.width > 0; };
 new IntersectionObserver(([e]) => { if (e.isIntersecting && exportSale) export_(); }).observe($('export'));
 const FORMATS_EXPORT = [
-  ['woff2', 'WOFF2', 'For the web'], ['ttf', 'TrueType', 'Install on a computer, use in apps and games'],
-  ['bdf', 'BDF', 'Bitmap font for terminals, X11, embedded screens'], ['yaff', 'YAFF', 'Text bitmap format, opens 60 more formats with monobit'],
-  ['fnt', 'BMFont', 'For Godot, Phaser, LÖVE, libGDX, MonoGame: the .fnt and its PNG'], ['h', 'Arduino', 'Adafruit GFX header for OLED and TFT screens'],
-  ['png', 'Sprite sheet', 'PNG with a JSON map of every glyph, for game engines'], ['json', 'Sprite map', 'Positions and advances for the sheet'],
-  ['css', 'CSS', '@font-face, ready to paste'], ['txt', 'Source', 'The file itself, to keep in git'],
+  ['woff2', 'WOFF2', 'Websites'], ['ttf', 'TrueType', 'Computers, apps, Unity, GameMaker'], ['css', 'CSS', '@font-face, ready to paste'],
+  ['fnt', 'BMFont', 'Godot, Phaser, LÖVE, libGDX'], ['png', 'Sprite sheet', 'Every glyph on one PNG'], ['json', 'Sprite map', 'Where each glyph sits on the sheet'],
+  ['h', 'Arduino', 'Adafruit GFX, OLED and TFT screens'], ['bdf', 'BDF', 'U8g2, ESPHome, terminals, X11'], ['yaff', 'YAFF', 'monobit, 60 more bitmap formats'],
+  ['txt', 'Source', 'The text file, to keep in git'],
 ];
+const GROUPES_EXPORT = [['Web and apps', ['woff2', 'ttf', 'css']], ['Games', ['fnt', 'png', 'json']], ['Screens and terminals', ['h', 'bdf', 'yaff']]];
 // la liste est toujours là ; les tailles arrivent quand la section approche, un clic calcule ce qu'il faut
 function listeExport() {
-  $('formats').innerHTML = FORMATS_EXPORT.map(([ext, titre, quoi]) => {
+  const ligne = (ext) => {
+    const [, titre, quoi] = FORMATS_EXPORT.find((x) => x[0] === ext);
     const d = fichiers && !exportSale ? fichiers[ext][0] : null;
     return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="${ext === 'woff2' ? '' : 'second'}">.${ext === 'fnt' ? 'zip' : ext}</button></div>`;
-  }).join('') + `<button class="format-zip" id="toutZip" data-astuce="Every format|One .zip with every file, for your project or to share.">Download all formats (.zip)</button>`;
+  };
+  $('formats').innerHTML = GROUPES_EXPORT.map(([t, L]) => `<div class="ex-groupe"><h4>${t}</h4>${L.map(ligne).join('')}</div>`).join('')
+    + `<div class="ex-fin">${ligne('txt')}<button class="format-zip" id="toutZip" data-astuce="Every format|One .zip with every file, for your project or to share.">Download all formats (.zip)</button></div>`;
   $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(b.dataset.ext === 'fnt' ? `${FICHIER}-bmfont.zip` : `${FICHIER}.${b.dataset.ext}`, d, type); });
   $('toutZip').onclick = async () => {
     if (exportSale || !fichiers) await export_(true);
@@ -1222,6 +1235,12 @@ const MENUS = [
     ['The file is the font', '', () => ouvrirLearn('file')],
     ['Working with an AI agent', '', () => ouvrirLearn('ai')],
     ['Export formats', '', () => ouvrirLearn('export')],
+    ['Use it in a game or on a screen', '', () => { $('exCible').scrollIntoView({ behavior: 'smooth', block: 'center' }); }],
+    ['Keeping it sharp', '', () => ouvrirLearn('nettete')],
+    ['Questions', '', () => ouvrirLearn('faq-free')],
+    '-',
+    ['What\'s new', '', () => open('https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md', '_blank', 'noopener')],
+    ['Report a problem', '', () => open('https://github.com/TristanUlrich/hashfont/issues', '_blank', 'noopener')],
     '-',
     ['Keyboard shortcuts', '?', () => { $('raccourcis').hidden = false; }],
     ['About hashfont', '', () => ouvrirLearn('about')],
@@ -1769,7 +1788,10 @@ function rangsBiblio() {
   const box = $('biListe');
   box.className = 'bi-liste ' + biVue;
   if (vuBi) vuBi.disconnect();
-  vuBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { vuBi.unobserve(e.target); e.target._dessin(); } }), { rootMargin: '400px' });
+  // drawn well before they reach the screen, so a fast scroll finds them ready
+  vuBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { vuBi.unobserve(e.target); e.target._dessin(); } }), { rootMargin: '1600px 0px' });
+  // the preview keeps the same height whatever the style picked: the card never jumps
+  box.style.setProperty('--cap', ECHELLES_BI[echelleBi][1] + 'px'); box.style.setProperty('--lignes', echelleBi === 'l' || biVue === 'grille' ? 2 : 1);
   if (!L.length) {
     box.innerHTML = `<div class="bi-vide"><p>No font matches. Try another word or fewer filters.</p><button class="btn" id="biRaz">Clear all</button></div>`;
     $('biRaz').onclick = effacerBi;
@@ -1791,7 +1813,8 @@ function rangsBiblio() {
     c.setAttribute('aria-label', `${fam.nom}, by ${fam.auteur}`);
     const hauteurs = fam.hMin === fam.hMax ? `${fam.hMin} px` : `${fam.hMin} to ${fam.hMax} px`;
     const base = fam.variantes.find((f) => f.based_on)?.based_on;
-    const insignes = [base && `Based on ${base.name.replace(/ Bold$/, '')}`, fam.mono && 'Monospace', ...[...fam.scripts].filter((s2) => s2 !== 'Latin' && s2 !== 'Latin Extended')].filter(Boolean).slice(0, 4);
+    const voulu = fam.variantes.find((v2) => v2.sample)?.sample, ORDRE_I = ['Korean', 'Japanese kana', 'Chinese characters', 'Arabic', 'Hebrew', 'Thai', 'Devanagari', 'Cyrillic', 'Greek'];
+    const insignes = [base && `Based on ${base.name.replace(/ Bold$/, '')}`, fam.mono && 'Monospace', ...[...fam.scripts].filter((s2) => s2 !== 'Latin' && s2 !== 'Latin Extended' && s2 !== 'Box drawing' && s2 !== 'Braille').sort((x, y) => (y === voulu) - (x === voulu) || ORDRE_I.indexOf(x) - ORDRE_I.indexOf(y))].filter(Boolean).slice(0, 4);
     c.innerHTML = `<div class="bi-tete-c"><a class="bi-nom" href="#font/${ESC(f0().slug)}" tabindex="-1"><canvas aria-hidden="true"></canvas><span class="bi-nom-t">${ESC(fam.nom)}</span></a>
         <p class="bi-meta"><span>${ESC(fam.auteur)}</span>${n > 1 ? `${n} styles, ` : ''}${hauteurs}<i></i>${nombreBi(fam.glyphes)} glyphs<i></i>${ESC(fam.licence)}</p></div>
       <div class="bi-voir"><canvas role="img" aria-label="${ESC(fam.nom)} preview"></canvas></div>
@@ -1881,6 +1904,8 @@ function vueBiblio(oui) {
   const avant = document.body.classList.contains('vue-biblio');
   document.body.classList.toggle('vue-biblio', oui);
   $('versEditeur').lastChild.textContent = FICHIER + '.txt';
+  $('ongEditeur').toggleAttribute('aria-current', !oui); $('ongBiblio').toggleAttribute('aria-current', oui);
+  if (!oui) $('ongEditeur').setAttribute('aria-current', 'page'); else $('ongBiblio').setAttribute('aria-current', 'page');
   if (oui && !avant) { scrollTo(0, 0); document.title = 'Library · hashfont'; if (biblio) redessinerBiblio(); }
   if (!oui && avant) { titreAvant = `${FICHIER}.txt · hashfont`; etat(); rendre('tout'); }
 }
@@ -1916,7 +1941,11 @@ async function pageBiblio(f) {
   try { q2 = await policeBi(f, true); } catch { P.querySelector('.bp-charge').textContent = 'This font could not be loaded. Check your connection and try again.'; return; }
   if (location.hash !== '#font/' + f.slug) return;
   const memes = familles.filter((x) => x !== fam && x.auteur === fam.auteur);
-  const proches = familles.filter((x) => x !== fam && !memes.includes(x)).map((x) => [x, [...x.tags].filter((t) => fam.tags.has(t) && t !== 'bold').length + (x.mono === fam.mono ? .5 : 0)]).filter(([, s2]) => s2 >= 1).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => x);
+  // the look-alikes measured on the pixels first (index.json "similar"), then families that share the same tags
+  const parSlugBi = (sl) => familles.find((x) => x.variantes.some((v2) => v2.slug === sl));
+  const mesurees = [...new Set((f.similar || []).map(parSlugBi))].filter((x) => x && x !== fam && !memes.includes(x));
+  const parTags = familles.filter((x) => x !== fam && !memes.includes(x)).map((x) => [x, [...x.tags].filter((t) => fam.tags.has(t) && t !== 'bold').length + (x.mono === fam.mono ? .5 : 0)]).filter(([, s2]) => s2 >= 1).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => x);
+  const proches = [...mesurees, ...parTags.filter((x) => !mesurees.includes(x))].slice(0, 6);
   const cv = Object.entries(f.coverage || {});
   const mesures = [
     ['Height', `${f.height} px: ${f.ascent} above the baseline, ${f.descent} below`],
@@ -1934,7 +1963,7 @@ async function pageBiblio(f) {
       <h1 class="bp-titre"><canvas aria-hidden="true"></canvas><span class="bp-titre-t">${ESC(fam.nom)}</span></h1>
       <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs</p>
       ${fam.variantes.length > 1 ? `<div class="chips bp-var" role="group" aria-label="Styles">${fam.variantes.map((x) => `<button data-slug="${ESC(x.slug)}" aria-pressed="${x === f}">${ESC(x.variant)}</button>`).join('')}</div>` : ''}
-      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl">${ICO_BI.dl}<button class="btn" data-dl="ttf">TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">TXT</button>${fam.variantes.length > 1 ? `<button class="btn" data-a="famille" data-astuce="The whole family|Every style of ${ESC(fam.nom)} as TTF, with the license, in one .zip.">Family .zip</button>` : ''}</span><button class="ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}</button><button class="ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison.">${ICO_BI.comparer}</button></div>
+      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><span class="bp-dl">${ICO_BI.dl}<button class="btn" data-dl="ttf">TTF</button><button class="btn" data-dl="woff2">WOFF2</button><button class="btn" data-dl="bdf">BDF</button><button class="btn" data-dl="txt" data-astuce="hashfont source|The font as text: every glyph in # and ., ready for git and for an AI agent.">TXT</button>${fam.variantes.length > 1 ? `<button class="btn" data-a="famille" data-astuce="The whole family|Every style of ${ESC(fam.nom)} as TTF, with the license, in one .zip.">Family .zip</button>` : ''}</span><span class="bp-sec"><button class="btn bp-ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}<span>Favorite</span></button><button class="btn bp-ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts.">${ICO_BI.comparer}<span>Compare</span></button></span></div>
     </header>
     <section class="bp-essai" aria-label="Try it">
       <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bpTexte" placeholder="Type to try ${ESC(f.name)}" autocomplete="off" spellcheck="false" aria-label="Sample text" value="${ESC($('biTexte').value)}"></label>
@@ -1960,7 +1989,7 @@ async function pageBiblio(f) {
         </section>
       </aside>
     </div>
-    ${memes.length || proches.length ? `<section class="bp-autres">${memes.length ? `<h2>More from ${ESC(fam.auteur)}</h2><div class="bp-mini">${memes.map((x) => `<a href="#font/${ESC(x.variantes[0].slug)}" data-fam="${ESC(x.nom)}"><canvas role="img" aria-label="${ESC(x.nom)}"></canvas><span>${ESC(x.auteur)}</span></a>`).join('')}</div>` : ''}${proches.length ? `<h2>Similar fonts</h2><div class="bp-mini">${proches.map((x) => `<a href="#font/${ESC(x.variantes[0].slug)}" data-fam="${ESC(x.nom)}"><canvas role="img" aria-label="${ESC(x.nom)}"></canvas><span>${ESC(x.auteur)}</span></a>`).join('')}</div>` : ''}</section>` : ''}`;
+    ${memes.length || proches.length ? `<section class="bp-autres">${memes.length ? `<h2>More from ${ESC(fam.auteur)}</h2><div class="bp-mini">${memes.map((x) => `<a href="#font/${ESC(x.variantes[0].slug)}" data-fam="${ESC(x.nom)}"><canvas role="img" aria-label="${ESC(x.nom)}"></canvas><span>${ESC(x.auteur)}</span></a>`).join('')}</div>` : ''}${proches.length ? `<h2>Fonts that look like ${ESC(fam.nom)}</h2><p class="bp-pourquoi">Found by comparing the shapes of their letters, pixel by pixel.</p><div class="bp-mini bp-sosies">${proches.map((x) => { const r2 = x.variantes[0]; return `<div class="bp-sosie" data-fam="${ESC(x.nom)}"><a href="#font/${ESC(r2.slug)}"><b>${ESC(x.nom)}</b><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas><span>${ESC(x.auteur)}<i></i>${x.hMin === x.hMax ? x.hMin : x.hMin + '–' + x.hMax} px<i></i>${ESC(r2['weight-class'] || '')}${x.mono ? '<i></i>monospace' : ''}</span></a><a class="bp-vs" href="#compare/${ESC(f.slug)},${ESC(r2.slug)}">Compare with ${ESC(fam.nom)}</a></div>`; }).join('')}</div>` : ''}</section>` : ''}`;
   P.scrollTop = 0;
   let tous = false, choisi = null;
   const zoom = (n) => {
@@ -1992,9 +2021,14 @@ async function pageBiblio(f) {
       k.fillStyle = v('--encre'); ecrire(k, q2, l, 0, 0, pp, (cx, x, y, s2, abs) => { cx.globalAlpha = abs ? .22 : 1; cx.fillRect(x, y, s2, s2); });
     });
     carteGlyphesBi(P.querySelector('.bp-carte-cv'), q2, P.querySelector('.bp-carte').clientWidth, tous, zoom, () => choisi);
-    P.querySelectorAll('.bp-mini a').forEach(async (a) => {
+    P.querySelectorAll('.bp-mini > a').forEach(async (a) => {
       const x = familles.find((y) => y.nom === a.dataset.fam);
       ligneBi(a.querySelector('canvas'), await policeBi(x.variantes[0]), x.nom, a.clientWidth - 28, 18);
+    });
+    // each look-alike writes the same sentence as this page, so they compare at a glance
+    P.querySelectorAll('.bp-sosie').forEach(async (d) => {
+      const x = familles.find((y) => y.nom === d.dataset.fam), q3 = await policeBi(x.variantes[0]);
+      ligneBi(d.querySelector('canvas'), q3, essaiPour(x, q3, $('bpTexte').value), d.clientWidth - 32, 11);
     });
   };
   pageBi = { dessin };
@@ -2290,6 +2324,7 @@ poserAstuces();
 rendre('tout');
 window.__texte = () => texte;
 $('versEditeur').onclick = (e) => { e.preventDefault(); versEditeur(); };
+$('ongEditeur').onclick = (e) => { e.preventDefault(); if (document.body.classList.contains('vue-biblio')) versEditeur(); };
 { const o = document.querySelector('.outils'); new ResizeObserver(() => o.classList.toggle('deborde', o.scrollWidth > o.clientWidth + 1)).observe(o); }
 addEventListener('popstate', () => routeBi());
 vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));

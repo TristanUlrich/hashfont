@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.8.0 (December 2026)
+
+- The lower part of the editor follows your theme (light by default), with the preview, a
+  clear way into the library, then the export, stacked across the full width.
+- Export formats grouped by use: web and apps, games, screens and terminals.
+- Editor and Library are two tabs in the header, so moving between them stays in one tool.
+- Resize handles stay with the editor instead of running down the whole page.
+- Library cards keep the same height whatever style you pick; tags fit on one line; larger
+  buttons; fonts are prepared further ahead, so a fast scroll finds them drawn.
+- A font's page: Favorite and Compare as real buttons; look-alikes found by comparing pixels,
+  each writing the same sentence, with a link to compare them.
+- Learn: new pages on small screens, keeping a font sharp, and questions (is it free, where is
+  my work kept, why is it blurry, licenses and renaming, importing, adding to the library).
+- Help menu: use it in a game or on a screen, what's new, report a problem.
+- docs/ENGINES.md with the exact steps for every engine and board; llms-full.txt.
+- The library: 491 fonts in 169 families, with k6x8 (Gothic and Mincho) and k12x8.
+
 ## 0.7.0 (December 2026)
 
 - Export to BMFont (.fnt text and .xml, with PNG pages): Godot, Phaser, LÖVE, libGDX, MonoGame,

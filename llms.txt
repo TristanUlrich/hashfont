@@ -1,16 +1,18 @@
 # hashfont
 
-> A free, open source pixel font editor that runs in the browser, with a library of 488 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
+> A free, open source pixel font editor that runs in the browser, with a library of 491 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
 
 ## Use
 - [Editor](https://tristanulrich.github.io/hashfont/app/): draw, review, test and export a pixel font; no account, works offline
-- [Font library](https://tristanulrich.github.io/hashfont-library/): 488 free pixel fonts in 167 families, one page per family, with licenses and downloads
+- [Font library](https://tristanulrich.github.io/hashfont-library/): 491 free pixel fonts in 169 families, one page per family, with licenses and downloads
 - [Library index (JSON)](https://tristanulrich.github.io/hashfont-library/index.json): every font with its license, height, glyph count, scripts and file paths
 
 ## Docs
 - [README](https://github.com/TristanUlrich/hashfont/blob/main/README.md): what it does, quick start, command line, how it compares
 - [File format](https://github.com/TristanUlrich/hashfont/blob/main/docs/FORMAT.md): the hashfont text format, key by key
 - [Agent guide](https://github.com/TristanUlrich/hashfont/blob/main/AGENTS.md): how an AI agent should edit a hashfont file
+- [Engines and screens](https://github.com/TristanUlrich/hashfont/blob/main/docs/ENGINES.md): exact steps for Godot, Phaser, LÖVE, libGDX, Arduino (Adafruit GFX), U8g2, ESPHome, LVGL, web
+- [Everything in one file](https://tristanulrich.github.io/hashfont/llms-full.txt): this list, the format, the agent guide and the engine guide
 
 ## Optional
 - [Changelog](https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md)

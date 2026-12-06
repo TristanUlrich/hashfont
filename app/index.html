@@ -44,10 +44,11 @@
     <span class="etat" id="etat"></span>
     <span class="direct" id="direct" hidden title="This page and the file on disk stay in sync: edits from your AI agent appear here, your drawing is written back.">Live</span>
   </div>
+  <nav class="onglets-vue" aria-label="Views"><a href="./" id="ongEditeur" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg>Editor</a><a href="#library" id="ongBiblio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>Library</a></nav>
   <div class="actions">
     <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
     <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
-    <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|488 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
+    <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|491 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
     <a class="btn plein" href="#export" id="versExport">Export</a>
   </div>
   <input type="file" id="fichierIn" accept=".txt,.bdf,.yaff,.png,text/plain,image/png" hidden>
@@ -124,19 +125,20 @@
   <div class="panneau" id="insp"></div>
 </section>
 
-<section class="specimen" id="specimen" aria-label="Preview">
+<section class="specimen" id="specimen" aria-label="Preview and export">
+  <h2 class="sp-titre">Preview</h2>
   <div class="sp-tete">
     <label class="champ sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="phrase" class="ap-texte" aria-label="Sample text, type your own" placeholder="Type your own text" autocomplete="off" spellcheck="false"></label>
     <div class="preset chips" data-chips></div>
   </div>
   <div class="cascade" id="cascade"></div>
-  <a class="vers-biblio" href="#library"><span><b>Start from a free font</b> 488 pixel fonts, from 5 to 64 px, in every script. Open one, change it, export it.</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+  <a class="sp-biblio" href="#library"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg><span><b>Library</b><small>491 free pixel fonts, from 5 to 64 pixels, in every script. Open one and make it yours.</small></span><span class="sp-biblio-ok">Open the library</span></a>
   <div class="sortie" id="export">
     <h2>Export</h2>
     <div class="ex-jeu"><span>Characters</span><div class="preset" id="exJeu" role="group" aria-label="Characters to export"><button data-j="tout" aria-pressed="true">All</button><button data-j="ascii" aria-pressed="false">ASCII</button><button data-j="latin1" aria-pressed="false">Latin-1</button><button data-j="perso" aria-pressed="false">Custom</button></div>
       <input id="exPerso" hidden placeholder="Only these characters, e.g. 0123456789:" aria-label="Characters to keep" maxlength="4000"></div>
     <div class="formats" id="formats"></div>
-    <div class="ex-usage"><h3>Use it in</h3><div class="preset" id="exCible" role="tablist" aria-label="Where to use the font"></div><pre id="exCode" tabindex="0"></pre><button class="ex-copie" id="exCopie">Copy</button></div>
+    <div class="ex-usage"><h3>Use it in</h3><p class="ex-aide">The exact lines for your engine or board, with this font's file names and size.</p><div class="preset" id="exCible" role="tablist" aria-label="Where to use the font"></div><pre id="exCode" tabindex="0"></pre><button class="ex-copie" id="exCopie">Copy</button></div>
   </div>
 </section>
 
