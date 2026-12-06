@@ -181,7 +181,7 @@ with one page per family, so search engines can find each font and a link to it 
 specimen when shared.
 
 **Trust it.** Every license was read at its source; each font keeps its license file, its
-author and a link to the original. All of them may be used in products you sell. Fonts with
+author and a link to the original. All of them may be used in work you sell (several licenses forbid selling a font on its own). Fonts with
 an OFL Reserved Font Name were renamed as that license asks (Terminus became Limes, Neo Dunggeunmo
 became Moeum). Old X11 fonts numbered in Japanese, Chinese and Korean encodings were renumbered
 in Unicode, so they type like any other font.

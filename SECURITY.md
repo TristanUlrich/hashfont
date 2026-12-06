@@ -8,5 +8,10 @@ knows; requests without it are refused, as are requests from another host or ori
 The editor in the browser stores your work in your browser's storage only. Nothing is
 sent anywhere.
 
-If you find a security problem, please open an issue without exploit details, or contact
-the author through GitHub, and allow time for a fix before publishing it.
+If you find a security problem, report it privately with
+[private vulnerability reporting](https://github.com/TristanUlrich/hashfont/security/advisories/new)
+rather than in a public issue. You get an answer within a week; please allow time for a fix
+before publishing details.
+
+The site sets a Content Security Policy that allows only its own scripts, collects no data and
+sets no cookie: see the [legal notice and privacy](https://tristanulrich.github.io/hashfont/legal.html).

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.1 (December 2026)
+
+- Legal notice and privacy page, in English and French, linked from the editor, the home page
+  and the library: no data collected, no cookie, publisher and host, font licenses, removal on
+  request.
+- Content Security Policy on the home page and the library pages (the editor already had one).
+- Changing the grid of a font with 10,000 glyphs now takes half a second instead of freezing.
+- Library: pull requests may not add symbolic links; links to original releases marked as
+  contributed; a pull request template with the rights to check; SECURITY.md.
+
 ## 0.9.0 (December 2026)
 
 - Checks: new checks for digits of different widths (numbers that shift on clocks and scores),

@@ -1,7 +1,7 @@
 /* Créer une police vierge à partir d'un préréglage, et doubler la résolution d'une
  * police existante (chaque pixel devient quatre) pour aller vers plus de détail. */
 
-import { lire, reglerMeta, hauteur } from './format.js';
+import { hauteur } from './format.js';
 
 export const BASIC = [...' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'];
 export const MARQUES = ['acute', 'grave', 'circumflex', 'dieresis', 'tilde', 'ring', 'cedilla'];
@@ -120,26 +120,31 @@ export function ajouterAccents(p) {
 export function regrille(p, ascent, descent) {
   const a0 = p.meta.ascent ?? 9, d0 = p.meta.descent ?? 2, dh = ascent - a0, db = descent - d0;
   if (ascent < 1 || descent < 0 || ascent + descent > 256) return { erreur: 'The line must keep between 1 and 256 rows.' };
-  const L = [...p.lignes], genants = [];
-  const gs = [...p.glyphes.entries()].sort((u, v) => v[1].debut - u[1].debut);
-  for (const [n, g] of gs) {
+  if (p.glyphes.size > 20000) return { erreur: 'Too many glyphs to change the grid here. Use the command line.' };
+  // un seul passage sur les lignes : chaque rangée de glyphe est remplacée sur place
+  const L = p.lignes, genants = [], neuf = new Map();
+  for (const [n, g] of p.glyphes) {
     if (!g.rangs.length || g.rangs.some((r, k) => r !== g.rangs[0] + k)) continue;
     let rs = g.rangs.map((i) => L[i].trim());
     const w = rs[0].length, v = '.'.repeat(w);
-    if (dh < 0 && rs.slice(0, -dh).some((r) => r.includes('#'))) genants.push(n);
-    if (db < 0 && rs.slice(db).some((r) => r.includes('#'))) genants.push(n);
-    if (genants.length) continue;
+    if ((dh < 0 && rs.slice(0, -dh).some((r) => r.includes('#'))) || (db < 0 && rs.slice(db).some((r) => r.includes('#')))) { genants.push(n); continue; }
     rs = dh >= 0 ? [...Array(dh).fill(v), ...rs] : rs.slice(-dh);
     rs = db >= 0 ? [...rs, ...Array(db).fill(v)] : rs.slice(0, db);
     const ind = L[g.rangs[0]].match(/^\s*/)[0];
-    L.splice(g.rangs[0], g.rangs.length, ...rs.map((r) => ind + r));
+    neuf.set(g.rangs[0], { fin: g.rangs.at(-1), rs: rs.map((r) => ind + r) });
   }
   if (genants.length) {
-    const u = [...new Set(genants)].reverse().map((n) => (n === 'space' ? 'Space' : n));
+    const u = [...new Set(genants)].map((n) => (n === 'space' ? 'Space' : n));
     return { erreur: `These rows are not empty in ${u.slice(0, 8).join(' ')}${u.length > 8 ? ` and ${u.length - 8} more` : ''}. Clear them first.` };
   }
-  let t = L.join('\n');
-  t = reglerMeta(lire(t), 'ascent', String(ascent));
-  t = reglerMeta(lire(t), 'descent', String(descent));
-  return { texte: t };
+  const out = [];
+  for (let i = 0; i < L.length; i++) { const x = neuf.get(i); if (x) { out.push(...x.rs); i = x.fin; } else out.push(L[i]); }
+  // les deux réglages se changent sur leurs lignes, sans relire tout le fichier
+  for (const [cle, val] of [['ascent', ascent], ['descent', descent]]) {
+    const re = new RegExp(`^(\\s*${cle}\\s+)\\d+`);
+    const i = out.findIndex((l) => re.test(l));
+    if (i >= 0) out[i] = out[i].replace(re, `$1${val}`);
+    else out.splice(Math.max(0, out.findIndex((l) => /^\s*name\s/.test(l)) + 1), 0, `${cle.padEnd(11)} ${val}`);
+  }
+  return { texte: out.join('\n') };
 }
