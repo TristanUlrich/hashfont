@@ -4,7 +4,7 @@ import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, suppri
 import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
-import { PRESETS as PRESETS_POLICE, vierge, doubler } from '../core/creer.js';
+import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } from '../core/creer.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler } from '../core/controle.js';
 import { Feuille } from './feuille.js';
@@ -13,7 +13,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.8.0';
+const VERSION_HF = '0.9.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -573,12 +573,17 @@ function inspecteur() {
     const NOMS = { error: ['Errors', 'Fix these before exporting.'], warn: ['Warnings', ''], info: ['Notes', ''] };
     const vus = filtreCtrl === 'all' ? cs : cs.filter((c) => c.niveau === filtreCtrl);
     let h = `<div class="ck-bilan ${n.error ? 'ck-mal' : 'ck-bien'}"><b>${n.error ? `${n.error} error${n.error > 1 ? 's' : ''} to fix` : 'Ready to export'}</b><span>${n.error ? 'Click a problem to open the glyph.' : [n.warn && `${n.warn} warning${n.warn === 1 ? '' : 's'}`, n.info && `${n.info} note${n.info === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'Nothing to report.'}</span></div>`;
+    // pour quoi la police est prête : ce que l'export donnera, cible par cible
+    const ascii = couverture(p)[0], langues = couverture(p).slice(1).filter((x) => !x.manque.length).map((x) => x.nom);
+    const OUI = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>', NON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>';
+    const pret = (ok, titre, detail) => `<div class="${ok ? 'ck-oui' : 'ck-non'}">${ok ? OUI : NON}<b>${titre}</b><small>${detail}</small></div>`;
+    h += `<h4 class="aide-h">Ready for</h4><div class="ck-pret">${pret(!n.error, 'Websites, apps and game engines', n.error ? 'Fix the errors first.' : 'TTF, WOFF2 and BMFont export as they are.')}${pret(!n.error && !ascii.manque.length, 'Arduino and small screens', ascii.manque.length ? `${ascii.ok} of ${ascii.total} printable ASCII characters. The others print as nothing.` : 'Every printable ASCII character is there.')}${pret(langues.length > 0, 'Languages', langues.length ? `Complete for ${langues.join(', ')}.` : 'No language complete yet. See Font > Languages.')}</div>`;
     const categories = ['error', 'warn', 'info'].filter((k) => n[k]).length;
     if (categories > 1) h += `<div class="seg ck-filtres" role="group" aria-label="Filter">${[['all', 'All', cs.length], ['error', 'Errors', n.error], ['warn', 'Warnings', n.warn], ['info', 'Notes', n.info]].filter(([k, , c]) => k === 'all' || c).map(([k, t, c]) => `<button data-f="${k}" aria-pressed="${filtreCtrl === k}">${t} <b>${c}</b></button>`).join('')}</div>`;
     for (const niv of ['error', 'warn', 'info']) {
       const L = vus.filter((c) => c.niveau === niv);
       if (!L.length) continue;
-      if (categories > 1) h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4>`;
+      h += `<h4 class="aide-h">${NOMS[niv][0]} <span class="ck-n">${L.length}</span></h4>`;
       h += `${NOMS[niv][1] ? `<p class="ck-quoi">${NOMS[niv][1]}</p>` : ''}<div class="ck-liste">`;
       h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${c.code === 'coverage' ? ESC(c.message.replace(/ Missing .*$/, ' Missing')) + ' ' + c.message.replace(/^.* Missing /, '').replace(/\.$/, '').split(' ').map((x) => `<span class="ck-creer" role="button" tabindex="0" data-creer="${ESC(x === 'space' ? ' ' : x)}" data-astuce="Add ${ESC(x)}|Creates the glyph and opens it.">${ESC(x)}</span>`).join(' ') : ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}${c.code === 'coverage' ? '' : `<small>line ${c.ligne}</small>`}</span></button>`).join('');
       h += '</div>';
@@ -640,41 +645,68 @@ document.querySelectorAll('[data-insp]').forEach((b) => b.onclick = () => { ongl
 const LICENCES = ['OFL-1.1', 'MIT', 'CC0-1.0', 'CC-BY-4.0', 'All rights reserved'];
 function policeOnglet(box) {
   const c = couverture(p);
-  const m = p.meta;
-  const champ = (cle, lab, aide, type = 'text') => `<label class="f-champ" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="${type}" value="${ESC(m[cle] ?? '')}" autocomplete="off" spellcheck="false"${type === 'number' ? ' min="0" max="16"' : ''}></label>`;
-  box.innerHTML = `<form class="f-form" id="fForm">
+  const m = p.meta, H = hauteur(p);
+  const champ = (cle, lab, aide, type = 'text') => `<label class="f-champ" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="${type}" value="${ESC(m[cle] ?? '')}" autocomplete="off" spellcheck="false"></label>`;
+  const nombre = (cle, lab, aide, val, min, max) => `<label class="fo-n" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="number" inputmode="numeric" value="${val}" min="${min}" max="${max}"></label>`;
+  const acc = ajouterAccents(p);
+  const lic = m.license || 'none';
+  box.innerHTML = `<div class="fo-tete"><canvas id="foNom" aria-label="${ESC(m.name || 'Untitled')}"></canvas><p>${H} px line · ${p.glyphes.size + p.composes.size} glyphs · ${ESC(lic)}</p></div>
+  <form class="f-form" id="fForm">
     ${champ('name', 'Name', 'The family name written into the exported font. Apps list the font under this name.')}
     ${champ('author', 'Author', 'Your name, written into the font files.')}
     <label class="f-champ" data-astuce="License|How others may use your font. OFL is the usual open license for fonts."><span>License</span><select name="license">${[...new Set([...LICENCES, m.license || 'OFL-1.1'])].map((l) => `<option${l === (m.license || 'OFL-1.1') ? ' selected' : ''}>${ESC(l)}</option>`).join('')}</select></label>
     ${champ('version', 'Version', 'A number like 1.0, raised when you publish changes.')}
-    ${champ('spacing', 'Spacing (px)', 'Empty columns added after every glyph, in pixels.', 'number')}
   </form>
   <h4 class="aide-h"><button class="aide-lien" data-learn="lines" data-astuce="Grid|Open the lesson in Learn.">Grid</button></h4>
-  <dl class="faits">
-    <dt>Line height</dt><dd>${hauteur(p)} px</dd>
-    <dt>Above the baseline</dt><dd>${m.ascent} px</dd>
-    <dt>Below the baseline</dt><dd>${m.descent} px</dd>
-    <dt>Cap height</dt><dd>${m['cap-height']} px</dd>
-    <dt>x-height</dt><dd>${m['x-height']} px</dd>
-    <dt>Sharp at</dt><dd>${[1, 2, 3, 4].map((k) => hauteur(p) * k).join(', ')} px</dd>
-  </dl>
+  <form class="fo-grille" id="foGrille">
+    ${nombre('ascent', 'Above the baseline', 'Rows above the baseline, accents included. Raising it adds empty rows on top of every glyph.', m.ascent ?? 9, 1, 200)}
+    ${nombre('descent', 'Below the baseline', 'Rows for descenders like g, p and y. Raising it adds empty rows under every glyph.', m.descent ?? 2, 0, 100)}
+    ${nombre('cap-height', 'Cap height', 'Height of capitals like H. A guide on the sheet; the pixels do not move.', m['cap-height'] ?? '', 1, 200)}
+    ${nombre('x-height', 'x-height', 'Height of lowercase letters like x. A guide on the sheet; the pixels do not move.', m['x-height'] ?? '', 1, 200)}
+    ${nombre('spacing', 'Spacing', 'Empty columns added after every glyph, in pixels.', m.spacing ?? 1, 0, 32)}
+  </form>
+  <p class="fo-net">Line height ${H} px. Sharp at ${[1, 2, 3, 4].map((k) => H * k).join(', ')} px.</p>
   <div class="rangee-btn"><button class="btn" id="fDouble" data-astuce="Double the resolution|Every pixel becomes four: the font gets twice as many rows to add detail.">Double the resolution</button><button class="btn" id="fNouveau">New font…</button></div>
+  <h4 class="aide-h"><button class="aide-lien" data-learn="langues" data-astuce="Languages|Open the lesson in Learn.">Languages</button></h4>
+  <div class="couv">${c.map((x) => `<details class="couv-d"${x.manque.length ? '' : ' data-plein'}><summary class="couv-l"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></summary>${x.manque.length ? `<p class="fo-manque">${x.manque.map((q) => `<button class="ck-creer" data-creer="${ESC(q)}" data-astuce="Add ${ESC(q === ' ' ? 'space' : q)}|Creates the glyph and opens it.">${ESC(q === ' ' ? 'space' : q)}</button>`).join('')}</p>` : '<p class="fo-manque fo-ok">Every character is there.</p>'}</details>`).join('')}</div>
+  ${acc ? `<button class="btn fo-accents" id="foAccents" data-astuce="Add accented letters|Draws the accent marks once and builds each letter from its base and its mark, like é = e + acute. Redraw a mark and every letter that uses it follows.">Add ${acc.ajoutes.length} accented letters</button>` : ''}
   <h4 class="aide-h">Contents</h4>
   <dl class="faits">
     <dt>Drawn glyphs</dt><dd>${p.glyphes.size}</dd>
     <dt>Composed glyphs</dt><dd>${p.composes.size}</dd>
     <dt>Kerning pairs</dt><dd>${p.crenages.size}</dd>
     <dt>Source file</dt><dd>${texte.split('\n').length} lines, ${(new Blob([texte]).size / 1024).toFixed(1)} KB</dd>
-  </dl>
-  <h4 class="aide-h"><button class="aide-lien" data-learn="langues" data-astuce="Languages|Open the lesson in Learn.">Languages</button></h4>
-  <div class="couv">${c.map((x) => `<div class="couv-l" data-astuce="${ESC(x.nom)}|${x.manque.length ? 'Missing: ' + ESC(x.manque.map((q) => (q === ' ' ? 'space' : q)).join(' ')) : 'Every character is there.'}"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></div>`).join('')}</div>`;
+  </dl>`;
+  // le nom de la police, écrit avec elle
+  const cv = $('foNom'), nomP = m.name || 'Untitled';
+  const lw = Math.max(1, poser(p, nomP).largeur);
+  dessinerLigne(cv, nomP, Math.max(1, Math.min(5, Math.floor((box.clientWidth - 24) / lw))), v('--encre'));
   $('fDouble').onclick = () => changer(doubler(texte));
   $('fNouveau').onclick = () => ouvrirNouveau();
+  box.querySelectorAll('[data-creer]').forEach((x) => x.onclick = () => { const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; const t = ajouterGlyphe(p, n); if (!t) return; nom = n; changer(t); dire(`${n} added. Draw it on the sheet.`); });
+  if (acc) $('foAccents').onclick = () => {
+    let t = acc.texte, plus = '';
+    if (acc.place) { const r = regrille(lire(t), (m.ascent ?? 9) + acc.place, m.descent ?? 2); if (r.texte) { t = r.texte; plus = ` and ${acc.place} row${acc.place > 1 ? 's' : ''} on top so capital accents fit`; } }
+    changer(t); dire(`Added ${acc.ajoutes.length} accented letters${plus}. Redraw a mark to change them all.`);
+  };
   const f = $('fForm');
   f.addEventListener('submit', (e) => e.preventDefault());
   f.addEventListener('change', (e) => {
     const k = e.target.name, val = String(e.target.value).trim();
-    if (!k || (k === 'spacing' && !/^\d+$/.test(val))) return;
+    if (!k) return;
+    const t = reglerMeta(p, k, val);
+    if (t) changer(t);
+  });
+  const g = $('foGrille');
+  g.addEventListener('submit', (e) => e.preventDefault());
+  g.addEventListener('change', (e) => {
+    const k = e.target.name, val = String(e.target.value).trim();
+    if (!/^\d+$/.test(val)) { e.target.value = m[k] ?? ''; return; }
+    if (k === 'ascent' || k === 'descent') {
+      const r = regrille(p, k === 'ascent' ? +val : m.ascent ?? 9, k === 'descent' ? +val : m.descent ?? 2);
+      if (r.erreur) { dire(r.erreur); e.target.value = m[k]; return; }
+      changer(r.texte); return;
+    }
     const t = reglerMeta(p, k, val);
     if (t) changer(t);
   });

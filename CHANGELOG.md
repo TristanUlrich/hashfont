@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 (December 2026)
+
+- Checks: new checks for digits of different widths (numbers that shift on clocks and scores),
+  letters drawn exactly alike (O and 0, l and I), capitals or lowercase off their height, a
+  missing space glyph or name. A "Ready for" summary says what the export will give for
+  websites and engines, for Arduino screens (printable ASCII) and for each language.
+- Font: the font's name drawn with the font itself; the grid is editable (rows above and below
+  the baseline add or remove empty rows on every glyph, cap height, x-height, spacing); each
+  language opens to its missing characters, one click to add one.
+- "Add accented letters": draws the accent marks once and builds every accented letter from its
+  base and its mark (é = e + acute), with room added above the capitals if they need it.
+- Carreau 1.1, complete for Basic Latin, French, German, Spanish and Portuguese, and a new
+  style, Carreau Light, with one-pixel stems. The library: 492 fonts.
+
 ## 0.8.0 (December 2026)
 
 - The lower part of the editor follows your theme (light by default), with the preview, a

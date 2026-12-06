@@ -21,6 +21,31 @@ export function controler(p) {
       if (/^[A-Z]$/.test(n) && bas !== p.meta.ascent - 1 && !'QJ'.includes(n)) ajoute('info', 'baseline', g.debut + 1, n, `${n} does not sit on the baseline (its lowest pixel is on row ${bas + 1}, the baseline is under row ${p.meta.ascent}).`);
     }
   }
+  if (!p.meta.name) ajoute('warn', 'name-missing', 1, null, 'No name. Add "name  My Font": apps list the exported font under this name.');
+  if (p.glyphes.size && !p.glyphes.has('space') && !p.composes.has('space')) ajoute('warn', 'space-missing', 1, null, 'No space glyph: words will run together in every export. Add a glyph named "space".');
+  // gabarit : capitales et minuscules sans hampe qui dépassent ou n'atteignent pas leur hauteur
+  const asc = p.meta.ascent;
+  const sommet = (n) => { const r = p.glyphes.get(n)?.rangs.map((i) => p.lignes[i].trim()); if (!r || r.length !== H) return null; const k = r.findIndex((x) => x.includes('#')); return k < 0 ? null : asc - k; };
+  for (const [cle, lettres, quoi] of [['cap-height', 'BDEFHIKLMNPRTUVWXZ', 'Capitals'], ['x-height', 'mnruvwxz', 'Lowercase letters']]) {
+    const h = p.meta[cle];
+    if (asc === undefined || h === undefined) continue;
+    const hors = [...lettres].filter((n) => { const s = sommet(n); return s !== null && s !== h; });
+    if (hors.length && hors.length <= 6) ajoute('info', cle, p.glyphes.get(hors[0]).debut + 1, hors[0], `${quoi} not at the ${cle === 'cap-height' ? 'cap height' : 'x-height'} (${h} px): ${hors.map((n) => `${n} is ${sommet(n)} px`).join(', ')}. Fine if it is on purpose.`);
+  }
+  // chiffres : une même largeur garde les nombres alignés (horloges, scores, tableaux)
+  const ch = [...'0123456789'].filter((n) => p.glyphes.has(n));
+  if (ch.length === 10) {
+    const w = ch.map((n) => grille(p, n)[0].length);
+    if (new Set(w).size > 1) {
+      const plus = w.indexOf(Math.max(...w)), moins = w.indexOf(Math.min(...w));
+      ajoute('info', 'digits-width', p.glyphes.get(ch[moins]).debut + 1, ch[moins], `Digits have different widths (${ch[moins]} is ${w[moins]} px, ${ch[plus]} is ${w[plus]} px). Numbers will shift as they change on clocks and scores. Fine for text.`);
+    }
+  }
+  // lettres qu'on confond : dessinées pixel pour pixel pareil
+  for (const [x, y] of [['O', '0'], ['l', 'I'], ['l', '1'], ['I', '1'], ['o', '0'], ['S', '5'], ['B', '8'], ['Z', '2']]) {
+    const gx = p.glyphes.has(x) && grille(p, x), gy = p.glyphes.has(y) && grille(p, y);
+    if (gx && gy && gx.join() === gy.join()) ajoute('info', 'look-alike', p.glyphes.get(y).debut + 1, y, `${x} and ${y} are drawn exactly the same, so readers cannot tell them apart. Change one pixel in one of them.`);
+  }
   for (const [n, c] of p.composes) for (const s of c) if (!p.glyphes.has(s.nom) && !p.composes.has(s.nom)) ajoute('error', 'component-missing', 1, n, `${n} is made of "${s.nom}", which is not in the font.`);
   for (const [k] of p.crenages) for (const n of k.split(' ')) if (!p.glyphes.has(n) && !p.composes.has(n)) ajoute('warn', 'kern-missing', 1, n, `Kerning pair "${k}" uses "${n}", which is not in the font.`);
   for (const c of couverture(p)) if (c.manque.length && c.manque.length <= 12) ajoute('info', 'coverage', 1, null, `${c.nom}: ${c.ok} of ${c.total}. Missing ${c.manque.map((x) => (x === ' ' ? 'space' : x)).join(' ')}.`);

@@ -1,6 +1,8 @@
 /* Créer une police vierge à partir d'un préréglage, et doubler la résolution d'une
  * police existante (chaque pixel devient quatre) pour aller vers plus de détail. */
 
+import { lire, reglerMeta, hauteur } from './format.js';
+
 export const BASIC = [...' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'];
 export const MARQUES = ['acute', 'grave', 'circumflex', 'dieresis', 'tilde', 'ring', 'cedilla'];
 export const COMPOSES = {
@@ -11,7 +13,7 @@ export const COMPOSES = {
   'ù': 'u grave', 'û': 'u circumflex', 'ü': 'u dieresis', 'ú': 'u acute', 'ÿ': 'y dieresis', 'ñ': 'n tilde',
   'À': 'A grave', 'Â': 'A circumflex', 'Ä': 'A dieresis', 'Á': 'A acute', 'Å': 'A ring', 'Ç': 'C cedilla',
   'É': 'E acute', 'È': 'E grave', 'Ê': 'E circumflex', 'Ë': 'E dieresis',
-  'Î': 'I circumflex', 'Ï': 'I dieresis', 'Í': 'I acute', 'Ô': 'O circumflex', 'Ö': 'O dieresis', 'Ó': 'O acute', 'Ñ': 'N tilde',
+  'Î': 'I circumflex', 'Ï': 'I dieresis', 'Í': 'I acute', 'Ì': 'I grave', 'Ò': 'O grave', 'Ã': 'A tilde', 'Õ': 'O tilde', 'Ô': 'O circumflex', 'Ö': 'O dieresis', 'Ó': 'O acute', 'Ñ': 'N tilde',
   'Ù': 'U grave', 'Û': 'U circumflex', 'Ü': 'U dieresis', 'Ú': 'U acute', 'Ÿ': 'Y dieresis',
 };
 
@@ -63,4 +65,81 @@ export function doubler(texte) {
     out.push(l);
   }
   return out.join('\n');
+}
+
+/* Les signes d'accent dessinés d'office, deux rangées au plus : chacun reste un glyphe
+ * ordinaire qu'on peut redessiner, et toutes les lettres accentuées le suivent. */
+export const DESSINS_MARQUES = {
+  acute: ['.#', '#.'], grave: ['#.', '.#'], circumflex: ['.#.', '#.#'], dieresis: ['#.#'],
+  tilde: ['.#.#', '#.#.'], ring: ['###', '#.#'], cedilla: ['.#', '#.'],
+};
+
+/** Ajouter d'un coup les lettres accentuées : les signes manquants sont dessinés, le i
+ * sans point est tiré du i, et chaque lettre devient une ligne « é = e + acute ». Rien
+ * n'est ajouté si la lettre de base manque. `place` dit combien de rangées manquent
+ * au-dessus des capitales pour que leurs accents tiennent (0 si tout tient). */
+export function ajouterAccents(p) {
+  const asc = p.meta.ascent ?? 9, H = hauteur(p);
+  const x = p.meta['x-height'] ?? Math.round(asc * 0.6), cap = p.meta['cap-height'] ?? asc - 2;
+  const a = (n) => p.glyphes.has(n) || p.composes.has(n);
+  const blocs = [], lignes = [], ajoutes = [];
+  const vide = (w) => Array.from({ length: H }, () => '.'.repeat(w));
+  const veut = Object.entries(COMPOSES).filter(([ch, v]) => !a(ch) && (a(v.split(' ')[0]) || (v.startsWith('dotless-i') && p.glyphes.has('i'))));
+  if (!veut.length) return null;
+  const marques = new Set(veut.map(([, v]) => v.split(' ')[1]));
+  if (veut.some(([, v]) => v.startsWith('dotless-i')) && !a('dotless-i')) {
+    const g = p.glyphes.get('i').rangs.map((i) => p.lignes[i].trim());
+    blocs.push(['dotless-i', g.map((r, y) => (y < asc - x ? '.'.repeat(r.length) : r))]);
+  }
+  for (const m of marques) {
+    if (a(m)) continue;
+    const d = DESSINS_MARQUES[m], w = d[0].length, r = vide(w);
+    const debut = m === 'cedilla' ? asc : asc - x - 1 - d.length;
+    d.forEach((l, k) => { if (r[debut + k] !== undefined) r[debut + k] = l; });
+    blocs.push([m, r]);
+  }
+  for (const [ch, v] of veut) {
+    const [b, m] = v.split(' ');
+    lignes.push(`${ch} = ${b} + ${m}${/^[A-Z]$/.test(b) && m !== 'cedilla' ? ` up ${Math.max(1, cap - x)}` : ''}`);
+    ajoutes.push(ch);
+  }
+  let fin = 0;
+  for (const g of p.glyphes.values()) fin = Math.max(fin, g.rangs.length ? g.rangs.at(-1) : g.debut);
+  const L = [...p.lignes];
+  L.splice(fin + 1, 0, ...blocs.flatMap(([n, r]) => ['', `${n}:`, ...r]));
+  if (L.at(-1)?.trim()) L.push('');
+  L.push('// Accented letters: the letter, then the mark above it. Redraw a mark and every letter follows.', ...lignes);
+  const hautMarque = Math.max(...[...marques].filter((m) => m !== 'cedilla').map((m) => (a(m) ? 2 : DESSINS_MARQUES[m].length)), 0);
+  const capitales = veut.some(([, v]) => /^[A-Z] /.test(v) && !v.endsWith('cedilla'));
+  return { texte: L.join('\n'), ajoutes, place: capitales ? Math.max(0, hautMarque + 1 - (asc - cap)) : 0 };
+}
+
+/** Changer le nombre de rangées au-dessus et au-dessous de la ligne de base, pour
+ * toute la police : des rangées vides s'ajoutent en haut ou en bas de chaque glyphe,
+ * ou s'enlèvent si elles sont vides partout. Renvoie { texte } ou { erreur }. */
+export function regrille(p, ascent, descent) {
+  const a0 = p.meta.ascent ?? 9, d0 = p.meta.descent ?? 2, dh = ascent - a0, db = descent - d0;
+  if (ascent < 1 || descent < 0 || ascent + descent > 256) return { erreur: 'The line must keep between 1 and 256 rows.' };
+  const L = [...p.lignes], genants = [];
+  const gs = [...p.glyphes.entries()].sort((u, v) => v[1].debut - u[1].debut);
+  for (const [n, g] of gs) {
+    if (!g.rangs.length || g.rangs.some((r, k) => r !== g.rangs[0] + k)) continue;
+    let rs = g.rangs.map((i) => L[i].trim());
+    const w = rs[0].length, v = '.'.repeat(w);
+    if (dh < 0 && rs.slice(0, -dh).some((r) => r.includes('#'))) genants.push(n);
+    if (db < 0 && rs.slice(db).some((r) => r.includes('#'))) genants.push(n);
+    if (genants.length) continue;
+    rs = dh >= 0 ? [...Array(dh).fill(v), ...rs] : rs.slice(-dh);
+    rs = db >= 0 ? [...rs, ...Array(db).fill(v)] : rs.slice(0, db);
+    const ind = L[g.rangs[0]].match(/^\s*/)[0];
+    L.splice(g.rangs[0], g.rangs.length, ...rs.map((r) => ind + r));
+  }
+  if (genants.length) {
+    const u = [...new Set(genants)].reverse().map((n) => (n === 'space' ? 'Space' : n));
+    return { erreur: `These rows are not empty in ${u.slice(0, 8).join(' ')}${u.length > 8 ? ` and ${u.length - 8} more` : ''}. Clear them first.` };
+  }
+  let t = L.join('\n');
+  t = reglerMeta(lire(t), 'ascent', String(ascent));
+  t = reglerMeta(lire(t), 'descent', String(descent));
+  return { texte: t };
 }

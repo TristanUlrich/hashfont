@@ -1,10 +1,10 @@
 # hashfont
 
-> A free, open source pixel font editor that runs in the browser, with a library of 491 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
+> A free, open source pixel font editor that runs in the browser, with a library of 492 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
 
 ## Use
 - [Editor](https://tristanulrich.github.io/hashfont/app/): draw, review, test and export a pixel font; no account, works offline
-- [Font library](https://tristanulrich.github.io/hashfont-library/): 491 free pixel fonts in 169 families, one page per family, with licenses and downloads
+- [Font library](https://tristanulrich.github.io/hashfont-library/): 492 free pixel fonts in 169 families, one page per family, with licenses and downloads
 - [Library index (JSON)](https://tristanulrich.github.io/hashfont-library/index.json): every font with its license, height, glyph count, scripts and file paths
 
 ## Docs

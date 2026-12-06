@@ -999,3 +999,32 @@ body:not(.vue-biblio) .biblio { display: none; }
   .onglets-vue a[aria-current] { background: var(--blanc); color: var(--encre); box-shadow: 0 1px 2px var(--ombre); }
   .barre .bi-lien, .vue-biblio .ve-retour { display: none !important; }
 }
+
+/* Onglet Font (retour 17) : le nom écrit avec la police, la grille modifiable, les langues dépliables */
+.fo-tete { display: grid; gap: 8px; padding: 4px 0 16px; margin-bottom: 14px; border-bottom: 1px solid var(--trait); }
+.fo-tete canvas { display: block; max-width: 100%; image-rendering: pixelated; }
+.fo-tete p { margin: 0; font-size: 12px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.fo-grille { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.fo-n { display: grid; gap: 4px; font-size: 12px; color: var(--gris); }
+.fo-n input { height: 34px; border: 1px solid var(--trait); border-radius: 8px; padding: 0 10px; font: 14px Ronzino, sans-serif; color: var(--encre); background: var(--blanc); min-width: 0; font-variant-numeric: tabular-nums; }
+.fo-n input:hover { border-color: var(--trait-fort); }
+.fo-n input:focus { outline: 2px solid var(--ajout); outline-offset: -1px; }
+.fo-net { margin: 10px 0 0; font-size: 12px; color: var(--gris); font-variant-numeric: tabular-nums; }
+.couv-d summary { list-style: none; cursor: pointer; padding: 3px 0; border-radius: 6px; }
+.couv-d summary::-webkit-details-marker { display: none; }
+.couv-d summary:hover span:first-child { color: var(--encre); }
+.couv-d[data-plein] .couv-j i { background: var(--encre); }
+.fo-manque { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; }
+.fo-manque .ck-creer { border: 0; }
+.fo-ok { font-size: 12px; color: var(--gris); }
+.fo-accents { margin-top: 12px; width: 100%; justify-content: center; }
+
+/* Onglet Checks : pour quoi la police est prête */
+.ck-pret { display: grid; gap: 1px; margin: 0 0 14px; border: 1px solid var(--trait); border-radius: 10px; overflow: hidden; }
+.ck-pret > div { display: grid; grid-template-columns: 18px 1fr; gap: 2px 10px; padding: 9px 12px; background: var(--blanc); font-size: 13px; }
+.ck-pret > div + div { border-top: 1px solid var(--trait); }
+.ck-pret svg { width: 16px; height: 16px; margin-top: 1px; }
+.ck-pret b { font-weight: 500; }
+.ck-pret small { grid-column: 2; color: var(--gris); font-size: 12px; }
+.ck-pret .ck-oui svg { color: var(--ajout); }
+.ck-pret .ck-non svg { color: var(--gris-2); }
