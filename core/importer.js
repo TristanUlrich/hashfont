@@ -202,3 +202,59 @@ export function depuisPlanche(image, { cellule, caracteres, premier = 32, echell
   const m = mesurer(glyphes, ascent);
   return ecrire({ nom, auteur, licence, ascent, descent, cap: m.cap, x: m.x, espacement: 0, glyphes, note });
 }
+
+/* BMFont, le format des moteurs de jeu (AngelCode) : un fichier .fnt, en texte ou en XML, qui
+ * dit où chaque caractère se trouve dans une ou plusieurs images PNG. `lireBMFont` donne les
+ * réglages et les noms des images ; `depuisBMFont` reçoit les images décodées, dans l'ordre des
+ * pages ({ largeur, hauteur, rgba }), et rend le texte hashfont. Un pixel est de l'encre quand
+ * il est opaque à plus de moitié (ou, image sans transparence, plus clair que la moitié). */
+export function lireBMFont(texte) {
+  const attrs = (s) => { const o = {}; for (const m of s.matchAll(/([A-Za-z]+)\s*=\s*(?:"([^"]*)"|(\S+))/g)) o[m[1]] = m[2] ?? m[3]; return o; };
+  const xml = /^\s*(<\?xml|<font)/.test(texte);
+  const lignes = xml
+    ? [...texte.matchAll(/<(info|common|page|char|kerning)\b([^>]*)\/?>/g)].map((m) => [m[1], attrs(m[2])])
+    : texte.split(/\r?\n/).map((l) => l.match(/^(info|common|page|char|kerning)\s+(.*)$/)).filter(Boolean).map((m) => [m[1], attrs(m[2])]);
+  const f = { info: {}, common: {}, pages: [], chars: [], kernings: [] };
+  for (const [k, a] of lignes) {
+    if (k === 'info') f.info = a; else if (k === 'common') f.common = a;
+    else if (k === 'page') f.pages[+a.id || 0] = a.file;
+    else if (k === 'char') f.chars.push(a); else if (k === 'kerning') f.kernings.push(a);
+  }
+  if (!f.chars.length) return null;
+  return f;
+}
+
+export function depuisBMFont(texte, images, { nom, auteur = '', licence = '', note = 'imported from BMFont' } = {}) {
+  const f = typeof texte === 'string' ? lireBMFont(texte) : texte;
+  if (!f) return null;
+  const lh = Math.max(1, Math.min(256, +f.common.lineHeight || 0)), base = Math.max(1, Math.min(lh, +f.common.base || lh));
+  // la transparence d'une image : si tout est opaque, on lit la clarté
+  const opaque = images.map((im) => { if (!im) return true; for (let i = 3; i < im.rgba.length; i += 4) if (im.rgba[i] < 250) return false; return true; });
+  const encre = (p, x, y) => {
+    const im = images[p]; if (!im || x < 0 || y < 0 || x >= im.largeur || y >= im.hauteur) return false;
+    const i = (y * im.largeur + x) * 4;
+    return opaque[p] ? im.rgba[i] + im.rgba[i + 1] + im.rgba[i + 2] > 382 : im.rgba[i + 3] > 127;
+  };
+  const glyphes = new Map();
+  for (const c of f.chars.slice(0, 70000)) {
+    const cp = +c.id;
+    if (!(cp >= 32) || !imprimable(cp)) continue;
+    const w = Math.max(0, Math.min(512, +c.width || 0)), h = Math.max(0, Math.min(512, +c.height || 0));
+    const ox = +c.xoffset || 0, oy = +c.yoffset || 0, av = Math.max(1, Math.min(512, +c.xadvance || w + ox));
+    const larg = Math.max(1, av, ox + w);
+    const rangs = Array.from({ length: lh }, () => Array(larg).fill('.'));
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const yy = oy + y, xx = ox + x;
+      if (yy >= 0 && yy < lh && xx >= 0 && xx < larg && encre(+c.page || 0, +c.x + x, +c.y + y)) rangs[yy][xx] = '#';
+    }
+    glyphes.set(nomCar(cp), rangs.map((r) => r.join('')));
+  }
+  if (!glyphes.size) return null;
+  if (!glyphes.has('space')) glyphes.set('space', Array(lh).fill('.'.repeat(Math.max(1, Math.round(lh / 3)))));
+  const { cap, x } = mesurer(glyphes, base);
+  let t = ecrire({ nom: nom || f.info.face || 'Imported', auteur, licence, ascent: base, descent: lh - base, cap, x, espacement: 0, glyphes, note });
+  // crénage : seulement entre caractères importés
+  const k = f.kernings.filter((a) => glyphes.has(nomCar(+a.first)) && glyphes.has(nomCar(+a.second)) && +a.amount).slice(0, 5000);
+  if (k.length) t += '// Kerning from the BMFont file\n' + k.map((a) => `kern ${nomCar(+a.first)} ${nomCar(+a.second)} ${+a.amount}`).join('\n') + '\n';
+  return t;
+}

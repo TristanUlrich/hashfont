@@ -8,12 +8,12 @@ import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } 
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler } from '../core/controle.js';
 import { Feuille } from './feuille.js';
-import { importer, depuisPlanche } from '../core/importer.js';
+import { importer, depuisPlanche, lireBMFont, depuisBMFont } from '../core/importer.js';
 let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.9.1';
+const VERSION_HF = '0.10.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -783,7 +783,7 @@ const LECONS = [
   ['Questions', 'faq-stockage', 'Where is my work kept?', () => `<p>In this browser, on this device: nothing is sent to a server. Large fonts go to the browser's database. Use <b>File, Save source</b> to keep the <code>.txt</code> on your disk, and <b>Save a version</b> for named copies you can compare with later.</p><p>The editor works offline once opened. With <code>npx hashfont edit font.txt</code>, it reads and writes a file on your disk instead.</p>`],
   ['Questions', 'faq-flou', 'Why does my font look blurry?', () => `<p>Almost always the size: ${hauteur(p)} px fonts must be shown at ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} px. Then smoothing: turn it off (see <b>Keeping it sharp</b>). In a game engine, set the texture filter to Nearest.</p>`],
   ['Questions', 'faq-licence', 'Licenses and renaming', () => `<p>If you change a font from the library, keep its license. Fonts under the SIL Open Font License may <b>reserve their name</b>: a changed version must take a new one. The library already renamed those it converted (Terminus became Limes) and says what each is based on.</p><p>The credit line to copy is on every font's page in the library. For a font you import from elsewhere, its rights are yours to check: hashfont does not.</p>`],
-  ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, or a font drawn as a <b>PNG sprite sheet</b>: give the size of one cell and the grid is laid over the image while a sentence is written with the result.</p><p>Pixel TTF fonts and Unifont <code>.hex</code> files are converted by the library's tools (<code>tools/ttf2hashfont.py</code>).</p>`],
+  ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, a font drawn as a <b>PNG sprite sheet</b> (give the size of one cell and the grid is laid over the image), a <b>BMFont</b> from a game engine (select the <code>.fnt</code> or <code>.xml</code> together with its PNG images), or a pixel font as <b>TTF, OTF or WOFF</b>: hashfont finds the size where every pixel of the font falls on the grid, then reads each letter back pixel by pixel.</p><p>WOFF2 cannot be read back in a browser: open the TTF or WOFF version. The original kerning of a TTF is not imported; a BMFont's kerning is. Unifont <code>.hex</code> files are converted by the library's tools.</p>`],
   ['Questions', 'faq-biblio', 'Add a font to the library', () => `<p>Send a pull request to <a href="https://github.com/TristanUlrich/hashfont-library" target="_blank" rel="noopener">hashfont-library</a> with three files in <code>fonts/&lt;name&gt;/</code>: the <code>.txt</code>, a short <code>font.json</code> and the license. Every font is checked automatically, and the license must allow sharing and changes.</p>`],
   ['Questions', 'faq-bug', 'Something does not work', () => `<p>Tell us on <a href="https://github.com/TristanUlrich/hashfont/issues" target="_blank" rel="noopener">GitHub</a>: what you did, what you expected, and your browser. If a font is involved, attach its <code>.txt</code> (File, Save source).</p>`],
   ['Reference', 'glossary', 'Glossary', () => `<dl class="faits lexique">${[['Advance', 'room a glyph takes in a line: width plus spacing'], ['Ascent', 'rows above the baseline'], ['Baseline', 'the line letters sit on'], ['Bitmap font', 'a font drawn with pixels, like this one'], ['Cap height', 'height of capitals'], ['Composed glyph', 'a letter built from others, like é from e and acute'], ['Counter', 'the hole inside o, e, a'], ['Descent', 'rows below the baseline'], ['Glyph', 'the drawing of one character'], ['Kerning', 'a correction of the space between two specific glyphs'], ['Mark', 'an accent drawn once and placed on letters'], ['Monospaced', 'every glyph has the same width'], ['Outline', 'the vector shape a font file stores; here, one per pixel island'], ['Side space', 'empty columns at the sides of a glyph'], ['Spacing', 'empty columns added after every glyph'], ['Stem', 'a vertical stroke, like in n or H'], ['x-height', 'height of lowercase letters such as x']].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
@@ -1069,7 +1069,11 @@ $('annuler').onclick = () => annulerRetablir(-1);
 $('retablir').onclick = () => annulerRetablir(1);
 $('fermerR').onclick = () => { $('raccourcis').hidden = true; };
 $('raccourcis').onclick = (e) => { if (e.target === $('raccourcis')) $('raccourcis').hidden = true; };
-async function ouvrirFichier(f) {
+async function ouvrirFichier(f, tous = [f]) {
+  // BMFont : le .fnt (texte ou XML) et ses images PNG, choisis ou déposés ensemble
+  const fnt = tous.find((x) => /\.fnt$/i.test(x.name)) || (tous.length > 1 && tous.find((x) => /\.xml$/i.test(x.name)));
+  if (fnt || /\.fnt$/i.test(f.name)) return importerBMFont(fnt || f, tous);
+  if (/\.(ttf|otf|woff2?)$/i.test(f.name)) return importerVecteur(f);
   if (/\.png$/i.test(f.name) || f.type === 'image/png') return importerPlanche(f);
   let t = await f.text(), nomF = f.name;
   // une police BDF ou YAFF est convertie au format hashfont à l'ouverture
@@ -1078,7 +1082,34 @@ async function ouvrirFichier(f) {
   if (!lire(t).glyphes.size) { dire('No glyph found in ' + f.name + '.'); return; }
   ouvrirTexte(t, nomF);
 }
-$('fichierIn').onchange = () => $('fichierIn').files[0] && ouvrirFichier($('fichierIn').files[0]);
+$('fichierIn').onchange = () => { const fs_ = [...$('fichierIn').files]; $('fichierIn').value = ''; if (fs_.length) ouvrirFichier(fs_.find((x) => !/\.png$/i.test(x.name)) || fs_[0], fs_); };
+
+async function importerBMFont(f, tous) {
+  const t = await f.text();
+  const fo = lireBMFont(t);
+  if (!fo) { dire(`${f.name} is not a BMFont file.`); return; }
+  const noms = fo.pages.map((n) => String(n || '').split(/[\\/]/).pop());
+  const pngs = noms.map((n) => tous.find((x) => x.name === n) || (noms.length === 1 && tous.find((x) => /\.png$/i.test(x.name))));
+  if (pngs.some((x) => !x)) { dire(`Open ${f.name} together with its image${noms.length > 1 ? 's' : ''}: ${noms.join(', ')}. Select them all at once, or drop them together.`); return; }
+  const images = [];
+  for (const x of pngs) {
+    try { const bmp = await createImageBitmap(x); const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height; const k = c.getContext('2d', { willReadFrequently: true }); k.drawImage(bmp, 0, 0); images.push({ largeur: bmp.width, hauteur: bmp.height, rgba: k.getImageData(0, 0, bmp.width, bmp.height).data }); }
+    catch { dire(`${x.name} could not be read as an image.`); return; }
+  }
+  const r = depuisBMFont(fo, images, { nom: f.name.replace(/\.(fnt|xml)$/i, ''), note: `imported from ${f.name}` });
+  if (!r) { dire('No glyph found in ' + f.name + '.'); return; }
+  dire(`${f.name} imported: ${lire(r).glyphes.size} glyphs.`);
+  ouvrirTexte(r, f.name.replace(/\.(fnt|xml)$/i, '.txt'));
+}
+
+async function importerVecteur(f) {
+  dire(`Reading ${f.name}…`);
+  const { depuisVecteur } = await import('./vecteur.js');
+  const r = await depuisVecteur(await f.arrayBuffer(), f.name, (q) => dire(`Reading ${f.name}: ${Math.round(q * 100)} %`));
+  if (r.erreur) { dire(r.erreur); return; }
+  dire(r.net ? `${f.name} imported at ${r.taille} px: ${r.n} glyphs.` : `${f.name} is not drawn on a pixel grid. Imported at ${r.taille} px: check the result.`);
+  ouvrirTexte(r.texte, f.name.replace(/\.(ttf|otf|woff2?)$/i, '.txt'));
+}
 
 /* Une police dessinée en image (une planche) : on dit la taille d'une case et le premier
  * caractère, on voit la grille posée sur l'image et une phrase écrite avec le résultat. */
@@ -1154,7 +1185,7 @@ async function importerPlanche(f) {
   F.cw.focus();
 }
 addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; f && ouvrirFichier(f); });
+addEventListener('drop', (e) => { e.preventDefault(); const fs_ = [...e.dataTransfer.files]; if (fs_.length) ouvrirFichier(fs_.find((x) => !/\.png$/i.test(x.name)) || fs_[0], fs_); });
 let lw = innerWidth, lh = innerHeight;
 addEventListener('resize', () => { if (innerWidth !== lw || (innerWidth >= 1100 && innerHeight !== lh)) { lw = innerWidth; lh = innerHeight; rendre('tout'); } });
 

@@ -397,8 +397,9 @@ in the Font tab. Fonts from the library keep their own license.
 **Where is my work saved?** In the browser version, on your device. With `hashfont edit`, in
 your file. Nothing is sent anywhere.
 
-**Can I open an existing font?** Yes: hashfont `.txt` files, BDF, YAFF and PNG sprite sheets
-in the editor; pixel TTFs with the library's converter. Or start from any of the 492 fonts.
+**Can I open an existing font?** Yes: hashfont `.txt` files, BDF, YAFF, PNG sprite sheets,
+BMFont (`.fnt` or `.xml` with its PNG pages) and pixel fonts as TTF, OTF or WOFF, all in the
+editor. Or start from any of the 492 fonts.
 
 **Can I use a library font in a commercial game?** Yes, every one allows it. Keep the license
 file and the credit line shown on the font's page; fonts under CC BY-SA stay under that

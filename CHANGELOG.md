@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.10.0 (December 2026)
+
+- Open pixel fonts as TTF, OTF or WOFF: hashfont finds the size where every pixel of the font
+  falls on the grid, then reads each letter back at the centre of each pixel. Checked against
+  the source of Carreau, Spleen and Tiny5 and against the original Jacquard 12: every letter
+  identical, apart from the height of lone combining accents. WOFF2 cannot be read back in a
+  browser; the original kerning of a TTF is not imported.
+- Open BMFont files from game engines: the .fnt (text or XML) together with its PNG pages,
+  kerning included. Exported then reopened, Carreau, Spleen and Galmuri come back identical.
+- Open several files at once (a .fnt and its images), by the Open menu or by dropping them.
+
 ## 0.9.1 (December 2026)
 
 - Legal notice and privacy page, in English and French, linked from the editor, the home page
