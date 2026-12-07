@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.1 (December 2026)
+
+- Library: 508 fonts in 172 families. New: VT323 (Peter Hull, OFL), read on its own grid of
+  tall pixels, and Pixel Operator and Pixel Operator Mono (Jayvee Enaguas, CC0, 15 styles).
+  Searching "terminus" now finds Limes, the renamed Terminus already in the library.
+
 ## 0.11.0 (December 2026)
 
 - One library: every font page in the editor now has what the separate library site had. A

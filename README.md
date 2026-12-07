@@ -2,7 +2,7 @@
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
-  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 492 fonts</b></a> ·
+  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 508 fonts</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#work-with-an-ai-agent">AI agents</a> ·
   <a href="docs/FORMAT.md">File format</a>
@@ -16,7 +16,7 @@
 </p>
 
 **hashfont** is a free, open source pixel font editor that runs in your browser, with an open
-library of 492 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard,
+library of 508 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard,
 Ark Pixel or PICO-8, change it, and download it for any target: TTF and WOFF2, BMFont for Godot, Phaser and LÖVE, a header
 for Arduino screens, BDF and more.
 
@@ -41,7 +41,7 @@ outlined in blue.
 
 <img src="docs/public/demo-agent.gif" alt="An AI agent rewrites the 0 of Limes into a slashed zero; the editor redraws each pixel as the file changes" width="100%">
 
-**492 fonts, sorted by how they look.** Type once and every font shows it. Filter by weight,
+**508 fonts, sorted by how they look.** Type once and every font shows it. Filter by weight,
 width, height or writing system, ask for the look-alikes of a font, then open the one you like.
 
 <img src="docs/public/demo-library.gif" alt="Typing a sentence previews it in every font, then filtering by weight, showing the look-alikes of Spleen, opening its page and searching a glyph" width="100%">
@@ -146,7 +146,7 @@ updates; draw in the page and the file is written back. Node 18 or newer, no dep
 
 ## The library
 
-492 free pixel fonts in 169 families, from 5 to 64 pixels tall, 1,327,938 glyphs in all,
+508 free pixel fonts in 172 families, from 5 to 64 pixels tall, 1,332,242 glyphs in all,
 gathered in [hashfont-library](https://github.com/TristanUlrich/hashfont-library):
 
 | Kind | Fonts |
@@ -382,7 +382,7 @@ format for bitmap fonts.
 | Runs in the browser | yes | yes | no, desktop | no, command line |
 | Source you can read and diff | yes | no | no | yes, YAFF |
 | Made to work with AI agents | yes | no | no | no |
-| Library of free fonts to start from | 492 fonts | no | no | no |
+| Library of free fonts to start from | 508 fonts | no | no | no |
 | Open source | yes | no | yes | yes |
 | TTF and WOFF2 export | yes | through other tools | TTF | bitmap only |
 
@@ -399,7 +399,7 @@ your file. Nothing is sent anywhere.
 
 **Can I open an existing font?** Yes: hashfont `.txt` files, BDF, YAFF, PNG sprite sheets,
 BMFont (`.fnt` or `.xml` with its PNG pages) and pixel fonts as TTF, OTF or WOFF, all in the
-editor. Or start from any of the 492 fonts.
+editor. Or start from any of the 508 fonts.
 
 **Can I use a library font in a commercial game?** Yes, every one allows it. Keep the license
 file and the credit line shown on the font's page; fonts under CC BY-SA stay under that
