@@ -7,13 +7,14 @@ import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/
 import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } from '../core/creer.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler } from '../core/controle.js';
+import { COLLECTIONS } from '../core/collections.js';
 import { Feuille } from './feuille.js';
 import { importer, depuisPlanche, lireBMFont, depuisBMFont } from '../core/importer.js';
 let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.11.2';
+const VERSION_HF = '0.12.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1615,7 +1616,7 @@ function palette() {
  * à son adresse (#font/spleen-8x16), avec tout ce qu'il faut pour la choisir. */
 const BIBLIO = '/hashfont-library/';
 let biblio = null, familles = [], biEssai = 'pangram', biVue = stock.lire('pp.biVue') === 'grille' ? 'grille' : 'liste';
-const biFiltre = { style: null, taille: null, ecriture: null, chasse: null, graisse: null, largeur: null, licence: null, comme: null, favoris: false, contient: false };
+const biFiltre = { pour: null, style: null, taille: null, ecriture: null, chasse: null, graisse: null, largeur: null, licence: null, comme: null, favoris: false, contient: false };
 const ECHELLES_BI = { s: [16, 11], m: [22, 16], l: [30, 24] };
 let echelleBi = 'm';
 const favorisBi = new Set((() => { try { return JSON.parse(stock.lire('pp.favoris') || '[]'); } catch { return []; } })());
@@ -1654,6 +1655,8 @@ new IntersectionObserver(([e]) => document.body.classList.toggle('en-biblio', e.
 async function chargerBiblio() {
   try { biblio = await (window.__depart?.biblio || null); if (!biblio) { const r = await fetch(BIBLIO + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; biblio = await r.json(); } }
   catch { $('biListe').innerHTML = '<p class="bi-vide-t">The library loads with the online version of hashfont.</p>'; return; }
+  // the measures the collections need (characters per 128-pixel line, digits of one width)
+  mesuresBi = await fetch(BIBLIO + 'files/mesures.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const parNom = new Map();
   for (const f of biblio.fonts) {
     const n = f.family || f.name;
@@ -1768,7 +1771,9 @@ const LICENCES_BI = [['libre', 'No conditions (CC0, public domain, 0BSD, WTFPL)'
 const groupeLicBi = (l) => (['CC0-1.0', 'Public domain', '0BSD', 'WTFPL'].includes(l) ? 'libre' : l === 'OFL-1.1' ? 'ofl' : /^(MIT|BSD-|HPND)/.test(l) ? 'mit' : l === 'CC-BY-4.0' ? 'ccby' : l === 'CC-BY-SA-4.0' ? 'ccbysa' : 'autre');
 /* « Has every character » : les caractères de chaque police (files/chars.json, chargé au premier
  * usage) ; une famille reste si un de ses styles dessine tous les caractères du texte d'essai. */
-let charsBi = null, charsBiP = null;
+let charsBi = null, charsBiP = null, mesuresBi = {};
+// a style passes a collection by its rule in core/collections.js
+const dansBi = (id, f) => !!COLLECTIONS.find((C) => C.id === id)?.garde(f, mesuresBi[f.slug]);
 const ensemblesBi = new Map();
 function chargerCharsBi() {
   return (charsBiP ||= fetch(BIBLIO + 'files/chars.json').then((r) => (r.ok ? r.json() : null)).then((j) => { charsBi = j; rangsBiblio(); }).catch(() => {}));
@@ -1781,6 +1786,7 @@ function couvreBi(slug, cps) {
 }
 const caracteresBi = () => [...new Set([...$('biTexte').value].map((c) => c.codePointAt(0)).filter((c) => c > 32 && !(c >= 0xfe00 && c <= 0xfe0f)))];
 const FILTRES_BI = [
+  { cle: 'pour', titre: 'Made for', tous: 'Anything', options: () => COLLECTIONS.map((C) => [C.id, C.titre]), garde: (fam, v2) => fam.variantes.some((f) => dansBi(v2, f)) },
   { cle: 'style', titre: 'Style', tous: 'Any style', options: () => Object.keys(STYLES_BI).map((k) => [k, STYLES_BI[k]]), garde: (fam, v2) => (v2 === 'italic' ? fam.variantes.some((f) => f.italic) : fam.tags.has(v2)) },
   { cle: 'taille', titre: 'Height', tous: 'Any height', options: () => TAILLES_BI, garde: (fam, v2) => fam.variantes.some((f) => seauBi(f.height) === v2) },
   { cle: 'ecriture', titre: 'Writing', tous: 'Any writing', options: () => [...new Set(familles.flatMap((f) => [...f.scripts]))].filter((s2) => s2 !== 'Latin').sort().map((s2) => [s2, s2]), garde: (fam, v2) => fam.scripts.has(v2) },
@@ -1867,8 +1873,22 @@ function majContientBi() {
   const b = $('biContient'); b.hidden = !$('biTexte').value.trim() && !biFiltre.contient;
   b.setAttribute('aria-pressed', biFiltre.contient);
 }
+/* Les collections par usage, en cartes au-dessus de la liste entière : chacune écrite dans une de
+ * ses polices, avec son nombre de familles ; un clic l'applique comme filtre « Made for ». */
+function cartesPourBi() {
+  const box = $('biPour'); if (!box || box.dataset.fait) return;
+  box.dataset.fait = '1';
+  box.innerHTML = COLLECTIONS.map((C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><canvas aria-hidden="true"></canvas><b>${ESC(C.titre)}</b><span>${familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length} families</span></button>`).join('');
+  box.querySelectorAll('[data-pour]').forEach((b) => {
+    b.onclick = () => { biFiltre.pour = b.dataset.pour; rangsBiblio(); $('biMenus').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+    const C = COLLECTIONS.find((x) => x.id === b.dataset.pour), f = biblio.fonts.find((x) => x.slug === C.modele);
+    if (f) policeBi(f, true).then((q2) => ligneBi(b.querySelector('canvas'), q2, C.exemple, b.clientWidth - 32, 16)).catch(() => {});
+  });
+}
 function rangsBiblio() {
   if (!biblio) return;
+  cartesPourBi();
+  if ($('biPour')) $('biPour').hidden = Object.values(biFiltre).some(Boolean) || !!$('biCherche').value.trim();
   fermerPopBi();
   menusBi();
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vueBi === biVue));
@@ -1893,12 +1913,14 @@ function rangsBiblio() {
   }
   // les cartes déjà construites sont gardées et seulement réordonnées : un filtre ne redessine rien
   ecrireEtatBi();
-  const cleCarte = biVue + '|' + (biFiltre.taille || '') + '|' + echelleBi;
+  const cleCarte = biVue + '|' + (biFiltre.taille || '') + '|' + (biFiltre.pour || '') + '|' + echelleBi;
   const garder = [];
   for (const fam of L) {
     const deja = cartesBi.get(fam);
     if (deja && deja._cle === cleCarte) { garder.push(deja); if (!deja._fait) vuBi.observe(deja); continue; }
     if (biFiltre.taille && seauBi(fam.variantes[fam.choix].height) !== biFiltre.taille) fam.choix = Math.max(0, fam.variantes.findIndex((f) => seauBi(f.height) === biFiltre.taille));
+    // in a collection, the card shows a style that passes its rule (Spleen 5x8 for small screens)
+    if (biFiltre.pour && !dansBi(biFiltre.pour, fam.variantes[fam.choix])) fam.choix = Math.max(0, fam.variantes.findIndex((f) => dansBi(biFiltre.pour, f) && (!biFiltre.taille || seauBi(f.height) === biFiltre.taille)));
     const n = fam.variantes.length;
     const f0 = () => fam.variantes[fam.choix];
     const c = document.createElement('article');
@@ -2046,7 +2068,7 @@ function listesBi(fam, f) {
   L.push(fam.mono ? ['chasse=mono', 'Monospace fonts'] : ['chasse=prop', 'Proportional fonts']);
   for (const g of new Set(fam.variantes.map((x) => x['weight-class']).filter((g2) => g2 && g2 !== 'regular'))) L.push([`graisse=${g}`, `${g[0].toUpperCase() + g.slice(1)} fonts`]);
   for (const t2 of [...fam.tags].filter((t3) => STYLES_BI[t3] && t3 !== 'cjk').slice(0, 4)) L.push([`style=${t2}`, `${STYLES_BI[t2]} fonts`]);
-  return L;
+  return [...COLLECTIONS.filter((C) => fam.variantes.some((x) => dansBi(C.id, x))).map((C) => [`pour=${C.id}`, `Made for ${C.pour}`]), ...L];
 }
 function allerListeBi(q) {
   for (const k of Object.keys(biFiltre)) biFiltre[k] = k === 'favoris' || k === 'contient' ? false : null;

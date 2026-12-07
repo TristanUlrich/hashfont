@@ -1106,3 +1106,17 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-contient { min-height: 42px; padding: 0 14px; font-weight: 500; white-space: nowrap; }
 .bi-contient[aria-pressed="true"] { background: var(--ajout-fond); color: var(--ajout); border-color: transparent; }
 .bi-contient[hidden] { display: none; }
+
+/* Collections par usage : six cartes blanches au-dessus de la liste entière */
+.bi-pour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.bi-pour[hidden] { display: none; }
+.bi-pour-c { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 16px; text-align: left; background: var(--blanc); border: 1px solid var(--trait); border-radius: 14px; color: var(--encre); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.bi-pour-c:hover { border-color: var(--trait-fort); box-shadow: 0 2px 10px var(--ombre); }
+.bi-pour-c:focus-visible { outline: 2px solid var(--ajout); outline-offset: 2px; }
+.bi-pour-c canvas { display: block; margin-bottom: 10px; image-rendering: pixelated; }
+.bi-pour-c b { font-size: 15px; font-weight: 600; }
+.bi-pour-c span { color: var(--gris); font-size: 13px; }
+@media (max-width: 760px) {
+  .bi-pour { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
+  .bi-pour-c { scroll-snap-align: start; }
+}

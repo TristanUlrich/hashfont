@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.12.0 (December 2026)
+
+- Library: collections by use, as cards at the top of the library and as a "Made for" filter.
+  Small screens (21 characters or more on a 128x64 OLED line), scores and clocks (digits of
+  one width in a proportional font), game dialogue, title screens, code and terminals, all of
+  Europe. Each is a rule measured on the pixels, shown on hover, and the card of a family shows
+  the style that fits (Spleen 5x8 for small screens). A font page lists the collections it is in.
+- The library site has a page for each collection.
+
 ## 0.11.2 (December 2026)
 
 - A font page shows the whole family name, on two lines when needed, instead of cutting it
