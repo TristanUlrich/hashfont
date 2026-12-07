@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.2 (December 2026)
+
+- A font page shows the whole family name, on two lines when needed, instead of cutting it
+  after the first word on a phone (Pixel Operator Mono read "Pixel").
+
 ## 0.11.1 (December 2026)
 
 - Library: 508 fonts in 172 families. New: VT323 (Peter Hull, OFL), read on its own grid of

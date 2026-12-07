@@ -13,7 +13,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.11.1';
+const VERSION_HF = '0.11.2';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -2158,7 +2158,13 @@ async function pageBiblio(f) {
   const dessin = () => {
     const texte = essaiPour(fam, q2, $('bpTexte').value);
     const nomPixel = absentsBi(q2, fam.nom) === 0;
-    if (nomPixel) ligneBi(P.querySelector('.bp-titre canvas'), q2, fam.nom, P.querySelector('.bp-tete').clientWidth, innerWidth < 700 ? 30 : 48);
+    if (nomPixel) {
+      // le nom entier, sur deux lignes au plus : on rapetisse tant qu'il ne tient pas (Pixel Operator Mono à 375 px)
+      const lw = P.querySelector('.bp-tete').clientWidth, capP = capVisuelBi(q2);
+      let cap = innerWidth < 700 ? 30 : 48;
+      while (cap > capP && couper(q2, fam.nom, Math.max(1, colsPour(lw, Math.max(1, Math.round(cap / capP))))).length > 2) cap -= capP;
+      ligneBi(P.querySelector('.bp-titre canvas'), q2, fam.nom, lw, cap, 2);
+    }
     P.querySelector('.bp-titre').classList.toggle('pixel', nomPixel);
     ligneBi(P.querySelector('.bp-grand canvas'), q2, texte, P.querySelector('.bp-grand').clientWidth, TAILLES_P[taille][1], 4);
     // la cascade : la vraie taille, puis deux, trois et quatre fois
