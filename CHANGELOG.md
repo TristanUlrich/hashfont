@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.11.0 (December 2026)
+
+- One library: every font page in the editor now has what the separate library site had. A
+  short description from the measures, a table of the family's styles, a Download card (TTF,
+  WOFF2, BDF, text source, and the family .zip with its size), the exact lines for Godot,
+  Phaser, LOVE, libGDX, Arduino, U8g2, ESPHome, LVGL and the web, the lists the font belongs
+  to, and a link to report a wrong glyph.
+- New library filters: by license (no conditions, OFL, MIT and similar, CC BY, CC BY-SA) and
+  "Has every character", which keeps only the fonts that draw every character of your sample
+  text (Polish, Japanese, punctuation...).
+- The library pages for search engines now look like the editor and link back to it.
+- Editor: the Editor and Library switch sits in the top right corner; the top bar no longer
+  follows the page on desktop; the preview sits in its own card; export buttons all look alike,
+  the text source joins the same grid, and "Download all formats" is smaller.
+- Download buttons show that they are working (a TTF takes up to 3 seconds to build).
+
 ## 0.10.0 (December 2026)
 
 - Open pixel fonts as TTF, OTF or WOFF: hashfont finds the size where every pixel of the font
