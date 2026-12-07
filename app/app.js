@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.12.0';
+const VERSION_HF = '0.12.1';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1692,7 +1692,7 @@ async function chargerBiblio() {
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.onclick = () => { biVue = b.dataset.vueBi; stock.ecrire('pp.biVue', biVue); rangsBiblio(); });
   $('biReglages').onclick = () => { const o = $('library').classList.toggle('reglages-ouverts'); $('biReglages').setAttribute('aria-expanded', o); };
   let largeurAvant = innerWidth;
-  addEventListener('resize', () => { if (Math.abs(innerWidth - largeurAvant) < 40) return; largeurAvant = innerWidth; redessinerBiblio(); });
+  addEventListener('resize', () => { if (Math.abs(innerWidth - largeurAvant) < 40) return; largeurAvant = innerWidth; redessinerBiblio(); $('biPour')?.querySelectorAll('.bi-pour-c').forEach((b) => b._dessin?.()); });
   const depuisAdresse = lireEtatBi();
   presseBi($('biEssais'), $('biTexte').value ? null : $('biEssais').querySelector(`[data-e="${biEssai}"]`)); presseBi($('biEchelle'), $('biEchelle').querySelector(`[data-z="${echelleBi}"]`));
   rangsBiblio();
@@ -1826,7 +1826,7 @@ function menusBi() {
   const n = familles.filter((fam) => passeBi(fam)).length;
   const comme = biFiltre.comme && biblio.fonts.find((x) => x.slug === biFiltre.comme);
   $('biActifs').hidden = !actifs.length && !q && !comme && !biFiltre.favoris && !biFiltre.contient;
-  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC((F.options().find(([k]) => k === biFiltre[F.cle]) || [, biFiltre[F.cle]])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}${biFiltre.contient ? `<button class="bi-pastille" data-contient aria-label="Stop filtering by characters">${charsBi ? `Has every character of “${ESC($('biTexte').value.trim().slice(0, 24))}”` : 'Loading the characters…'}${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
+  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} fonts</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC((F.options().find(([k]) => k === biFiltre[F.cle]) || [, biFiltre[F.cle]])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}${biFiltre.contient ? `<button class="bi-pastille" data-contient aria-label="Stop filtering by characters">${charsBi ? `Has every character of “${ESC($('biTexte').value.trim().slice(0, 24))}”` : 'Loading the characters…'}${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
   $('biActifs').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { biFiltre[b.dataset.f] = null; rangsBiblio(); });
   const bq = $('biActifs').querySelector('[data-q]'); if (bq) bq.onclick = () => { $('biCherche').value = ''; rangsBiblio(); };
   const bc = $('biActifs').querySelector('[data-comme]'); if (bc) bc.onclick = () => { biFiltre.comme = null; rangsBiblio(); };
@@ -1878,13 +1878,16 @@ function majContientBi() {
 function cartesPourBi() {
   const box = $('biPour'); if (!box || box.dataset.fait) return;
   box.dataset.fait = '1';
-  box.innerHTML = COLLECTIONS.map((C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><canvas aria-hidden="true"></canvas><b>${ESC(C.titre)}</b><span>${familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length} families</span></button>`).join('');
+  box.innerHTML = COLLECTIONS.map((C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><canvas aria-hidden="true"></canvas><b>${ESC(C.titre)}</b><span>${familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length} fonts</span></button>`).join('');
   box.querySelectorAll('[data-pour]').forEach((b) => {
     b.onclick = () => { biFiltre.pour = b.dataset.pour; rangsBiblio(); $('biMenus').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     const C = COLLECTIONS.find((x) => x.id === b.dataset.pour), f = biblio.fonts.find((x) => x.slug === C.modele);
-    if (f) policeBi(f, true).then((q2) => ligneBi(b.querySelector('canvas'), q2, C.exemple, b.clientWidth - 32, 16)).catch(() => {});
+    // drawn once the card is on screen, at its real width (the library may still be hidden behind the editor)
+    b._dessin = () => { if (f && b.clientWidth > 40) policeBi(f, true).then((q2) => ligneBi(b.querySelector('canvas'), q2, C.exemple, b.clientWidth - 32, 16)).catch(() => {}); };
+    vuPourBi.observe(b);
   });
 }
+const vuPourBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth > 40) { vuPourBi.unobserve(e.target); e.target._dessin(); } }));
 function rangsBiblio() {
   if (!biblio) return;
   cartesPourBi();

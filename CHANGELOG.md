@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.1 (December 2026)
+
+- The collection cards draw their sample when they come on screen: opened from the editor,
+  they showed only their title. Counts in the library say "fonts" instead of "families".
+
 ## 0.12.0 (December 2026)
 
 - Library: collections by use, as cards at the top of the library and as a "Made for" filter.
