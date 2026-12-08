@@ -36,6 +36,8 @@ export const PRESETS = [
   ['pangram', 'Pangram'],
   ['kerning', 'Kerning'],
   ['figures', 'Figures'],
+  ['accents', 'Accents'],
+  ['lookalikes', 'Look-alikes'],
   ['custom', 'Custom'],
 ];
 
@@ -52,6 +54,10 @@ export function texteEssai(mode, nom, a = () => true) {
   if (mode === 'pangram') return PANGRAMMES[0];
   if (mode === 'kerning') return 'To Ta Te Ty Yo LT LY AV VA AY P. T, r. ff "A" (j)';
   if (mode === 'figures') return '0123456789 12:45 3.14 +-=% 2026';
+  // les lettres accentuées les plus courantes d'Europe de l'Ouest, en mots
+  if (mode === 'accents') return 'Café crème, déjà vu à Zürich. Ça, señor? Noël, façade, São Paulo, Ångström.';
+  // les caractères qu'on confond à petite taille : chacun doit rester distinct
+  if (mode === 'lookalikes') return 'Il1| O0o rn m cl d vv w 5S 2Z 8B 6b 9g ([{ }])';
   if (mode === 'spacing') {
     if (!ch) return 'nnonoonn HHOHOOHH';
     if (/[a-z]/.test(ch)) return `nn${ch}nn oo${ch}oo n${ch}o${ch}n`;

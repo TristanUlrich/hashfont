@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.13.0';
+const VERSION_HF = '0.13.1';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -780,7 +780,7 @@ const LECONS = [
   ['Drawing', 'small', 'Readable at small sizes', () => `<p>At small sizes every pixel counts. Keep the <b>x-height</b> generous, keep <b>counters</b> (the holes in o, e, a) at least one pixel wide, and make look-alikes different:</p><pre>Il1 O0 rn m cl d 5S 8B</pre><p>The Custom sample is the place to test them. Look at the result at its real size (the 1:1 glyph in the status bar and the first line of the cascade).</p>`],
   ['Drawing', 'compose', 'Composed letters', () => `<p>Accented letters are not drawn twice. <code>é = e + acute</code> puts the acute mark, drawn once, centred above the e. Change the e and every é, è, ê, ë follows.</p><p>Marks for capitals are raised: <code>É = E + acute up 2</code>. Faded glyphs in the left column are composed; open one to see what it is made of.</p>`],
   ['Spacing and testing', 'width', 'Width, spacing, kerning', () => `<p>Each glyph has its own <b>width</b>. The <b>letter spacing</b> (${p.meta.spacing ?? 1} px here, in the Font tab) is added after every glyph, so a glyph's <b>advance</b> is its width plus the spacing. The empty columns inside a glyph are its <b>side space</b>.</p><p><b>Kerning</b> fixes pairs that look too far apart, like <code>T</code> then <code>o</code>: one line in the file, <code>kern T o -1</code>, moves the o one pixel closer. The Kerning sample shows the usual suspects.</p>`],
-  ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; File, Place reference image puts a picture under the grid to trace.</p>`],
+  ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Accents</dt><dd>é, ü, ñ, ç, å in real words</dd><dt>Look-alikes</dt><dd>Il1, O0, rn and m: each must stay distinct</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; File, Place reference image puts a picture under the grid to trace.</p>`],
   ['Using your font', 'web', 'On a website', () => `<p>Download the WOFF2 and the CSS at the bottom of the page, put them next to your page, and use the class:</p><pre>${ESC(`<link rel="stylesheet" href="${FICHIER}.css">\n<h1 class="${(p.meta.name || 'font').toLowerCase().replace(/[^a-z0-9]/g, '')}">Hello</h1>`)}</pre><p>Use sizes that are whole multiples of ${hauteur(p)} px (${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3}…) and the pixels stay sharp.</p>`],
   ['Using your font', 'games', 'In a game', () => `<p>Download <b>BMFont</b> from Export: a <code>.fnt</code> (and an <code>.xml</code>) with its PNG. Godot, Phaser, LÖVE, libGDX, MonoGame, Defold and Cocos read it as is. Set the texture filter to <b>Nearest</b> and use a size of ${hauteur(p)}, ${hauteur(p) * 2} or ${hauteur(p) * 3}.</p><p>Unity and GameMaker load the <b>TTF</b>: turn off antialiasing and use the same sizes. For a text renderer of your own, the <b>sprite sheet</b> and its <b>JSON</b> give the position, width and advance of every character.</p><p>Under Export, <b>Use it in</b> shows the exact lines for each engine with this font's name and size.</p>`],
   ['Using your font', 'export', 'Export formats', () => `<dl class="faits lexique"><dt>WOFF2</dt><dd>websites</dd><dt>TTF</dt><dd>computers, apps, Unity, GameMaker</dd><dt>BMFont</dt><dd>Godot, Phaser, LÖVE, libGDX, MonoGame</dd><dt>Arduino (.h)</dt><dd>Adafruit GFX screens: SSD1306, ST7789, ILI9341</dd><dt>BDF</dt><dd>U8g2, ESPHome, terminals, X11</dd><dt>YAFF</dt><dd>text bitmap format; monobit converts it to sixty more</dd><dt>PNG + JSON</dt><dd>sprite sheet with the place of every glyph</dd><dt>CSS</dt><dd>@font-face ready to paste</dd><dt>TXT</dt><dd>the source itself</dd></dl><p><b>Characters</b> above the list keeps only what you need: ASCII, Latin-1 or your own list. Every file shrinks to match, which matters on a microcontroller.</p><p>Each pixel island becomes one outline, so no seams appear between pixels.</p>`],
@@ -896,21 +896,40 @@ const FORMATS_EXPORT = [
   ['ti84', 'TI-84 Plus CE', 'Windows .FNT for convfont'],
   ['txt', 'Text file', 'Every glyph in # and ., for git and AI agents'],
 ];
-const GROUPES_EXPORT = [['Web and apps', ['woff2', 'ttf', 'css']], ['Games', ['fnt', 'png', 'json', 'minecraft', 'playdate']], ['Screens and terminals', ['h', 'bdf', 'yaff', 'ti84']], ['Source', ['txt']]];
+// trois colonnes de quatre cartes (retour 23) : la planche et sa carte de positions ne font qu'une carte
+const GROUPES_EXPORT = [['Web, apps and source', ['woff2', 'ttf', 'css', 'txt']], ['Games', ['fnt', ['png', 'json'], 'minecraft', 'playdate']], ['Screens and terminals', ['h', 'bdf', 'yaff', 'ti84']]];
+const CARTES_EXPORT = { 'png,json': ['Sprite sheet', 'One PNG and its JSON map'] };
 // les sorties en plusieurs fichiers : un .zip à part, et un dossier dans « Download all formats »
 const EN_DOSSIER = { fnt: ['bmf', '', 'bmfont'], minecraft: ['mcf', 'minecraft/', 'minecraft'], playdate: ['pdf', 'playdate/', 'playdate'] };
 const nomExport = (ext) => (EN_DOSSIER[ext] ? `${FICHIER}-${EN_DOSSIER[ext][2]}.zip` : ext === 'ti84' ? `${FICHIER}-ti84.fnt` : `${FICHIER}.${ext}`);
+/* Les cibles (retour 24, forme B retenue) : une pastille par machine, point bleu si la police passe,
+ * orange si quelque chose bloque ; le détail au survol (bulle) et au clic (ligne dessous). */
+function cartesCibles(cib) {
+  const n = cib.filter((c) => c.ok).length;
+  const detail = (c) => ESC(c.ok ? ['Fits', ...c.note].join(' · ') : c.bloque.join(' · '));
+  const pastille = (c) => `<button type="button" class="ex-cible${c.ok ? '' : ' ex-cible-non'}" data-cible="${c.id}" data-detail="${detail(c)}" data-astuce="${ESC(c.nom)}|${detail(c)}" aria-pressed="false"><b>${c.nom}</b></button>`;
+  const premier = cib.find((c) => !c.ok) || cib[0];
+  return `<div class="ex-groupe ex-cibles"><h4>Targets <small>${n} of ${cib.length} fit</small></h4><div class="ex-cib-l" role="group" aria-label="Targets">${cib.map(pastille).join('')}</div><p class="ex-cib-detail" aria-live="polite"><b>${premier.nom}</b> ${detail(premier)}</p></div>`;
+}
+const montrerCible = (b) => {
+  const box = b.closest('.ex-cibles'); box.querySelectorAll('.ex-cible').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  box.querySelector('.ex-cib-detail').innerHTML = `<b>${b.querySelector('b').textContent}</b> ${b.dataset.detail}`;
+};
+document.addEventListener('click', (e) => { const b = e.target.closest('.ex-cibles .ex-cible'); if (b) montrerCible(b); });
+document.addEventListener('pointerover', (e) => { const b = e.target.closest('.ex-cibles .ex-cible'); if (b && e.pointerType === 'mouse') montrerCible(b); });
 // la liste est toujours là ; les tailles arrivent quand la section approche, un clic calcule ce qu'il faut
 function listeExport() {
-  const ligne = (ext) => {
-    const [, titre, quoi] = FORMATS_EXPORT.find((x) => x[0] === ext);
-    const d = fichiers && !exportSale ? fichiers[ext][0] : null;
-    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="second">.${EN_DOSSIER[ext] ? 'zip' : ext === 'ti84' ? 'fnt' : ext}</button></div>`;
+  const taille = (ext) => { const d = fichiers && !exportSale ? fichiers[ext][0] : null; return d ? (typeof d === 'string' ? new Blob([d]).size : d.length) : 0; };
+  const bouton = (ext) => `<button data-ext="${ext}" class="second">.${EN_DOSSIER[ext] ? 'zip' : ext === 'ti84' ? 'fnt' : ext}</button>`;
+  const ligne = (e) => {
+    const L = [e].flat(), [titre, quoi] = CARTES_EXPORT[L.join()] || FORMATS_EXPORT.find((x) => x[0] === L[0]).slice(1);
+    const t = L.reduce((a, x) => a + taille(x), 0);
+    return `<div class="format${L.length > 1 ? ' deux' : ''}"><div><b>${titre}</b><small>${quoi}</small></div><span>${t ? ko(t) : ''}</span>${L.map(bouton).join('')}</div>`;
   };
   // pour chaque cible, passe ou ce qui bloque, sur les caractères choisis pour l'export
   const cib = p ? cibles(pourExport()) : [];
   $('formats').innerHTML = GROUPES_EXPORT.map(([t, L]) => `<div class="ex-groupe"><h4>${t}</h4>${L.map(ligne).join('')}</div>`).join('')
-    + (cib.length ? `<div class="ex-groupe ex-cibles"><h4>Targets</h4>${cib.map((c) => `<div class="ex-cible${c.ok ? '' : ' ex-cible-non'}" data-cible="${c.id}"><b>${c.nom}</b><span>${ESC(c.ok ? ['fits', ...c.note].join(' · ') : c.bloque.join(' · '))}</span></div>`).join('')}</div>` : '');
+    + (cib.length ? cartesCibles(cib) : '');
   $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(nomExport(b.dataset.ext), d, type); });
   $('toutZip').onclick = async () => {
     if (exportSale || !fichiers) await export_(true);
@@ -1433,7 +1452,7 @@ const ASTUCES = {
   '#pG': ['Resize', 'Drag to widen or narrow the glyph list. Double click to reset.'],
   '#pD': ['Resize', 'Drag to widen or narrow the inspector. Double click to reset.'],
 };
-const CHIPS = { auto: 'Words that use the glyph you are drawing, then its spacing test.', spacing: 'The glyph between n and o (or H and O): the classic spacing test.', pangram: 'A sentence with every letter of the alphabet.', kerning: 'Pairs that often need kerning, like To, AV and LT.', figures: 'Numbers, times and prices.', custom: 'Your own text: type anything in the field.' };
+const CHIPS = { auto: 'Words that use the glyph you are drawing, then its spacing test.', spacing: 'The glyph between n and o (or H and O): the classic spacing test.', pangram: 'A sentence with every letter of the alphabet.', kerning: 'Pairs that often need kerning, like To, AV and LT.', figures: 'Numbers, times and prices.', accents: 'Accented letters of Western Europe, in real words.', lookalikes: 'Characters that are easy to confuse at small sizes: Il1, O0, rn and m, 5S, 8B.', custom: 'Your own text: type anything in the field.' };
 function poserAstuces() {
   for (const [sel, [t, d, k]] of Object.entries(ASTUCES)) document.querySelectorAll(sel).forEach((e) => { e.dataset.astuce = d ? `${t}|${d}` : t; if (k) e.dataset.touche = k; e.removeAttribute('title'); });
   document.querySelectorAll('[data-chips] button').forEach((b) => { b.dataset.astuce = `${b.textContent}|${CHIPS[b.dataset.mode]}`; b.removeAttribute('title'); });

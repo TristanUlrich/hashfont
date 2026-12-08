@@ -1250,6 +1250,31 @@ body:not(.vue-biblio) .biblio { display: none; }
 .chips, .preset, .rail { width: fit-content; justify-self: start; align-self: start; }
 @media (max-width: 599px) { #versImport { display: none; } }
 /* Contrôle par cible, sous les formats : une ligne par cible, discrète (session cibles, 7/12) */
-.ex-cibles .ex-cible { display: grid; grid-template-columns: minmax(7.5em, auto) 1fr; gap: 12px; padding: 3px 14px; font-size: 12.5px; color: var(--gris); }
-.ex-cibles .ex-cible b { font-weight: 500; color: var(--encre); }
-.ex-cibles .ex-cible-non span { color: var(--encre); }
+.format.deux { grid-template-columns: 1fr auto auto auto; }
+.format.deux button + button { margin-left: -6px; }
+/* Les cibles sous les trois colonnes, sur toute la largeur (retour 24 : trois formes à choisir) */
+.specimen .formats .ex-cibles { grid-column: 1 / -1; gap: 0; }
+.ex-cibles h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
+.ex-cibles h4 small { font-size: 13px; font-weight: 500; color: var(--gris); }
+.ex-cible { font: inherit; text-align: left; color: var(--encre); }
+.ex-cib-detail { margin: 10px 2px 0; font-size: 13px; color: var(--gris); min-height: 20px; }
+.ex-cib-detail b { color: var(--encre); font-weight: 500; margin-right: 6px; }
+/* une pastille par machine : point bleu si elle passe, orange si quelque chose bloque (retour 24, B) */
+.ex-cib-l { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-cibles .ex-cible { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px 0 12px; border: 1px solid var(--trait); border-radius: 999px; background: var(--blanc); cursor: pointer; transition: border-color .12s; }
+.ex-cibles .ex-cible b { font-size: 14px; font-weight: 500; }
+.ex-cibles .ex-cible::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ajout); }
+.ex-cibles .ex-cible-non::before { background: var(--retrait); }
+.ex-cibles .ex-cible:hover, .ex-cibles .ex-cible[aria-pressed="true"] { border-color: var(--encre); }
+
+/* Retour 24 : le rail des essais est toujours plein, sur sa propre ligne à toutes les largeurs (avec
+   « Test with » devant sur grand écran), le champ en dessous. Ses choix se partagent l'espace ; sur
+   un téléphone trop étroit pour huit choix, le rail défile au doigt. */
+.ap-tete { flex-wrap: wrap; }
+.ap-tete .chips { flex: 1 1 0; width: auto; min-width: 0; display: flex; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
+.ap-tete .chips::-webkit-scrollbar { display: none; }
+.ap-tete .chips button { flex: 1 0 auto; padding-inline: 10px; white-space: nowrap; }
+.ap-tete .champ { flex: 1 0 100%; }
+@media (max-width: 1099px) { .apercu .ap-tete { flex-direction: row; } }
+/* téléphone : huit choix en deux rangées de quatre, cases égales, tout visible */
+@media (max-width: 599px) { .ap-tete .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; } .ap-tete .chips button { padding-inline: 2px; } }

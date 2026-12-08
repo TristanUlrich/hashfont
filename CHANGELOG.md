@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.1 (December 2026)
+
+- Export: three columns of four cards, with no empty corners. The sprite sheet and its JSON map
+  are one card with two buttons. Targets are pills, a blue dot when the font fits and an orange
+  one when something blocks it; hover or tap one for the details.
+- Two more samples: Accents (é, ü, ñ, ç, å in real words) and Look-alikes (Il1, O0, rn and m,
+  5S, 8B). The sample rail fills its whole line at every width, in two rows of four on a phone.
+
 ## 0.13.0 (December 2026)
 
 - New editor shell on wide screens: the grid sits in the middle of a light canvas, the glyph
