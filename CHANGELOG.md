@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0 (December 2026)
+
+- New editor shell on wide screens: the grid sits in the middle of a light canvas, the glyph
+  list, the tools and the side panel are cards on it, with no shadows and three corner radii.
+- The Glyph panel is three cards: the glyph and its sizes with width, advance and side space;
+  its source between the glyphs before and after it, which open on a click; where it is used
+  and how it is kerned.
+- Ghost letter and reference image are in the floating toolbar. Import and Export are icons.
+- Every set of choices (tabs, samples, export, library views) is a rail with the selected item
+  raised, with the same space on every side.
+- Exports for Minecraft (resource pack font), Playdate (.fnt + table) and the TI-84 (.FNT), and
+  a check per target under the formats: what passes on each target and what blocks it.
+- Library: twelve collections by use, shown as stacks of cards, each sample drawn at the same
+  ink height and on two lines at most. "All fonts" marks where the list starts.
+- Godot: the texture filter setting is under Rendering > Textures > Canvas Textures, and a TTF
+  also needs Antialiasing and Subpixel Positioning off in its Import tab.
+
 ## 0.12.1 (December 2026)
 
 - The collection cards draw their sample when they come on screen: opened from the editor,

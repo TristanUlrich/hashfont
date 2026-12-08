@@ -277,7 +277,9 @@ never at 20. Pick the size that way and turn off smoothing. The editor's Export 
 exact lines for each target, with your file names and sizes filled in.
 
 **Godot 4.** Put the `.fnt` and its PNG in the project, set Project Settings > Rendering >
-Textures > Default Texture Filter to Nearest, and pick the `.fnt` as the Label's font.
+Textures > Canvas Textures > Default Texture Filter to Nearest, and pick the `.fnt` as the Label's font.
+With the TTF instead, open its Import tab and turn off Antialiasing and Subpixel Positioning,
+or the edges blur.
 
 **Phaser.**
 

@@ -2,11 +2,11 @@
  * pour voir, l'export pour emporter. Tout part du texte source et y revient. */
 import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
 import { exporter } from '../core/export.js';
-import { bdf, yaff, planche, css as cssFont } from '../core/formats.js';
+import { bdf, yaff, planche, css as cssFont, minecraft, playdate, fntWindows } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
 import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } from '../core/creer.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
-import { controler } from '../core/controle.js';
+import { controler, cibles } from '../core/controle.js';
 import { COLLECTIONS } from '../core/collections.js';
 import { Feuille } from './feuille.js';
 import { importer, depuisPlanche, lireBMFont, depuisBMFont } from '../core/importer.js';
@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.12.1';
+const VERSION_HF = '0.13.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -80,6 +80,8 @@ const TRAITS = {
   moins: '<path d="M5 12h14"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   fermer: '<path d="M6 6l12 12M18 6L6 18"/>',
+  fantome: '<rect x="4.5" y="8" width="10.5" height="11.5" rx="1.5" stroke-dasharray="2 2.2"/><rect x="9" y="4.5" width="10.5" height="11.5" rx="1.5"/>',
+  image: '<rect x="4" y="5" width="16" height="14" rx="1.5"/><path d="M4.5 16.5l4.5-4.5 4 4 2.5-2.5 4 4"/><circle cx="15.5" cy="9.5" r="1.4"/>',
   aide: '<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.5"/><circle cx="12" cy="16.8" r=".9" fill="currentColor" stroke="none"/>',
 };
 document.querySelectorAll('svg[data-ico]').forEach((s) => {
@@ -281,6 +283,7 @@ const feuilleCv = new Feuille($('feuille'), {
 });
 function majZoom() { const f = feuilleCv; $('zVal').textContent = f.cAjuste ? Math.round((f.c / f.cAjuste) * 100) + '%' : '100%'; $('zVal').title = `${Math.round(f.c)} screen pixels per cell. Click to fit.`; }
 function feuille() {
+  $('fantomeBtn')?.setAttribute('aria-pressed', fantome !== 'off'); $('imageRefBtn')?.setAttribute('aria-pressed', !!imageRef);
   const lectureSeule = !p.glyphes.has(nom) || vue === 'avant';
   const r = vue === 'avant' && pb.glyphes.has(nom) ? grille(pb, nom) : grille(p, nom);
   const H = r.length, W = r[0].length;
@@ -475,6 +478,9 @@ function choisirOutil(o) {
 document.querySelectorAll('[data-outil]').forEach((b) => b.onclick = () => choisirOutil(b.dataset.outil));
 function basculerSymetrie() { symetrie = !symetrie; $('symetrie').setAttribute('aria-pressed', symetrie); feuille(); }
 $('symetrie').onclick = basculerSymetrie;
+$('fantomeBtn').onclick = () => regardFantome(fantome === 'off' ? 'reference' : 'off');
+$('imageRefBtn').onclick = () => { if (imageRef) { imageRef = null; feuille(); } else placerReference(); };
+$('versImport').onclick = () => $('fichierIn').click();
 $('zMoins').onclick = () => zoomer(0.8); $('zPlus').onclick = () => zoomer(1.25); $('zVal').onclick = () => zoomer(0);
 
 /* La barre de formule : on tape la rangée elle-même. */
@@ -499,7 +505,7 @@ $('rangee').addEventListener('keydown', (e) => {
 
 /* ---------- L'inspecteur ---------- */
 function inspecteur() {
-  const box = $('insp');
+  const box = $('insp'); box.dataset.onglet = onglet;
   const ch = changes();
   $('nbChanges').textContent = ch.liste.length || '';
   const nc = controlerMemo().filter((c) => c.niveau !== 'info').length; $('nbCtrl').textContent = nc || '';
@@ -538,19 +544,24 @@ function inspecteur() {
     const utilise = [...p.composes].filter(([, c]) => c.some((s) => s.nom === nom)).map(([k]) => k);
     const kerns = [...p.crenages].filter(([k]) => k.split(' ').includes(nom));
     const compose = p.composes.get(nom);
-    box.innerHTML = `<div class="g-tete"><span class="g-nom-t">${ESC(nom === 'space' ? 'Space' : nom)}</span><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
+    const dessines = [...p.glyphes.keys()], ici = dessines.indexOf(nom);
+    const voisins = ici < 0 || compose ? [] : [dessines[ici - 1], dessines[ici + 1]].map((k) => (k ? { k, r: grille(p, k) } : null));
+    const avecVoisins = voisins.length && Math.max(W, ...voisins.filter(Boolean).map((x) => x.r[0].length)) <= 10;
+    const voisin = (x, cote) => (x ? `<button class="gi-voisin" data-aller="${ESC(x.k)}" data-astuce="${cote === 'avant' ? 'Before' : 'After'} in the file|Open ${ESC(x.k === 'space' ? 'Space' : x.k)}"><b>${ESC(x.k === 'space' ? 'Space' : x.k)}</b><pre>${x.r.join('\n')}</pre></button>` : '<span class="gi-voisin vide-v"></span>');
+    box.innerHTML = `<div class="gi-carte gi-hero"><div class="g-tete"><span class="g-nom-t">${ESC(nom === 'space' ? 'Space' : nom)}</span><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
     <div class="g-tailles" data-astuce="The glyph at its real size, then twice and four times: what people will see on screen.">${[1, 2, 4].map((k) => `<figure><canvas data-k="${k}"></canvas><figcaption>${H * k} px</figcaption></figure>`).join('')}</div>
-    <h4 class="aide-h"><button class="aide-lien" data-learn="file" data-astuce="Source|Open the lesson in Learn.">Source</button></h4>
+    <dl class="gi-mesures">
+      <div data-astuce="Width|Columns of the drawing, empty ones included."><dt>Width</dt><dd>${W}<small>px</small></dd></div>
+      <div data-astuce="Advance|Room the glyph takes in a line: its width plus the letter spacing."><dt>Advance</dt><dd>${W + esp}<small>px</small></dd></div>
+      <div data-astuce="Side space|Empty columns on each side of the ink: ${g} px left, ${d} px right. They set how close neighbours come."><dt>Sides</dt><dd>${g}<i>·</i>${d}<small>px</small></dd></div>
+    </dl></div>
+    <div class="gi-carte gi-source"><h4 class="aide-h"><button class="aide-lien" data-learn="file" data-astuce="Source|Open the lesson in Learn.">Source</button></h4>
     ${compose ? `<pre class="code-lu"><span class="c-e">${ESC(nom)}</span> = ${compose.map((s, k) => `${ESC(s.nom)}${s.dy ? (s.dy < 0 ? ' up ' + -s.dy : ' down ' + s.dy) : ''}`).join(' + ')}</pre><p class="vide">A composed glyph is not drawn: it is a letter plus a mark. Edit the parts and it follows.</p>`
-      : `<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div><p class="code-etat" id="codeEtat" aria-live="polite"></p>`}
-    <h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Measures|Open the lesson in Learn.">Measures</button></h4>
-    <dl class="faits">
-      <dt data-astuce="Columns of the drawing, empty ones included.">Width</dt><dd>${W} px</dd>
-      <dt data-astuce="Room the glyph takes in a line: its width plus the letter spacing.">Advance</dt><dd>${W + esp} px</dd>
-      <dt data-astuce="Empty columns on each side of the ink. They set how close neighbours come.">Side space</dt><dd>${g} px left, ${d} px right</dd>
-    </dl>
-    <h4 class="aide-h"><button class="aide-lien" data-learn="compose" data-astuce="Used by|Open the lesson in Learn.">Used by</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<p class="vide">No composed letter uses it.</p>'}
-    <h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Kerning|Open the lesson in Learn.">Kerning</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<p class="vide">No pair. Kerning moves two letters closer when they look apart, like T and o.</p>'}`;
+      : `<div class="gi-src${avecVoisins ? ' trois' : ''}">${avecVoisins ? voisin(voisins[0], 'avant') : ''}<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div>${avecVoisins ? voisin(voisins[1], 'apres') : ''}</div><p class="code-etat" id="codeEtat" aria-live="polite"></p>`}</div>
+    <div class="gi-carte gi-liens">
+      <div class="gi-rang"><h4 class="aide-h"><button class="aide-lien" data-learn="compose" data-astuce="Used by|Letters built from this one, like é from e. Open the lesson in Learn.">Used by</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<span class="gi-aucun">None</span>'}</div>
+      <div class="gi-rang"><h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Kerning|Pairs moved closer when they look apart, like T and o. Open the lesson in Learn.">Kerning</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<span class="gi-aucun">None</span>'}</div>
+    </div>`;
     box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
 
     box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
@@ -880,23 +891,33 @@ new IntersectionObserver(([e]) => { if (e.isIntersecting && exportSale) export_(
 const FORMATS_EXPORT = [
   ['woff2', 'WOFF2', 'Websites'], ['ttf', 'TrueType', 'Computers, apps, Unity, GameMaker'], ['css', 'CSS', '@font-face, ready to paste'],
   ['fnt', 'BMFont', 'Godot, Phaser, LÖVE, libGDX'], ['png', 'Sprite sheet', 'Every glyph on one PNG'], ['json', 'Sprite map', 'Where each glyph sits on the sheet'],
+  ['minecraft', 'Minecraft', 'Resource pack, Java Edition'], ['playdate', 'Playdate', '.fnt and its table PNG'],
   ['h', 'Arduino', 'Adafruit GFX, OLED and TFT screens'], ['bdf', 'BDF', 'U8g2, ESPHome, terminals, X11'], ['yaff', 'YAFF', 'monobit, 60 more bitmap formats'],
+  ['ti84', 'TI-84 Plus CE', 'Windows .FNT for convfont'],
   ['txt', 'Text file', 'Every glyph in # and ., for git and AI agents'],
 ];
-const GROUPES_EXPORT = [['Web and apps', ['woff2', 'ttf', 'css']], ['Games', ['fnt', 'png', 'json']], ['Screens and terminals', ['h', 'bdf', 'yaff']], ['Source', ['txt']]];
+const GROUPES_EXPORT = [['Web and apps', ['woff2', 'ttf', 'css']], ['Games', ['fnt', 'png', 'json', 'minecraft', 'playdate']], ['Screens and terminals', ['h', 'bdf', 'yaff', 'ti84']], ['Source', ['txt']]];
+// les sorties en plusieurs fichiers : un .zip à part, et un dossier dans « Download all formats »
+const EN_DOSSIER = { fnt: ['bmf', '', 'bmfont'], minecraft: ['mcf', 'minecraft/', 'minecraft'], playdate: ['pdf', 'playdate/', 'playdate'] };
+const nomExport = (ext) => (EN_DOSSIER[ext] ? `${FICHIER}-${EN_DOSSIER[ext][2]}.zip` : ext === 'ti84' ? `${FICHIER}-ti84.fnt` : `${FICHIER}.${ext}`);
 // la liste est toujours là ; les tailles arrivent quand la section approche, un clic calcule ce qu'il faut
 function listeExport() {
   const ligne = (ext) => {
     const [, titre, quoi] = FORMATS_EXPORT.find((x) => x[0] === ext);
     const d = fichiers && !exportSale ? fichiers[ext][0] : null;
-    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="second">.${ext === 'fnt' ? 'zip' : ext}</button></div>`;
+    return `<div class="format"><div><b>${titre}</b><small>${quoi}</small></div><span>${d ? ko(typeof d === 'string' ? new Blob([d]).size : d.length) : ''}</span><button data-ext="${ext}" class="second">.${EN_DOSSIER[ext] ? 'zip' : ext === 'ti84' ? 'fnt' : ext}</button></div>`;
   };
-  $('formats').innerHTML = GROUPES_EXPORT.map(([t, L]) => `<div class="ex-groupe"><h4>${t}</h4>${L.map(ligne).join('')}</div>`).join('');
-  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(b.dataset.ext === 'fnt' ? `${FICHIER}-bmfont.zip` : `${FICHIER}.${b.dataset.ext}`, d, type); });
+  // pour chaque cible, passe ou ce qui bloque, sur les caractères choisis pour l'export
+  const cib = p ? cibles(pourExport()) : [];
+  $('formats').innerHTML = GROUPES_EXPORT.map(([t, L]) => `<div class="ex-groupe"><h4>${t}</h4>${L.map(ligne).join('')}</div>`).join('')
+    + (cib.length ? `<div class="ex-groupe ex-cibles"><h4>Targets</h4>${cib.map((c) => `<div class="ex-cible${c.ok ? '' : ' ex-cible-non'}" data-cible="${c.id}"><b>${c.nom}</b><span>${ESC(c.ok ? ['fits', ...c.note].join(' · ') : c.bloque.join(' · '))}</span></div>`).join('')}</div>` : '');
+  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(nomExport(b.dataset.ext), d, type); });
   $('toutZip').onclick = async () => {
     if (exportSale || !fichiers) await export_(true);
     const enc = new TextEncoder();
-    const z = zipper([...FORMATS_EXPORT.filter(([ext]) => ext !== 'fnt').map(([ext]) => [`${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]), ...fichiers.bmf]);
+    const seuls = FORMATS_EXPORT.filter(([ext]) => !EN_DOSSIER[ext]).map(([ext]) => [ext === 'ti84' ? `ti84/${FICHIER}.fnt` : `${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]);
+    const dossiers = Object.values(EN_DOSSIER).flatMap(([cle, dos]) => fichiers[cle].map(([n, d]) => [dos + n, d]));
+    const z = zipper([...seuls, ...dossiers]);
     telecharger(`${FICHIER}.zip`, z, 'application/zip');
   };
 }
@@ -929,8 +950,10 @@ async function export_(force = false) {
   // BMFont : le .fnt et ses pages PNG, rangés ensemble ; le PNG compressé par le navigateur
   const at = atlas(q), deflate = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
   const bmf = [[`${FICHIER}.fnt`, new TextEncoder().encode(bmfont(q, FICHIER, at))], [`${FICHIER}.xml`, new TextEncoder().encode(bmfontXML(q, FICHIER, at))], ...await Promise.all(at.pages.map(async (pg, i) => [`${FICHIER}_${i}.png`, await pngAtlas(pg, deflate)]))];
+  const mcf = await minecraft(q, deflate, FICHIER), pdf = await playdate(q, deflate, FICHIER);
   fichiers = {
     bmf, fnt: [zipper(bmf), 'application/zip'], h: [adafruitGFX(q), 'text/x-c'],
+    mcf, minecraft: [zipper(mcf), 'application/zip'], pdf, playdate: [zipper(pdf), 'application/zip'], ti84: [fntWindows(q), 'application/octet-stream'],
     woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(q), 'text/plain'], yaff: [yaff(q), 'text/plain'],
     png: [pl.png, 'image/png'], json: [pl.json, 'application/json'], css: [cssFont(q, FICHIER), 'text/css'], txt: [texte, 'text/plain'],
   };
@@ -971,7 +994,7 @@ function lignesUsage(H, A, n, nomP, zip) {
   // in the library the files come from the family .zip, in its folders; in the editor from Export
   const dBmf = zip ? `From the .zip, folder bmfont/:` : 'Download BMFont (.zip):', dH = zip ? `From the .zip, folder arduino/:` : 'Download Arduino (.h):';
   return {
-    godot: ['Godot', `1. ${dBmf} put ${n}.fnt and ${n}_0.png in your project.\n2. Project Settings > Rendering > Textures > Default Texture Filter: Nearest.\n3. In a Label or RichTextLabel: Theme Overrides > Fonts > Font: ${n}.fnt\n   Theme Overrides > Font Sizes: ${H} (or ${H * 2}, ${H * 3}: whole multiples stay sharp).\n\nIn code:\n$Label.add_theme_font_override("font", load("res://${n}.fnt"))`],
+    godot: ['Godot', `1. ${dBmf} put ${n}.fnt and ${n}_0.png in your project.\n2. Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter: Nearest.\n3. In a Label or RichTextLabel: Theme Overrides > Fonts > Font: ${n}.fnt\n   Theme Overrides > Font Sizes: ${H} (or ${H * 2}, ${H * 3}: whole multiples stay sharp).\n\nIn code:\n$Label.add_theme_font_override("font", load("res://${n}.fnt"))`],
     phaser: ['Phaser', `// ${dBmf} ${n}.xml and ${n}_0.png next to your game\nconst config = { pixelArt: true, /* ... */ };\n\npreload() {\n  this.load.bitmapFont('${n}', '${n}_0.png', '${n}.xml');\n}\ncreate() {\n  this.add.bitmapText(8, 8, '${n}', 'Hello', ${H});\n}`],
     love: ['LÖVE', `-- ${dBmf} ${n}.fnt and ${n}_0.png next to main.lua\nlove.graphics.setDefaultFilter("nearest", "nearest")\nlocal font = love.graphics.newFont("${n}.fnt")\n\nfunction love.draw()\n  love.graphics.setFont(font)\n  love.graphics.print("Hello", 8, 8)\nend`],
     libgdx: ['libGDX', `// ${dBmf} ${n}.fnt and ${n}_0.png in assets/\nBitmapFont font = new BitmapFont(Gdx.files.internal("${n}.fnt"));\nfont.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);\n\nbatch.begin();\nfont.draw(batch, "Hello", 8, 100);\nbatch.end();`],
@@ -1396,6 +1419,7 @@ const ASTUCES = {
   '#annuler': ['Undo', 'Step back one change.', MOD + 'Z'],
   '#retablir': ['Redo', 'Redo the change you undid.', MOD + '⇧Z'],
   '#versExport': ['Export', 'Download the font: web, desktop, games, terminals.'],
+  '#versImport': ['Import', 'Open a .txt, .bdf, .yaff, .ttf, .otf, .woff or a PNG sheet.', MOD + 'O'],
   '#marque': ['hashfont', 'About hashfont and how it works.'],
   '#menuTel': ['Menu', 'Every command of hashfont.'],
   '#adresse': ['Cell', 'Column letter and row number of the cursor, like in a spreadsheet.'],
@@ -1753,9 +1777,9 @@ function capVisuelBi(q2) {
   for (const c of 'HIE0') { if (!(q2.glyphes.has(c) || q2.composes.has(c))) continue; const r = grille(q2, c); const ys = r.map((l, y) => (l.includes('#') ? y : -1)).filter((y) => y >= 0); if (ys.length) return (q2._cap = ys[ys.length - 1] - ys[0] + 1); }
   return (q2._cap = q2.meta['cap-height'] || Math.round(hauteur(q2) * 0.6));
 }
-function ligneBi(cv, q2, texte, largeur, cap, maxLignes = 1, interligne = 0.15) {
+function ligneBi(cv, q2, texte, largeur, cap, maxLignes = 1, interligne = 0.15, tFixe = 0) {
   const capP = capVisuelBi(q2);
-  const t = Math.max(1, Math.round(cap / capP));
+  const t = tFixe || Math.max(1, Math.round(cap / capP));
   const H = hauteur(q2), cols = Math.max(1, colsPour(largeur, t));
   const lignes = couper(q2, texte || ' ', cols).slice(0, maxLignes).map(visuelBi);
   const ent = Math.round(H * interligne);
@@ -1873,17 +1897,36 @@ function majContientBi() {
   const b = $('biContient'); b.hidden = !$('biTexte').value.trim() && !biFiltre.contient;
   b.setAttribute('aria-pressed', biFiltre.contient);
 }
-/* Les collections par usage, en cartes au-dessus de la liste entière : chacune écrite dans une de
- * ses polices, avec son nombre de familles ; un clic l'applique comme filtre « Made for ». */
+/* Les collections par usage, en une rangée qui défile au-dessus des filtres : chacune en pile de
+ * cartes (plusieurs polices), son exemple dessiné dans sa police modèle ; un clic l'applique comme
+ * filtre « Made for ». Retour 22 : la pile retenue ; toutes les encres à la même hauteur, deux lignes au plus. */
+// Toutes les collections à la même hauteur d'encre (la cible, en px) : on prend le pas de pixel le plus
+// proche qui reste net. Un pixel de police vaut un nombre entier de pixels de l'écran, donc sur un écran
+// retina (2x) on a aussi les demi-pas : Jersey 15, haute de 15, passe à 1,5 au lieu de rester à 1.
+// Si le texte ne tient pas en deux lignes dans la carte, on descend d'un pas.
+function ajusterBi(cv, q2, texte, largeur, hMax, cible = 22, maxLignes = 2) {
+  const d = window.devicePixelRatio || 1, capP = capVisuelBi(q2);
+  const H = Math.min(hauteur(q2), Math.ceil(capP * (/[gjpqy,;]/.test(texte) ? 1.6 : 1.5)));
+  for (let pp = Math.max(1, Math.round((cible * d) / capP)); pp >= 1; pp--) {
+    const t = pp / d, n = couper(q2, texte, Math.max(1, Math.floor((largeur * d) / pp))).length;
+    if (n <= maxLignes && (n * H + (n - 1) * Math.round(H * 0.15)) * t <= hMax) return ligneBi(cv, q2, texte, largeur, 0, maxLignes, 0.15, t);
+  }
+  return ligneBi(cv, q2, texte, largeur, 0, maxLignes, 0.15, 1 / d);
+}
 function cartesPourBi() {
   const box = $('biPour'); if (!box || box.dataset.fait) return;
   box.dataset.fait = '1';
-  box.innerHTML = COLLECTIONS.map((C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><canvas aria-hidden="true"></canvas><b>${ESC(C.titre)}</b><span>${familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length} fonts</span></button>`).join('');
+  const nb = (C) => familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length;
+  const carte = (C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><i class="bi-pour-pile" aria-hidden="true"></i><span class="bi-pour-cv"><span class="bi-pour-v"><canvas aria-hidden="true"></canvas></span></span><span class="bi-pour-txt"><b>${ESC(C.titre)}</b><span class="bi-pour-n">${nb(C)} fonts</span></span></button>`;
+  box.innerHTML = `<div class="bi-pour-tete"><h3>Collections</h3><span>${COLLECTIONS.length}</span></div><div class="bi-pour-rang">${COLLECTIONS.map(carte).join('')}</div>`;
   box.querySelectorAll('[data-pour]').forEach((b) => {
     b.onclick = () => { biFiltre.pour = b.dataset.pour; rangsBiblio(); $('biMenus').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     const C = COLLECTIONS.find((x) => x.id === b.dataset.pour), f = biblio.fonts.find((x) => x.slug === C.modele);
     // drawn once the card is on screen, at its real width (the library may still be hidden behind the editor)
-    b._dessin = () => { if (f && b.clientWidth > 40) policeBi(f, true).then((q2) => ligneBi(b.querySelector('canvas'), q2, C.exemple, b.clientWidth - 32, 16)).catch(() => {}); };
+    b._dessin = () => {
+      const v2 = b.querySelector('.bi-pour-v'); if (!f || v2.clientWidth < 40) return;
+      policeBi(f, true).then((q2) => ajusterBi(v2.firstChild, q2, C.exemple, v2.clientWidth, v2.clientHeight)).catch(() => {});
+    };
     vuPourBi.observe(b);
   });
 }
@@ -1892,6 +1935,7 @@ function rangsBiblio() {
   if (!biblio) return;
   cartesPourBi();
   if ($('biPour')) $('biPour').hidden = Object.values(biFiltre).some(Boolean) || !!$('biCherche').value.trim();
+  if ($('biTous')) { $('biTous').hidden = $('biPour').hidden; $('biTous').lastChild.textContent = familles.length; }
   fermerPopBi();
   menusBi();
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vueBi === biVue));

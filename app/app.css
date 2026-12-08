@@ -1107,16 +1107,149 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-contient[aria-pressed="true"] { background: var(--ajout-fond); color: var(--ajout); border-color: transparent; }
 .bi-contient[hidden] { display: none; }
 
-/* Collections par usage : six cartes blanches au-dessus de la liste entière */
-.bi-pour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
-.bi-pour[hidden] { display: none; }
-.bi-pour-c { display: grid; gap: 4px; align-content: start; min-width: 0; padding: 16px; text-align: left; background: var(--blanc); border: 1px solid var(--trait); border-radius: 14px; color: var(--encre); font: inherit; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
-.bi-pour-c:hover { border-color: var(--trait-fort); box-shadow: 0 2px 10px var(--ombre); }
+/* Les collections (retour 22) : une section à part au-dessus des filtres, chaque collection en pile de
+   cartes ; la liste entière a son titre (« All fonts »). */
+.bi-pour { margin: 26px 0 0; }
+.bi-pour[hidden], .bi-tous[hidden] { display: none; }
+.bi-pour-tete, .bi-tous { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+.bi-pour-tete h3 { margin: 0; font: inherit; }
+.bi-pour-tete span, .bi-tous span { color: var(--gris); font-weight: 500; font-variant-numeric: tabular-nums; }
+.bi-tous { margin: 34px 0 12px; }
+.bi-pour-rang { display: grid; align-items: start; grid-auto-flow: column; grid-auto-columns: 232px; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 15px 2px 4px; margin: -2px -2px 0;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent); }
+.bi-pour-rang::-webkit-scrollbar { display: none; }
+.bi-pour-rang { isolation: isolate; } /* les cartes de la pile restent derrière leur carte, quel que soit le fond */
+.bi-pour-c { position: relative; display: grid; align-content: start; gap: 10px; min-width: 0; padding: 16px; margin: 0; text-align: left; background: var(--blanc); border: 1px solid var(--trait); border-radius: var(--r-carte); color: var(--encre); font: inherit; cursor: pointer; scroll-snap-align: start; overflow: visible; transition: border-color .15s; }
 .bi-pour-c:focus-visible { outline: 2px solid var(--ajout); outline-offset: 2px; }
-.bi-pour-c canvas { display: block; margin-bottom: 10px; image-rendering: pixelated; }
-.bi-pour-c b { font-size: 15px; font-weight: 600; }
-.bi-pour-c span { color: var(--gris); font-size: 13px; }
+.bi-pour-c:active { transform: scale(.985); }
+.bi-pour-cv { display: block; min-width: 0; height: 72px; }
+.bi-pour-v { display: grid; place-items: center start; min-width: 0; height: 100%; overflow: hidden; }
+.bi-pour-c canvas { display: block; image-rendering: pixelated; }
+.bi-pour-txt { display: grid; gap: 1px; }
+.bi-pour-txt b { font-size: 14px; font-weight: 600; }
+.bi-pour-n { color: var(--gris); font-size: 13px; }
+
+/* la pile : la carte de devant, et deux cartes qui dépassent derrière */
+.bi-pour-pile { position: absolute; inset: 0; pointer-events: none; }
+.bi-pour-pile::before, .bi-pour-pile::after { content: ''; position: absolute; left: 10px; right: 10px; top: -7px; height: 14px; background: var(--blanc); border: 1px solid var(--trait-fort); border-bottom: 0; border-radius: var(--r-carte) var(--r-carte) 0 0; z-index: -1; }
+.bi-pour-pile::after { left: 22px; right: 22px; top: -13px; z-index: -2; background: var(--tete); }
+@media (hover: hover) { .bi-pour-c:hover, .bi-pour-c:hover .bi-pour-pile::before { border-color: var(--gris-2); } }
 @media (max-width: 760px) {
-  .bi-pour { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; }
-  .bi-pour-c { scroll-snap-align: start; }
+  .bi-pour-rang { grid-auto-columns: 72% !important; }
 }
+
+/* ---------- Retour 21 : la toile (coque B), la colonne de droite en cartes, un seul jeu d'arrondis ----------
+   Trois arrondis seulement : 14 px pour une carte, 10 px pour un contrôle ou un rail, 7 px pour ce qui
+   est posé dans un rail (10 moins les 3 px du rail : les courbes restent parallèles). Aucune ombre :
+   les zones se séparent par le fond. */
+:root { --r-carte: 14px; --r-ctrl: 10px; --r-in: 7px; --toile: #f0f0ec; }
+:root[data-theme="dark"] { --toile: #0e0f11; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --toile: #0e0f11; } }
+
+.btn, .champ, .chercher, .code, .code-lu, .cmd-copie, .patch, .ex-usage pre { border-radius: var(--r-ctrl); }
+.ico, .case, .liens button, .paires button, .menus button { border-radius: var(--r-in); }
+.menu-flottant, .bi-pop, .carte-r, .carte-q, .palette, .bi-carte, .bi-pour-c { border-radius: var(--r-carte); }
+
+/* Les rails : un fond gris, 3 px tout autour, des boutons de même hauteur ; le choix pris est blanc,
+   cerclé d'un trait d'un pixel, jamais d'ombre floue. */
+.rail, .chips, .preset, .onglets-insp, .seg, .bi-vue { display: inline-flex; }
+.rail, .chips, .preset, .onglets-insp, .seg, .onglets-vue, .bi-vue { align-items: center; gap: 2px; padding: 3px; background: var(--tete); border-radius: var(--r-ctrl); }
+.rail button, .chips button, .preset button, .onglets-insp button, .seg button, .onglets-vue a, .bi-vue button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; min-height: 28px; margin: 0; padding: 0 10px; border: 0; border-radius: var(--r-in); color: var(--gris); font: 500 13px/1 Ronzino, system-ui, sans-serif; background: none; box-shadow: none; white-space: nowrap; }
+.seg button.ico, .bi-vue button.ico { width: 28px; padding: 0; }
+.rail button:hover, .chips button:hover, .preset button:hover, .onglets-insp button:hover, .seg button:hover, .onglets-vue a:hover, .bi-vue button:hover { color: var(--encre); background: var(--survol-seg); }
+.rail button[aria-pressed="true"], .chips button[aria-pressed="true"], .preset button[aria-pressed="true"], .preset button[aria-selected="true"], .onglets-insp button[aria-selected="true"], .seg button[aria-pressed="true"], .onglets-vue a[aria-current], .bi-vue button[aria-pressed="true"], #symetrie[aria-pressed="true"] { background: var(--blanc); color: var(--encre); box-shadow: 0 0 0 1px var(--trait); font-weight: 600; }
+.onglets-insp { display: flex; border: 0; }
+.onglets-insp button { flex: 1; padding: 0 6px; }
+.onglets-insp button b { font-weight: 600; color: var(--ajout); background: none !important; }
+.chips, .preset { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; max-width: 100%; }
+.specimen .sp-tete .chips, .ex-jeu .preset { margin: 0 !important; width: max-content; }
+.vues .rail { flex: none; }
+@media (pointer: coarse) {
+  .rail button, .chips button, .preset button, .onglets-insp button, .seg button, .onglets-vue a, .bi-vue button { height: 38px; min-height: 38px; }
+  .seg button.ico, .bi-vue button.ico { width: 38px; }
+}
+
+/* Import et Export : des icônes seules ; Export en bleu clair, seul bouton coloré de la barre */
+.ico-btn { width: 36px; min-width: 36px; padding: 0; }
+.ico-btn svg { width: 19px; height: 19px; }
+.btn.plein#versExport { background: var(--ajout-fond); color: var(--ajout); border-color: transparent; margin-left: 0; }
+.btn.plein#versExport:hover { background: var(--ajout); color: var(--fond); }
+#versImport { border-color: transparent; background: none; }
+#versImport:hover { background: var(--tete); }
+@media (pointer: coarse) { .ico-btn { width: 44px; min-width: 44px; } }
+
+/* Petites touches de couleur : moins en orange, plus en bleu, l'outil pris en bleu */
+.largeur [data-tr="moins"], #zMoins { color: var(--retrait); }
+.largeur [data-tr="plus"], #zPlus { color: var(--ajout); }
+.largeur [data-tr="moins"]:hover { background: var(--retrait-fond); color: var(--retrait); }
+.largeur [data-tr="plus"]:hover { background: var(--ajout-fond); color: var(--ajout); }
+#outilsDessin button[aria-pressed="true"], .aides button[aria-pressed="true"], #symetrie[aria-pressed="true"] { color: var(--ajout); }
+.statut .zoom { padding: 3px; background: var(--tete); border-radius: var(--r-ctrl); }
+.statut .zoom button { height: 28px; min-height: 28px; border-radius: var(--r-in); }
+.statut .zoom button:hover { background: var(--survol-seg); }
+
+/* La colonne de droite, onglet Glyph : trois cartes */
+.gi-carte { background: var(--blanc); border-radius: var(--r-carte); padding: 16px; }
+.gi-carte + .gi-carte { margin-top: 8px; }
+.gi-carte h4 { margin: 0 0 10px !important; font-size: 13px; font-weight: 600; color: var(--encre); }
+.gi-hero .g-tete { margin: 0 0 6px; }
+.gi-hero .g-nom-t { font-size: 22px; line-height: 1; }
+.gi-hero .g-tailles { padding: 8px 0 14px; gap: 22px; }
+.gi-mesures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; }
+.gi-mesures > div { background: var(--hors-b); border-radius: var(--r-ctrl); padding: 9px 11px 10px; cursor: default; }
+.gi-mesures dt { font-size: 12px; color: var(--gris); }
+.gi-mesures dd { margin: 3px 0 0; font: 600 17px/1 Ronzino, sans-serif; font-variant-numeric: tabular-nums; }
+.gi-mesures dd small { font-size: 12px; font-weight: 500; color: var(--gris); margin-left: 2px; }
+.gi-mesures dd i { font-style: normal; color: var(--gris-2); margin: 0 4px; font-weight: 400; }
+.gi-src { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.gi-src.trois { grid-template-columns: auto minmax(0, 1fr) auto; }
+/* la lettre en cours : neutre, un trait autour ; ses voisines sur gris. Pas de numéros de ligne ici (retour 22) */
+.gi-src .code { border: 1px solid var(--trait-fort); background: var(--blanc); box-shadow: none; }
+.gi-src .code .gouttiere { display: none; }
+.gi-src .code .zone { padding-left: 4px; }
+.gi-src .zone pre .c-e { color: var(--gris); }
+.gi-src .code:focus-within { border-color: var(--encre); box-shadow: none; }
+.gi-voisin { display: block; padding: 9px 11px; border-radius: var(--r-ctrl); background: var(--hors-b); text-align: left; color: var(--gris-2); cursor: pointer; }
+.gi-voisin:hover { color: var(--gris); background: var(--tete); }
+.gi-voisin b { display: block; font: 600 12px/20px Ronzino, sans-serif; color: var(--gris); margin: 0; } /* même ligne que « a: » à côté : les rangées s'alignent */
+.gi-voisin pre { margin: 0; font: 13px/20px Necto, ui-monospace, monospace; letter-spacing: .14em; }
+.gi-voisin.vide-v { background: none; cursor: default; padding: 0; width: 0; }
+.gi-liens { display: grid; gap: 14px; }
+.gi-rang { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; }
+.gi-rang h4 { margin: 0 !important; }
+.gi-aucun { color: var(--gris-2); font-size: 13px; }
+#insp[data-onglet="glyphe"] .code-etat { margin: 8px 2px 0; }
+
+/* La toile, à l'ordinateur : la grille au centre, les côtés et les outils posés dessus en cartes */
+@media (min-width: 1100px) {
+  body:not(.vue-biblio) { background: var(--toile); }
+  body:not(.vue-biblio) .barre { background: var(--toile); border-bottom: 0; }
+  /* la flèche Annuler commence là où commence le bouton Glyph, juste dessous (l'icône a 8,5 px d'air dans son bouton) */
+  body:not(.vue-biblio) .barre .actions { width: calc(var(--d, 372px) - 6.5px); min-width: max-content; margin: 0 0 0 auto; padding: 0; justify-content: flex-start; gap: 4px; }
+  body:not(.vue-biblio) .barre .actions #retablir { margin-right: auto; }
+  .barre .onglets-vue { margin-left: 4px; }
+  .glyphes { margin: 0 0 12px 12px; border: 0; border-radius: var(--r-carte); background: var(--blanc); }
+  .glyphes .couverture { border-top: 0; }
+  .atelier { background: transparent; border: 0 !important; padding: 0 12px 12px; gap: 8px; }
+  .outils { align-self: center; width: fit-content; max-width: 100%; margin: 0; padding: 6px; gap: 6px; border: 0; border-radius: var(--r-carte); background: var(--blanc); }
+  .formule { border: 0; border-radius: var(--r-ctrl); background: var(--blanc); overflow: hidden; min-height: 36px; }
+  .formule .adresse, .formule .fx { border-right: 0; }
+  .formule .adresse { color: var(--gris); }
+  .feuille { border-radius: var(--r-carte); background: var(--blanc); }
+  .apercu { border: 0; border-radius: var(--r-carte); background: var(--blanc); padding: 12px 14px; }
+  .vues { border: 0; background: transparent; padding: 0 2px; }
+  .inspecteur { background: transparent; border: 0; margin: 0 12px 12px 0; }
+  .onglets-insp { margin: 0 0 8px; }
+  .panneau { padding: 0 0 4px; scrollbar-width: none; }
+  #insp:not([data-onglet="glyphe"]) { flex: 0 1 auto; background: var(--blanc); border-radius: var(--r-carte); padding: 16px; }
+  .poignee::after { background: transparent !important; }
+  .poignee:hover::after, .poignee.tire::after { background: var(--ajout) !important; }
+}
+.specimen .chips button[aria-pressed="true"], .specimen .preset button[aria-pressed="true"], .specimen .preset button[aria-selected="true"] { background: var(--blanc); color: var(--encre); box-shadow: 0 0 0 1px var(--trait); }
+.vue-biblio #versImport { display: none !important; }
+.chips, .preset, .rail { width: fit-content; justify-self: start; align-self: start; }
+@media (max-width: 599px) { #versImport { display: none; } }
+/* Contrôle par cible, sous les formats : une ligne par cible, discrète (session cibles, 7/12) */
+.ex-cibles .ex-cible { display: grid; grid-template-columns: minmax(7.5em, auto) 1fr; gap: 12px; padding: 3px 14px; font-size: 12.5px; color: var(--gris); }
+.ex-cibles .ex-cible b { font-weight: 500; color: var(--encre); }
+.ex-cibles .ex-cible-non span { color: var(--encre); }

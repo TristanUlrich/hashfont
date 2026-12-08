@@ -48,7 +48,8 @@
     <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
     <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
     <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|508 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
-    <a class="btn plein" href="#export" id="versExport">Export</a>
+    <button class="btn ico-btn" id="versImport" aria-label="Import" data-astuce="Import|Open a .txt, .bdf, .yaff, .ttf, .otf, .woff or a PNG sheet."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5"/><path d="M5 15.5v2A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg></button>
+    <a class="btn ico-btn plein" href="#export" id="versExport" aria-label="Export" data-astuce="Export|TTF, WOFF2, BDF, sprite sheet and more, below the editor."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 15.5v2A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg></a>
   <nav class="onglets-vue" aria-label="Views"><a href="./" id="ongEditeur" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg>Editor</a><a href="#library" id="ongBiblio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>Library</a></nav>
   </div>
   <input type="file" id="fichierIn" accept=".txt,.bdf,.yaff,.png,.fnt,.xml,.ttf,.otf,.woff,.woff2,text/plain,image/png" multiple hidden>
@@ -81,6 +82,10 @@
       <button data-tr="gras" title="Bold: grow every pixel one to the right">Bold</button>
       <button data-tr="inverser" title="Invert">Invert</button>
     </div>
+    <div class="seg aides">
+      <button id="fantomeBtn" class="ico" data-astuce="Ghost|Shows n or H faintly under the glyph you draw, to match heights and stems." aria-label="Ghost" aria-pressed="false"><svg viewBox="0 0 9 9" data-ico="fantome"></svg></button>
+      <button id="imageRefBtn" class="ico" data-astuce="Reference image|Place a picture under the grid to trace it. Click again to remove it." aria-label="Reference image" aria-pressed="false"><svg viewBox="0 0 9 9" data-ico="image"></svg></button>
+    </div>
     <div class="seg largeur">
       <button data-tr="moins" class="ico" title="Remove the last column" aria-label="Narrower"><svg viewBox="0 0 7 7" data-ico="moins"></svg></button>
       <span id="largeur" title="Width in pixels"></span>
@@ -108,9 +113,7 @@
     <span class="sous" id="sous"></span>
     <span class="zoom"><button id="zMoins" aria-label="Zoom out">−</button><button id="zVal" title="Fit">100%</button><button id="zPlus" aria-label="Zoom in">+</button></span>
     <span class="libelle">Changes</span>
-    <button data-vue="diff" aria-pressed="true">Show</button>
-    <button data-vue="avant" aria-pressed="false">Before</button>
-    <button data-vue="off" aria-pressed="false">Hide</button>
+    <span class="rail" role="group" aria-label="Changes"><button data-vue="diff" aria-pressed="true">Show</button><button data-vue="avant" aria-pressed="false">Before</button><button data-vue="off" aria-pressed="false">Hide</button></span>
   </div>
 </main>
 
@@ -159,6 +162,8 @@
     <div class="chips bi-echelle" id="biEchelle" role="group" aria-label="Preview size"></div>
     <a class="btn bi-ajout" href="https://github.com/TristanUlrich/hashfont-library#add-your-font" data-astuce="Add your font|Send a pull request with your .txt file and its license. The library checks it and builds it like the others."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add your font</a>
   </div>
+  <div class="bi-pour" id="biPour" role="group" aria-label="Collections"></div>
+  <h3 class="bi-tous" id="biTous">All fonts <span></span></h3>
   <div class="bi-filtres">
     <div class="bi-menus" id="biMenus" role="group" aria-label="Filters"></div>
     <div class="bi-droite">
@@ -171,7 +176,6 @@
       </div>
     </div>
   </div>
-  <div class="bi-pour" id="biPour" role="group" aria-label="Made for"></div>
   <div class="bi-actifs" id="biActifs" hidden></div>
   <div class="bi-liste" id="biListe" role="list"></div>
   <footer class="bi-pied">

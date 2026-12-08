@@ -58,3 +58,78 @@ export function gabarit(p) {
   const ws = [...p.glyphes.keys()].filter((n) => /^[a-zA-Z]$/.test(n)).map((n) => grille(p, n)[0].length);
   return ws.length ? ws.reduce((a, b) => a + b, 0) / ws.length : 0;
 }
+
+/* Le contrôle par cible : pour chaque machine ou bibliothèque, la police passe-t-elle, et sinon
+ * qu'est-ce qui bloque. Seules des règles lues à la source (le 7/12/2026) sont inscrites :
+ * - PICO-8 : manuel officiel, police à 0x5600, glyphes de 8 x 8 au plus, caractères 16 à 255 (P8SCII) ;
+ * - TIC-80 : wiki officiel, font() dessine une tuile 8 x 8 par code ASCII, 96 caractères de texte ;
+ * - TI-84 Plus CE : FontLibC (256 glyphes, un octet par caractère) et le code de convfont
+ *   (largeur de 24 px au plus, taille lue sur 16 bits signés) ;
+ * - Game Boy : gbdev, tuiles 8 x 8, 512 tuiles en mémoire vidéo ;
+ * - Adafruit GFX : gfxfont.h, une seule plage first..last, largeur et hauteur sur 8 bits ;
+ *   l'export .h de hashfont prend la plage ASCII imprimable ;
+ * - Minecraft : minecraft.wiki (Font definition), glyphe de 256 x 256 au plus, largeur mesurée à la
+ *   dernière colonne d'encre ; hashfont n'écrit que le BMP ;
+ * - Playdate : doc cranksters, points de code jusqu'à U+3FFFF.
+ * Chaque bloqueur est court ; `note` ne bloque pas. Fonction pure : même entrée, même sortie. */
+export function cibles(p) {
+  const H = hauteur(p), esp = p.meta.spacing ?? 1;
+  const gs = [...p.glyphes.keys(), ...p.composes.keys()]
+    .map((n) => ({ n, ch: n === 'space' ? ' ' : [...n].length === 1 ? n : null }))
+    .filter((g) => g.ch).map((g) => ({ ...g, cp: g.ch.codePointAt(0), r: grille(p, g.n) })).filter((g) => g.r)
+    .map((g) => ({ ...g, w: g.r[0].length, encre: g.r.some((l) => l.includes('#')) }));
+  const cps = new Set(gs.map((g) => g.cp));
+  const ascii = (cp) => cp >= 0x20 && cp <= 0x7e;
+  const manqueAscii = [...Array(95).keys()].map((i) => i + 0x20).filter((cp) => !cps.has(cp)).length;
+  const hors = (f) => gs.filter((g) => !f(g.cp)).length;
+  const plusLarges = (m) => gs.filter((g) => g.w > m).length;
+  const pl = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+  const R = [];
+  const cible = (id, nom, bloque, note = []) => R.push({ id, nom, ok: !bloque.filter(Boolean).length, bloque: bloque.filter(Boolean), note: note.filter(Boolean) });
+  const sansGlyphe = gs.length ? null : 'no glyphs';
+
+  cible('pico8', 'PICO-8', [sansGlyphe,
+    H > 8 && `${H} px tall, max 8`,
+    plusLarges(8) && `${pl(plusLarges(8), 'glyph')} wider than 8 px`,
+    hors(ascii) && `${pl(hors(ascii), 'character')} outside ASCII`,
+  ], [manqueAscii && `${manqueAscii} of 95 ASCII missing`]);
+
+  cible('tic80', 'TIC-80', [sansGlyphe,
+    H > 8 && `${H} px tall, max 8`,
+    plusLarges(8) && `${pl(plusLarges(8), 'glyph')} wider than 8 px`,
+    hors(ascii) && `${pl(hors(ascii), 'character')} outside ASCII`,
+  ], [manqueAscii && `${manqueAscii} of 95 ASCII missing`]);
+
+  const ti = gs.filter((g) => g.cp <= 0xff);
+  const tiPlage = ti.length ? ti.at(-1).cp - ti[0].cp + 1 : 0;
+  const tiOctets = 118 + (tiPlage + 1) * 4 + ti.reduce((s, g) => s + Math.ceil((g.w + esp) / 8) * H, 0) + (tiPlage - ti.length) * H + 64;
+  cible('ti84', 'TI-84 Plus CE', [sansGlyphe,
+    hors((cp) => cp <= 0xff) && `${pl(hors((cp) => cp <= 0xff), 'character')} beyond U+00FF`,
+    H > 255 && `${H} px tall, max 255`,
+    gs.filter((g) => g.w + esp > 24).length && `${pl(gs.filter((g) => g.w + esp > 24).length, 'glyph')} wider than 24 px`,
+    tiOctets > 32767 && 'file over 32 KB',
+  ], [manqueAscii && `${manqueAscii} of 95 ASCII missing`]);
+
+  const tuiles = gs.reduce((s, g) => s + Math.ceil(g.w / 8) * Math.ceil(H / 8), 0);
+  cible('gameboy', 'Game Boy', [sansGlyphe, tuiles > 512 && `${tuiles} tiles of 8x8, max 512`], [`${tuiles} tiles`]);
+
+  const ad = gs.filter((g) => ascii(g.cp)).map((g) => g.cp).sort((a, b) => a - b);
+  const trous = ad.length ? ad.at(-1) - ad[0] + 1 - ad.length : 0;
+  const adOctets = gs.filter((g) => ascii(g.cp)).reduce((s, g) => s + Math.ceil((g.w * H) / 8), 0);
+  cible('adafruit', 'Adafruit GFX', [sansGlyphe,
+    hors(ascii) && `${pl(hors(ascii), 'character')} outside ASCII`,
+    (H > 255 || plusLarges(255)) && 'glyph over 255 px',
+    adOctets > 65535 && 'bitmap over 64 KB',
+  ], [trous && `${pl(trous, 'gap')} in the range`]);
+
+  const margeDroite = gs.filter((g) => g.encre && g.r.every((l) => l.at(-1) === '.')).length;
+  cible('minecraft', 'Minecraft', [sansGlyphe,
+    (H > 256 || plusLarges(256)) && 'glyph over 256 px',
+    hors((cp) => cp <= 0xffff) && `${pl(hors((cp) => cp <= 0xffff), 'character')} beyond U+FFFF`,
+  ], [margeDroite && `${pl(margeDroite, 'glyph')} lose their right margin`]);
+
+  cible('playdate', 'Playdate', [sansGlyphe,
+    hors((cp) => cp >= 0x20 && cp <= 0x3ffff) && `${pl(hors((cp) => cp >= 0x20 && cp <= 0x3ffff), 'character')} out of range`,
+  ]);
+  return R;
+}

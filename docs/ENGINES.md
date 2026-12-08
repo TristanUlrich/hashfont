@@ -22,7 +22,7 @@ A pixel font is sharp only at **whole multiples of its height**: a 16 px font at
 ## Godot 4
 
 1. Put `myfont.fnt` and `myfont_0.png` in the project.
-2. Project Settings > Rendering > Textures > Default Texture Filter: **Nearest**.
+2. Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter: **Nearest**. With a TTF, also turn off Antialiasing and Subpixel Positioning in its Import tab.
 3. On a Label: Theme Overrides > Fonts > Font: `myfont.fnt`; Font Sizes: the font's height.
 
 ```gdscript
