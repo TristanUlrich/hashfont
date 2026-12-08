@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml"><img src="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml/badge.svg" alt="check"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17181c" alt="MIT license"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.8.0-17181c" alt="version 0.8.0"></a>
+  <a href="https://www.npmjs.com/package/hashfont"><img src="https://img.shields.io/npm/v/hashfont?color=17181c&label=npm" alt="npm version"></a>
   <img src="https://img.shields.io/badge/dependencies-0-17181c" alt="no dependencies">
 </p>
 
@@ -140,9 +140,7 @@ This starts a small local server and opens the editor, synced with `my-font.txt`
 from the Carreau demo font if it does not exist). Change the file anywhere and the page
 updates; draw in the page and the file is written back. Node 18 or newer, no dependencies.
 
-<sub>Until the first npm release, use a copy of the repository:
-`git clone https://github.com/TristanUlrich/hashfont`, then
-`node hashfont/cli/hashfont.mjs edit my-font.txt`.</sub>
+To keep the `hashfont` command, install it once with `npm install -g hashfont`.
 
 ## The library
 
@@ -236,8 +234,8 @@ a font that fits a brief and start from it.
 |---|---|
 | **Draw** | A sheet where each cell is a pixel, with spreadsheet addresses (C18) and a formula bar: type a row like `##..##` and press Enter. Pen, eraser, line, box, fill, select and move, mirror drawing. Right click erases; painting past the edge widens the glyph. Zoom and pan like a design tool, one-key shortcuts for every tool. |
 | **Review** | Added pixels in blue and removed ones in orange, on the sheet and in the diff. Each glyph's source is editable as text. Accept the changes or revert one glyph, and save named versions. |
-| **Test** | A sample sentence that follows the glyph you draw (real words that contain it), the spacing test `nnann ooaoo`, kerning pairs, a pangram, figures, or your own text, at every sharp size from 1x to 4x. |
-| **Check** | Uneven rows, empty glyphs, broken accents, and the characters missing for English, French, German, Spanish and Portuguese. Click a missing character to create it. |
+| **Test** | A sample sentence that follows the glyph you draw (real words that contain it), the spacing test `nnann ooaoo`, kerning pairs, a pangram, figures, accents, look-alikes (Il1, O0), or your own text, at every sharp size from 1x to 4x. Click between two letters to kern them, one pixel at a time. |
+| **Check** | Uneven rows, empty glyphs, broken accents, and the characters missing for English, French, German, Spanish and Portuguese. Click a missing character to create it. Set a fixed width and every glyph of another width is listed, with a guide on the sheet. Which targets the font fits: PICO-8, TIC-80, Game Boy, Adafruit GFX, Minecraft, Playdate, TI-84. |
 | **Learn** | A guide inside the tool: what a glyph is, the lines of a font, spacing, readability at small sizes, using your font on a website or in a game. |
 
 ## Bring a font in
@@ -250,6 +248,10 @@ Open a file in the editor (File, Open, or drop it on the page), or use the comma
 - **A TTF drawn on a pixel grid**: `tools/ttf2hashfont.py` in the library finds the grid,
   including grids shifted by part of a pixel, and samples each square.
 
+**Merge two fonts**: File, Merge a font adds the glyphs another font of the same height has and
+yours lacks. Nothing of yours is replaced, and a note in the file keeps the source, its author
+and its license.
+
 ## Export
 
 Draw a font once, then take it to every engine and every screen.
@@ -259,7 +261,10 @@ Draw a font once, then take it to every engine and every screen.
 | WOFF2 | Websites (compressed with Brotli from the command line) |
 | TTF | Computers, apps, Unity, GameMaker, any program that installs fonts |
 | BMFont (.fnt, .xml + PNG) | Godot, Phaser, LÖVE, libGDX, MonoGame, Defold, Cocos |
-| Arduino (.h) | The Adafruit GFX library: SSD1306, SH1106, ST7735, ST7789, ILI9341 screens on Arduino and ESP32 |
+| Arduino (.h) | The Adafruit GFX library: SSD1306, SH1106, ST7735, ST7789, ILI9341 screens on Arduino and ESP32, accents up to U+00FF with `hashfontPrint` |
+| Minecraft | A resource pack for Java Edition: the font replaces the game's default font |
+| Playdate | A `.fnt` and its glyph table PNG, for the Playdate SDK |
+| TI-84 Plus CE | A Windows `.FNT` for convfont and FontLibC |
 | BDF | Terminals, X11, U8g2, ESPHome |
 | YAFF | [monobit](https://github.com/robhagemans/monobit), which converts to about sixty bitmap formats |
 | PNG + JSON | A sprite sheet and the position of every glyph, for custom game text |
@@ -413,7 +418,7 @@ license when you change them.
 ## Roadmap
 
 - Compressed WOFF2, and kerning in the GPOS table for software that ignores `kern`
-- Kerning by dragging, and the neighbors of a glyph shown faintly while you draw it
+- Kerning by dragging
 - A GitHub Action that posts a before/after image of the changed glyphs on pull requests
 - The odd sizes of UW ttyp0, and more fonts in the library
 

@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.14.0';
+const VERSION_HF = '0.14.1';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1078,6 +1078,9 @@ function lignesUsage(H, A, n, nomP, zip) {
     u8g2: ['U8g2', `# U8g2 converts BDF fonts with its bdfconv tool (in the U8g2 repository, tools/font/bdfconv)\nbdfconv -f 1 -m '32-127' -n ${n.replace(/[^A-Za-z0-9_]/g, '_')} -o ${n}.c ${n}.bdf\n\n// then, in your sketch, include ${n}.c and:\nu8g2.setFont(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nu8g2.drawStr(0, ${A}, "Hello");`],
     esphome: ['ESPHome', `# Put ${n}.bdf in your ESPHome config folder\nfont:\n  - file: "${n}.bdf"\n    id: pixel\n\ndisplay:\n  - platform: ...\n    lambda: |-\n      it.print(0, 0, id(pixel), "Hello");`],
     lvgl: ['LVGL', `# LVGL converts TTF or WOFF with lv_font_conv (Node.js)\nnpx lv_font_conv --font ${n}.ttf --size ${H} --bpp 1 --no-compress \\\n  --format lvgl --range 0x20-0x7E -o ${n}.c\n\n// then:\nLV_FONT_DECLARE(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nlv_obj_set_style_text_font(label, &${n.replace(/[^A-Za-z0-9_]/g, '_')}, 0);`],
+    minecraft: ['Minecraft', `# ${zip ? 'Build it in the editor, Export > Minecraft' : 'Download Minecraft (.zip)'}: a resource pack\n# 1. Put ${n}-minecraft.zip in the resourcepacks folder\n#    (Options > Resource Packs > Open Pack Folder)\n# 2. Turn it on in Options > Resource Packs\n# Characters the font lacks fall back to the game's font.`],
+    playdate: ['Playdate', `-- ${zip ? 'Build it in the editor, Export > Playdate' : 'Download Playdate (.zip)'}: ${n}.fnt and its table PNG\n-- put both in source/fonts/ of your project\nlocal font = playdate.graphics.font.new("fonts/${n}")\nplaydate.graphics.setFont(font)\nplaydate.graphics.drawText("Hello", 8, 8)`],
+    ti84: ['TI-84', `# ${zip ? 'Build it in the editor, Export > TI-84 Plus CE' : 'Download TI-84 Plus CE (.fnt)'}\n# convert it with convfont (CE C toolchain), then load it with FontLibC\nconvfont -o carray -f ${n}-ti84.fnt ${n}.inc`],
     web: ['Web', `/* ${n}.woff2 next to your CSS */\n@font-face {\n  font-family: "${fam}";\n  src: url("${n}.woff2") format("woff2");\n  font-display: swap;\n}\n.pixel {\n  font-family: "${fam}", monospace;\n  font-size: ${H * 2}px;   /* whole multiples of ${H} stay sharp */\n  -webkit-font-smoothing: none;\n}`],
   };
 }

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.14.1 (December 2026)
+
+- Use it in: steps for Minecraft, Playdate and TI-84 Plus CE, in the editor and on library pages.
+  The row of targets fills its line, and makes a grid of four on a phone.
+- Now on npm: `npx hashfont edit my-font.txt`, or `npm install -g hashfont`.
+- README, engine guide and home page brought up to date: the npm version badge, the Minecraft,
+  Playdate and TI-84 exports, kerning in one click, fixed width, merging, 508 fonts.
+
 ## 0.14.0 (December 2026)
 
 - Kerning in one click: in the preview, click between two letters, then − or + moves them one

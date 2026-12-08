@@ -1295,3 +1295,10 @@ body:not(.vue-biblio) .biblio { display: none; }
 /* sur téléphone, la barre de la paire prend la place des échantillons : la bande des lettres la cacherait */
 @media (max-width: 599px) { .apercu.a-paire .ap-tete { display: none; } .ap-paire { padding-top: 0; } }
 .ap-p-x { margin-left: auto; }
+/* « Use it in » : le rail remplit sa ligne (même règle que « Test with », retour 23), grille de quatre sur téléphone */
+.ex-usage .preset, .bp-usage .preset { width: 100%; box-sizing: border-box; justify-self: stretch; }
+.ex-usage .preset button, .bp-usage .preset button { flex: 1 0 auto; white-space: nowrap; }
+@media (max-width: 599px) {
+  .ex-usage .preset, .bp-usage .preset { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .ex-usage .preset button, .bp-usage .preset button { padding-inline: 2px; }
+}

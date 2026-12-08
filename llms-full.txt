@@ -156,6 +156,9 @@ A pixel font is sharp only at **whole multiples of its height**: a 16 px font at
 | ESPHome | BDF | |
 | LVGL | TTF, converted with `lv_font_conv` | |
 | Web | WOFF2 + CSS | loaded in Chrome on 166 library pages |
+| Minecraft (Java Edition) | Resource pack `.zip` | pack read back, every glyph compared pixel by pixel with the source (`outils/essai-cibles.mjs`) |
+| Playdate | `.fnt` + table PNG | read back, glyph table compared with the source |
+| TI-84 Plus CE | Windows `.FNT` for convfont | header and glyphs read back; passed through convfont when it is installed |
 
 ## Godot 4
 
@@ -261,6 +264,37 @@ npx lv_font_conv --font myfont.ttf --size 16 --bpp 1 --no-compress --format lvgl
 }
 .pixel { font-family: "My Font", monospace; font-size: 32px; -webkit-font-smoothing: none; }
 ```
+
+## Minecraft (Java Edition)
+
+1. Export **Minecraft**: a resource pack `.zip` whose font replaces the game's default font.
+2. Put the `.zip` in the `resourcepacks` folder of your Minecraft folder (Options > Resource
+   Packs > Open Pack Folder).
+3. Turn it on in Options > Resource Packs. Characters the font lacks fall back to the game's font.
+
+## Playdate
+
+1. Export **Playdate**: `myfont.fnt` and its table image `myfont-table-W-H.png`. Keep both
+   together in your project's source folder, for example `source/fonts/`.
+2. In Lua:
+
+```lua
+local font = playdate.graphics.font.new("fonts/myfont")
+playdate.graphics.setFont(font)
+playdate.graphics.drawText("Hello", 8, 8)
+```
+
+## TI-84 Plus CE
+
+1. Export **TI-84 Plus CE**: a Windows `.FNT` file.
+2. Convert it with convfont (from the CE C toolchain), then load it with FontLibC:
+
+```sh
+convfont -o carray -f myfont.fnt myfont.inc
+```
+
+The check under Export says whether the font fits: 256 characters at most, each up to 24 px
+wide.
 
 ## Something missing?
 
