@@ -67,7 +67,7 @@ export function gabarit(p) {
  *   (largeur de 24 px au plus, taille lue sur 16 bits signés) ;
  * - Game Boy : gbdev, tuiles 8 x 8, 512 tuiles en mémoire vidéo ;
  * - Adafruit GFX : gfxfont.h, une seule plage first..last, largeur et hauteur sur 8 bits ;
- *   l'export .h de hashfont prend la plage ASCII imprimable ;
+ *   l'export .h de hashfont prend la plage U+0020 à U+00FF (un octet par caractère) ;
  * - Minecraft : minecraft.wiki (Font definition), glyphe de 256 x 256 au plus, largeur mesurée à la
  *   dernière colonne d'encre ; hashfont n'écrit que le BMP ;
  * - Playdate : doc cranksters, points de code jusqu'à U+3FFFF.
@@ -113,11 +113,13 @@ export function cibles(p) {
   const tuiles = gs.reduce((s, g) => s + Math.ceil(g.w / 8) * Math.ceil(H / 8), 0);
   cible('gameboy', 'Game Boy', [sansGlyphe, tuiles > 512 && `${tuiles} tiles of 8x8, max 512`], [`${tuiles} tiles`]);
 
-  const ad = gs.filter((g) => ascii(g.cp)).map((g) => g.cp).sort((a, b) => a - b);
-  const trous = ad.length ? ad.at(-1) - ad[0] + 1 - ad.length : 0;
-  const adOctets = gs.filter((g) => ascii(g.cp)).reduce((s, g) => s + Math.ceil((g.w * H) / 8), 0);
+  const latin = (cp) => cp >= 0x20 && cp <= 0xff;
+  const ad = gs.filter((g) => latin(g.cp)).map((g) => g.cp).sort((a, b) => a - b);
+  // les codes de contrôle U+007F à U+009F n'ont jamais de glyphe : ce ne sont pas des trous
+  const trous = ad.length ? [...Array(ad.at(-1) - ad[0] + 1).keys()].map((i) => i + ad[0]).filter((cp) => (cp < 0x7f || cp > 0x9f) && !ad.includes(cp)).length : 0;
+  const adOctets = gs.filter((g) => latin(g.cp)).reduce((s, g) => s + Math.ceil((g.w * H) / 8), 0);
   cible('adafruit', 'Adafruit GFX', [sansGlyphe,
-    hors(ascii) && `${pl(hors(ascii), 'character')} outside ASCII`,
+    hors(latin) && `${pl(hors(latin), 'character')} beyond U+00FF`,
     (H > 255 || plusLarges(255)) && 'glyph over 255 px',
     adOctets > 65535 && 'bitmap over 64 KB',
   ], [trous && `${pl(trous, 'gap')} in the range`]);

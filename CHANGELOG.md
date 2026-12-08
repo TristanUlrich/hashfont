@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.2 (December 2026)
+
+- Arduino: the Adafruit GFX header now carries every character up to U+00FF (é, ü, ñ, ß...), and
+  `hashfontPrint(display, "Café")` turns UTF-8 text into those characters. Characters beyond
+  U+00FF print as "?". The Adafruit GFX check only blocks characters past U+00FF.
+
 ## 0.13.1 (December 2026)
 
 - Export: three columns of four cards, with no empty corners. The sprite sheet and its JSON map

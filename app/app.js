@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.13.1';
+const VERSION_HF = '0.13.2';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -1017,7 +1017,7 @@ function lignesUsage(H, A, n, nomP, zip) {
     phaser: ['Phaser', `// ${dBmf} ${n}.xml and ${n}_0.png next to your game\nconst config = { pixelArt: true, /* ... */ };\n\npreload() {\n  this.load.bitmapFont('${n}', '${n}_0.png', '${n}.xml');\n}\ncreate() {\n  this.add.bitmapText(8, 8, '${n}', 'Hello', ${H});\n}`],
     love: ['LÖVE', `-- ${dBmf} ${n}.fnt and ${n}_0.png next to main.lua\nlove.graphics.setDefaultFilter("nearest", "nearest")\nlocal font = love.graphics.newFont("${n}.fnt")\n\nfunction love.draw()\n  love.graphics.setFont(font)\n  love.graphics.print("Hello", 8, 8)\nend`],
     libgdx: ['libGDX', `// ${dBmf} ${n}.fnt and ${n}_0.png in assets/\nBitmapFont font = new BitmapFont(Gdx.files.internal("${n}.fnt"));\nfont.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);\n\nbatch.begin();\nfont.draw(batch, "Hello", 8, 100);\nbatch.end();`],
-    arduino: ['Arduino', `// ${dH} put ${n}.h next to your sketch.\n// Works with Adafruit GFX displays: SSD1306, SH1106, ST7735, ST7789, ILI9341...\n#include <Adafruit_GFX.h>\n#include "${n}.h"\n\ndisplay.setFont(&${gfx});\ndisplay.setCursor(0, ${A});   // the cursor is the baseline: ${A} px below the top\ndisplay.print("Hello");\ndisplay.display();`],
+    arduino: ['Arduino', `// ${dH} put ${n}.h next to your sketch.\n// Works with Adafruit GFX displays: SSD1306, SH1106, ST7735, ST7789, ILI9341...\n#include <Adafruit_GFX.h>\n#include "${n}.h"\n\ndisplay.setFont(&${gfx});\ndisplay.setCursor(0, ${A});   // the cursor is the baseline: ${A} px below the top\ndisplay.print("Hello");\nhashfontPrint(display, "Café");   // accents up to U+00FF: é, ü, ñ, ß...\ndisplay.display();`],
     u8g2: ['U8g2', `# U8g2 converts BDF fonts with its bdfconv tool (in the U8g2 repository, tools/font/bdfconv)\nbdfconv -f 1 -m '32-127' -n ${n.replace(/[^A-Za-z0-9_]/g, '_')} -o ${n}.c ${n}.bdf\n\n// then, in your sketch, include ${n}.c and:\nu8g2.setFont(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nu8g2.drawStr(0, ${A}, "Hello");`],
     esphome: ['ESPHome', `# Put ${n}.bdf in your ESPHome config folder\nfont:\n  - file: "${n}.bdf"\n    id: pixel\n\ndisplay:\n  - platform: ...\n    lambda: |-\n      it.print(0, 0, id(pixel), "Hello");`],
     lvgl: ['LVGL', `# LVGL converts TTF or WOFF with lv_font_conv (Node.js)\nnpx lv_font_conv --font ${n}.ttf --size ${H} --bpp 1 --no-compress \\\n  --format lvgl --range 0x20-0x7E -o ${n}.c\n\n// then:\nLV_FONT_DECLARE(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nlv_obj_set_style_text_font(label, &${n.replace(/[^A-Za-z0-9_]/g, '_')}, 0);`],

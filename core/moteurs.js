@@ -101,8 +101,9 @@ export function bmfontXML(p, fichier, a) {
 /** L'en-tête Adafruit GFX : de `premier` à `dernier`, par défaut la plage ASCII imprimable que la police couvre. */
 export function adafruitGFX(p, opts = {}) {
   const H = hauteur(p), A = p.meta.ascent || 9, esp = p.meta.spacing ?? 1;
-  // la plage suit les caractères présents (une horloge n'emporte que de l'espace aux deux-points)
-  const cpsA = tous(p).map((g) => g.cp).filter((c) => c >= 0x20 && c <= 0x7e);
+  // la plage suit les caractères présents (une horloge n'emporte que de l'espace aux deux-points) ;
+  // elle va jusqu'à U+00FF : Adafruit GFX dessine un octet par caractère, Latin-1 tient dans un octet
+  const cpsA = tous(p).map((g) => g.cp).filter((c) => c >= 0x20 && c <= 0xff);
   const premier = opts.premier ?? (cpsA.length ? Math.min(...cpsA) : 0x20), dernier = opts.dernier ?? (cpsA.length ? Math.max(...cpsA) : 0x7e);
   const base = String(p.meta.name || 'Pixel').replace(/[^A-Za-z0-9]/g, '').replace(/^(\d)/, 'F$1') || 'Pixel';
   const ident = /\d$/.test(base) ? base : base + H;
@@ -128,7 +129,24 @@ export function adafruitGFX(p, opts = {}) {
   return `// ${sur(p.meta.name) || 'Pixel'}, ${H} pixels tall, for the Adafruit GFX library (Arduino, ESP32, OLED and TFT screens).
 // Made with hashfont. ${sur(p.meta.license) ? 'License: ' + sur(p.meta.license) + '.' : ''}
 // Use: #include "${ident}.h" then display.setFont(&${ident}); display.setCursor(0, ${A}); display.print("Hello");
+// Accents: display.print() sends the two UTF-8 bytes of "é" as two characters. hashfontPrint(display, "Café")
+// decodes UTF-8 and draws each character up to U+00FF with one glyph of this font.
 #include <Adafruit_GFX.h>
+
+#ifndef HASHFONT_PRINT
+#define HASHFONT_PRINT
+static inline void hashfontPrint(Adafruit_GFX &d, const char *s) {
+  while (*s) {
+    uint8_t c = (uint8_t)*s++;
+    if (c < 0x80) { d.write(c); continue; }
+    uint8_t n = (c & 0xE0) == 0xC0 ? 1 : (c & 0xF0) == 0xE0 ? 2 : (c & 0xF8) == 0xF0 ? 3 : 0;
+    if (!n) continue;
+    uint32_t cp = c & (0x3F >> n);
+    while (n && ((uint8_t)*s & 0xC0) == 0x80) { cp = (cp << 6) | ((uint8_t)*s++ & 0x3F); n--; }
+    d.write(n || cp > 0xFF ? '?' : (uint8_t)cp);
+  }
+}
+#endif
 
 const uint8_t ${ident}Bitmaps[] PROGMEM = {
 ${lignes.join(',\n')}
