@@ -302,6 +302,7 @@ local font = love.graphics.newFont("limes-16.fnt")
 display.setFont(&Limes16);
 display.setCursor(0, 12);   // the cursor is the baseline
 display.print("Hello");
+hashfontPrint(display, "Café");   // accents up to U+00FF
 ```
 
 **U8g2** converts the BDF with its `bdfconv` tool; **ESPHome** reads the BDF directly;

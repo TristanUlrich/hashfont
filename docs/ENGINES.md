@@ -73,10 +73,16 @@ only what you print (a clock: `0123456789:`), and the header shrinks to match.
 display.setFont(&MyFont16);
 display.setCursor(0, 12);   // the cursor is the baseline, not the top of the text
 display.print("Hello");
+hashfontPrint(display, "Café");   // accented text
 display.display();
 ```
 
 The variable name and the baseline are written at the top of the `.h` file.
+
+Accents: the header carries every character of the font up to U+00FF (é, ü, ñ, ß, ç...). Adafruit
+GFX draws one byte per character, and a sketch stores "é" as two UTF-8 bytes, so
+`display.print("Café")` draws the wrong glyphs. `hashfontPrint(display, text)`, in the same `.h`,
+decodes UTF-8 and draws each character with its glyph; characters past U+00FF print as `?`.
 
 ## U8g2
 
