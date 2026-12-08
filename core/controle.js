@@ -41,6 +41,12 @@ export function controler(p) {
       ajoute('info', 'digits-width', p.glyphes.get(ch[moins]).debut + 1, ch[moins], `Digits have different widths (${ch[moins]} is ${w[moins]} px, ${ch[plus]} is ${w[plus]} px). Numbers will shift as they change on clocks and scores. Fine for text.`);
     }
   }
+  // chasse fixe : chaque glyphe dessiné doit avoir la largeur annoncée
+  const fixe = p.meta['fixed-width'];
+  if (fixe) {
+    const hors = [...p.glyphes.keys()].filter((n) => grille(p, n)?.[0].length !== fixe);
+    if (hors.length) ajoute('warn', 'fixed-width', p.glyphes.get(hors[0]).debut + 1, hors[0], `${hors.length === 1 ? '1 glyph is' : hors.length + ' glyphs are'} not ${fixe} px wide, the fixed width: ${hors.slice(0, 8).map((n) => `${n === 'space' ? 'space' : n} (${grille(p, n)[0].length})`).join(', ')}${hors.length > 8 ? ` and ${hors.length - 8} more` : ''}. Add or remove columns, or clear "fixed-width".`);
+  }
   // lettres qu'on confond : dessinées pixel pour pixel pareil
   for (const [x, y] of [['O', '0'], ['l', 'I'], ['l', '1'], ['I', '1'], ['o', '0'], ['S', '5'], ['B', '8'], ['Z', '2']]) {
     const gx = p.glyphes.has(x) && grille(p, x), gy = p.glyphes.has(y) && grille(p, y);

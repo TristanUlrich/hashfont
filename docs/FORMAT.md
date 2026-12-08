@@ -82,6 +82,7 @@ kern T o -1
 | `cap-height` | Height of capitals, in rows |
 | `x-height` | Height of lowercase letters such as x |
 | `spacing` | Empty columns added after every glyph |
+| `fixed-width` | Optional. The width every glyph should have, for monospace fonts: the editor draws it as a guide and the check lists glyphs of another width |
 
 The keys follow the names used by [YAFF](https://github.com/robhagemans/monobit/blob/master/YAFF.md),
 the closest open text format for bitmap fonts. YAFF writes ink as `@` because `#` starts

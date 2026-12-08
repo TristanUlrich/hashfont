@@ -192,6 +192,8 @@ export class Feuille {
     if (m.cap !== undefined) tirets(m.cap, C.traitFort);
     if (m.x !== undefined) tirets(m.x, C.ajout);
     if (m.base !== undefined) { k.fillStyle = C.encre; k.fillRect(X(x0), Math.round(Y(m.base)) - 1, (cols - x0) * c, 2); }
+    // chasse fixe : la largeur que chaque glyphe doit avoir, en tirets bleus verticaux
+    if (m.fixe) { k.fillStyle = C.ajout; for (let y = Y(0); y < Y(H); y += 6) k.fillRect(Math.round(X(m.fixe)) - 1, y, 2, 3); }
     // axe du dessin en miroir
     if (d.axe !== null) { k.fillStyle = 'rgba(31,91,255,.7)'; k.fillRect(Math.round(X(d.axe)) - 1, Y(0), 2, H * c); }
     // sélection

@@ -1,6 +1,6 @@
 /* L'atelier : la feuille de calcul pour dessiner, le diff pour relire, le spécimen
  * pour voir, l'export pour emporter. Tout part du texte source et y revient. */
-import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
+import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, reglerCrenage, fusionner, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont, minecraft, playdate, fntWindows } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
@@ -14,7 +14,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.13.2';
+const VERSION_HF = '0.14.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -296,7 +296,7 @@ function feuille() {
   if (feuilleCv.cle !== cle) { feuilleCv.cle = cle; feuilleCv.d.rangs = r; feuilleCv.ajuster(); }
   feuilleCv.regler({
     rangs: r, base: a, montrer: vue === 'diff' && !!a, lecture: lectureSeule, ici,
-    metrique: { cap: A - cap, x: A - xh, base: A },
+    metrique: { cap: A - cap, x: A - xh, base: A, fixe: p.meta['fixed-width'] || null },
     axe: symetrie ? W / 2 : null, selection, fantome: fant, image: imageRef,
   });
   // une lettre composée ne se dessine pas : on dit de quoi elle est faite
@@ -659,7 +659,7 @@ function policeOnglet(box) {
   const c = couverture(p);
   const m = p.meta, H = hauteur(p);
   const champ = (cle, lab, aide, type = 'text') => `<label class="f-champ" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="${type}" value="${ESC(m[cle] ?? '')}" autocomplete="off" spellcheck="false"></label>`;
-  const nombre = (cle, lab, aide, val, min, max) => `<label class="fo-n" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="number" inputmode="numeric" value="${val}" min="${min}" max="${max}"></label>`;
+  const nombre = (cle, lab, aide, val, min, max) => `<label class="fo-n" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="number" inputmode="numeric" value="${val}" min="${min}" max="${max}"${cle === 'fixed-width' ? ' placeholder="Off"' : ''}></label>`;
   const acc = ajouterAccents(p);
   const lic = m.license || 'none';
   box.innerHTML = `<div class="fo-tete"><canvas id="foNom" aria-label="${ESC(m.name || 'Untitled')}"></canvas><p>${H} px line · ${p.glyphes.size + p.composes.size} glyphs · ${ESC(lic)}</p></div>
@@ -676,6 +676,7 @@ function policeOnglet(box) {
     ${nombre('cap-height', 'Cap height', 'Height of capitals like H. A guide on the sheet; the pixels do not move.', m['cap-height'] ?? '', 1, 200)}
     ${nombre('x-height', 'x-height', 'Height of lowercase letters like x. A guide on the sheet; the pixels do not move.', m['x-height'] ?? '', 1, 200)}
     ${nombre('spacing', 'Spacing', 'Empty columns added after every glyph, in pixels.', m.spacing ?? 1, 0, 32)}
+    ${nombre('fixed-width', 'Fixed width', 'Every glyph this many columns wide, for terminals and text grids. A guide on the sheet and a check; the pixels do not move. Empty: off.', m['fixed-width'] ?? '', 1, 200)}
   </form>
   <p class="fo-net">Line height ${H} px. Sharp at ${[1, 2, 3, 4].map((k) => H * k).join(', ')} px.</p>
   <div class="rangee-btn"><button class="btn" id="fDouble" data-astuce="Double the resolution|Every pixel becomes four: the font gets twice as many rows to add detail.">Double the resolution</button><button class="btn" id="fNouveau">New font…</button></div>
@@ -713,6 +714,8 @@ function policeOnglet(box) {
   g.addEventListener('submit', (e) => e.preventDefault());
   g.addEventListener('change', (e) => {
     const k = e.target.name, val = String(e.target.value).trim();
+    // la chasse fixe se coupe en vidant le champ : sa ligne disparaît du fichier
+    if (k === 'fixed-width' && !val) { const t = p.lignes.filter((l) => !/^\s*fixed-width\s/.test(l)).join('\n'); if (t !== texte) changer(t); return; }
     if (!/^\d+$/.test(val)) { e.target.value = m[k] ?? ''; return; }
     if (k === 'ascent' || k === 'descent') {
       const r = regrille(p, k === 'ascent' ? +val : m.ascent ?? 9, k === 'descent' ? +val : m.descent ?? 2);
@@ -795,7 +798,7 @@ const LECONS = [
   ['Questions', 'faq-stockage', 'Where is my work kept?', () => `<p>In this browser, on this device: nothing is sent to a server. Large fonts go to the browser's database. Use <b>File, Save source</b> to keep the <code>.txt</code> on your disk, and <b>Save a version</b> for named copies you can compare with later.</p><p>The editor works offline once opened. With <code>npx hashfont edit font.txt</code>, it reads and writes a file on your disk instead.</p>`],
   ['Questions', 'faq-flou', 'Why does my font look blurry?', () => `<p>Almost always the size: ${hauteur(p)} px fonts must be shown at ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} px. Then smoothing: turn it off (see <b>Keeping it sharp</b>). In a game engine, set the texture filter to Nearest.</p>`],
   ['Questions', 'faq-licence', 'Licenses and renaming', () => `<p>If you change a font from the library, keep its license. Fonts under the SIL Open Font License may <b>reserve their name</b>: a changed version must take a new one. The library already renamed those it converted (Terminus became Limes) and says what each is based on.</p><p>The credit line to copy is on every font's page in the library. For a font you import from elsewhere, its rights are yours to check: hashfont does not.</p>`],
-  ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, a font drawn as a <b>PNG sprite sheet</b> (give the size of one cell and the grid is laid over the image), a <b>BMFont</b> from a game engine (select the <code>.fnt</code> or <code>.xml</code> together with its PNG images), or a pixel font as <b>TTF, OTF or WOFF</b>: hashfont finds the size where every pixel of the font falls on the grid, then reads each letter back pixel by pixel.</p><p>WOFF2 cannot be read back in a browser: open the TTF or WOFF version. The original kerning of a TTF is not imported; a BMFont's kerning is. Unifont <code>.hex</code> files are converted by the library's tools.</p>`],
+  ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, a font drawn as a <b>PNG sprite sheet</b> (give the size of one cell and the grid is laid over the image), a <b>BMFont</b> from a game engine (select the <code>.fnt</code> or <code>.xml</code> together with its PNG images), or a pixel font as <b>TTF, OTF or WOFF</b>: hashfont finds the size where every pixel of the font falls on the grid, then reads each letter back pixel by pixel.</p><p>WOFF2 cannot be read back in a browser: open the TTF or WOFF version. The original kerning of a TTF is not imported; a BMFont's kerning is. Unifont <code>.hex</code> files are converted by the library's tools.</p><p><b>File, Merge a font</b> adds the glyphs another font of the same height has and yours lacks. Nothing of yours is replaced, and a note in the file says where the new glyphs come from and under which license.</p>`],
   ['Questions', 'faq-biblio', 'Add a font to the library', () => `<p>Send a pull request to <a href="https://github.com/TristanUlrich/hashfont-library" target="_blank" rel="noopener">hashfont-library</a> with three files in <code>fonts/&lt;name&gt;/</code>: the <code>.txt</code>, a short <code>font.json</code> and the license. Every font is checked automatically, and the license must allow sharing and changes.</p>`],
   ['Questions', 'faq-bug', 'Something does not work', () => `<p>Tell us on <a href="https://github.com/TristanUlrich/hashfont/issues" target="_blank" rel="noopener">GitHub</a>: what you did, what you expected, and your browser. If a font is involved, attach its <code>.txt</code> (File, Save source).</p>`],
   ['Reference', 'glossary', 'Glossary', () => `<dl class="faits lexique">${[['Advance', 'room a glyph takes in a line: width plus spacing'], ['Ascent', 'rows above the baseline'], ['Baseline', 'the line letters sit on'], ['Bitmap font', 'a font drawn with pixels, like this one'], ['Cap height', 'height of capitals'], ['Composed glyph', 'a letter built from others, like é from e and acute'], ['Counter', 'the hole inside o, e, a'], ['Descent', 'rows below the baseline'], ['Glyph', 'the drawing of one character'], ['Kerning', 'a correction of the space between two specific glyphs'], ['Mark', 'an accent drawn once and placed on letters'], ['Monospaced', 'every glyph has the same width'], ['Outline', 'the vector shape a font file stores; here, one per pixel island'], ['Side space', 'empty columns at the sides of a glyph'], ['Spacing', 'empty columns added after every glyph'], ['Stem', 'a vertical stroke, like in n or H'], ['x-height', 'height of lowercase letters such as x']].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
@@ -858,6 +861,60 @@ function apercu() {
   const { k, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, t);
   k.fillStyle = v('--encre');
   lignes.forEach((l, i) => ecrire(k, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s, abs) => { c.globalAlpha = abs ? .3 : 1; c.fillRect(x, y, s, s); }));
+  miseAp = { lignes, cols, H };
+  // la paire choisie : un trait bleu dans l'écart, tant que le texte la contient encore au même endroit
+  const pa = paireAp && lignes[paireAp.ligne] !== undefined ? poser(p, lignes[paireAp.ligne]).cases : null;
+  if (pa && pa[paireAp.i] && pa[paireAp.i - 1]?.nom === paireAp.a && pa[paireAp.i].nom === paireAp.b) {
+    const g = pa[paireAp.i - 1], gx = g.x + g.rangs[0].length, x = Math.round(((gx + pa[paireAp.i].x) / 2) * pp - pp / 4);
+    k.globalAlpha = 1; k.fillStyle = v('--ajout');
+    k.fillRect(Math.max(0, x), paireAp.ligne * (H + 2) * pp, Math.max(1, Math.round(pp / 2)), H * pp);
+    barrePaire();
+  } else if (paireAp) { paireAp = null; barrePaire(); }
+}
+/* Le crénage d'un clic (veille 20, validé) : toucher l'écart entre deux lettres de l'aperçu choisit
+ * la paire ; − et + la rapprochent ou l'écartent d'un pixel, et la ligne `kern` s'écrit dans la source. */
+let miseAp = null, paireAp = null;
+function paireSous(e) {
+  const cv = document.querySelector('.apercu canvas');
+  if (!miseAp || !cv.clientWidth) return null;
+  const r = cv.getBoundingClientRect(), u = r.width / miseAp.cols;
+  const fx = (e.clientX - r.left) / u, ligne = Math.floor((e.clientY - r.top) / u / (miseAp.H + 2));
+  if (!miseAp.lignes[ligne]) return null;
+  const cs = poser(p, miseAp.lignes[ligne]).cases;
+  let best = null;
+  for (let i = 1; i < cs.length; i++) {
+    const a = cs[i - 1], b = cs[i];
+    if (a.nom === 'space' || b.nom === 'space' || a.absent || b.absent) continue;
+    const d = Math.abs(fx - (a.x + a.rangs[0].length + b.x) / 2);
+    // assez près de l'écart : moins de la moitié de la lettre la plus étroite
+    if (d <= Math.max(1.5, Math.min(a.rangs[0].length, b.rangs[0].length) / 2) && (!best || d < best.d)) best = { d, ligne, i, a: a.nom, b: b.nom };
+  }
+  return best;
+}
+function barrePaire() {
+  const bx = $('apPaire');
+  bx.closest('.apercu').classList.toggle('a-paire', !!paireAp);
+  if (!paireAp) { bx.hidden = true; bx.innerHTML = ''; delete bx.dataset.paire; return; }
+  const { a, b } = paireAp, val = p.crenages.get(a + ' ' + b) || 0, cle = a + ' ' + b;
+  // la même paire : on ne met à jour que la valeur, pour garder le bouton sous le doigt et le focus
+  if (bx.dataset.paire !== cle) {
+    bx.dataset.paire = cle; bx.hidden = false;
+    bx.innerHTML = `<canvas class="ap-p-vue" aria-hidden="true"></canvas><b class="ap-p-nom sr">${ESC(a)} ${ESC(b)}</b>
+    <span class="ap-p-reg"><button data-d="-1" aria-label="Closer" data-astuce="Closer|One pixel less between ${ESC(a)} and ${ESC(b)}."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button><output aria-live="polite"></output><button data-d="1" aria-label="Apart" data-astuce="Apart|One pixel more between ${ESC(a)} and ${ESC(b)}."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button></span>
+    <button class="ap-p-raz">Reset</button><button class="ap-p-x" aria-label="Close" data-astuce="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
+    const regler = (n) => { const t = reglerCrenage(p, a, b, Math.max(-20, Math.min(20, n))); if (t != null) changer(t); };
+    bx.querySelectorAll('[data-d]').forEach((bt) => { bt.onclick = () => regler((p.crenages.get(cle) || 0) + +bt.dataset.d); });
+    bx.querySelector('.ap-p-raz').onclick = () => regler(0);
+    bx.querySelector('.ap-p-x').onclick = () => { paireAp = null; barrePaire(); apercu(); };
+  }
+  bx.querySelector('output').textContent = `${val > 0 ? '+' + val : val === 0 ? '0' : '−' + -val} px`;
+  bx.querySelector('.ap-p-raz').hidden = !val;
+  dessinerLigne(bx.querySelector('canvas'), `${a}${b}${a}${b}`, 2, v('--encre'));
+}
+{
+  const cv = document.querySelector('.apercu canvas');
+  cv.addEventListener('click', (e) => { paireAp = paireSous(e); apercu(); if (!paireAp) barrePaire(); });
+  cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') cv.style.cursor = paireSous(e) ? 'col-resize' : ''; });
 }
 document.querySelectorAll('[data-chips]').forEach((box) => {
   box.innerHTML = ESSAIS.map(([m, n]) => `<button data-mode="${m}" title="${m === 'auto' ? 'Words with the glyph you are drawing' : n}">${n}</button>`).join('');
@@ -1131,6 +1188,23 @@ async function ouvrirFichier(f, tous = [f]) {
 }
 $('fichierIn').onchange = () => { const fs_ = [...$('fichierIn').files]; $('fichierIn').value = ''; if (fs_.length) ouvrirFichier(fs_.find((x) => !/\.png$/i.test(x.name)) || fs_[0], fs_); };
 
+/* Fusionner (veille 20, validé) : les glyphes d'une autre police qui manquent à celle-ci sont
+ * ajoutés à la fin, avec une note qui dit d'où ils viennent. Rien n'est remplacé ; Annuler défait tout. */
+$('fusionIn').onchange = async () => {
+  const f = $('fusionIn').files[0]; $('fusionIn').value = '';
+  if (!f) return;
+  const t = importer(f.name, await f.text()) || await f.text();
+  const q = lire(t);
+  if (!q.glyphes.size) { dire('No glyph found in ' + f.name + '.'); return; }
+  const r = fusionner(p, q, f.name);
+  if (r.erreur) { dire(r.erreur); return; }
+  if (!r.texte) { dire(`${f.name} has no glyph that this font is missing.`); return; }
+  changer(r.texte);
+  const lq = q.meta.license, lp = p.meta.license;
+  const vus = r.ajoutes.filter((n) => [...n].length === 1).slice(0, 12).join(' ');
+  dire(`${r.ajoutes.length} glyph${r.ajoutes.length > 1 ? 's' : ''} added from ${f.name}${vus ? ': ' + vus : ''}${r.ajoutes.length > 12 ? ` and ${r.ajoutes.length - 12} more` : ''}.${lq && lq !== lp ? ` Its license is ${lq}, this font's is ${lp || 'not set'}: check that both allow mixing.` : ''} ${MOD}Z undoes it.`);
+};
+
 async function importerBMFont(f, tous) {
   const t = await f.text();
   const fo = lireBMFont(t);
@@ -1247,6 +1321,7 @@ const MENUS = [
   ['File', [
     ['New font…', ALT + 'N', () => ouvrirNouveau()],
     ['Open…', MOD + 'O', () => $('fichierIn').click()],
+    ['Merge a font…', '', () => $('fusionIn').click()],
     ['Save source (.txt)', MOD + 'S', () => telecharger(`${FICHIER}.txt`, texte)],
     ['Rename file…', '', () => renommerFichier()],
     ['Save a version…', '', () => enregistrerVersion()],

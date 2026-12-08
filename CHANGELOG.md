@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.14.0 (December 2026)
+
+- Kerning in one click: in the preview, click between two letters, then − or + moves them one
+  pixel closer or apart. The `kern` line is written into the source; Reset removes it.
+- Fixed width: set it in the Font tab and a blue guide marks that width on the sheet; Checks lists
+  every glyph of another width. New optional key `fixed-width` in the format.
+- File > Merge a font: adds the glyphs another font of the same height has and this one lacks,
+  never replacing a glyph, with a note saying where they come from, its author and its license.
+
 ## 0.13.2 (December 2026)
 
 - Arduino: the Adafruit GFX header now carries every character up to U+00FF (é, ü, ñ, ß...), and

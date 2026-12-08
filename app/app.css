@@ -1278,3 +1278,20 @@ body:not(.vue-biblio) .biblio { display: none; }
 @media (max-width: 1099px) { .apercu .ap-tete { flex-direction: row; } }
 /* téléphone : huit choix en deux rangées de quatre, cases égales, tout visible */
 @media (max-width: 599px) { .ap-tete .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; } .ap-tete .chips button { padding-inline: 2px; } }
+
+/* Crénage d'un clic : la barre de la paire choisie, sous l'aperçu */
+.apercu canvas { touch-action: manipulation; }
+.ap-paire { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 4px 0; }
+.ap-paire[hidden] { display: none; }
+.ap-p-vue { flex: none; image-rendering: pixelated; }
+.ap-p-reg { display: inline-flex; align-items: center; border: 1px solid var(--trait-fort); border-radius: 999px; height: 36px; margin-left: 6px; }
+.ap-p-reg button, .ap-p-x { width: 36px; height: 36px; display: grid; place-items: center; border: 0; background: none; color: var(--encre); border-radius: 999px; cursor: pointer; }
+.ap-p-reg button:hover, .ap-p-x:hover { background: var(--fond, #f2f2f0); }
+.ap-paire svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; }
+.ap-p-reg output { min-width: 52px; text-align: center; font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--encre); }
+.ap-p-raz { height: 36px; padding: 0 12px; border: 0; background: none; color: var(--gris); font: inherit; font-size: 13px; cursor: pointer; border-radius: 999px; }
+.ap-p-raz:hover { color: var(--encre); }
+.ap-p-raz[hidden] { display: none; }
+/* sur téléphone, la barre de la paire prend la place des échantillons : la bande des lettres la cacherait */
+@media (max-width: 599px) { .apercu.a-paire .ap-tete { display: none; } .ap-paire { padding-top: 0; } }
+.ap-p-x { margin-left: auto; }

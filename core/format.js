@@ -94,7 +94,7 @@ export function grille(p, nom, prof = 0) {
   return out.map((r) => r.join(''));
 }
 
-const NOMBRES = new Set(['ascent', 'descent', 'cap-height', 'x-height', 'spacing']);
+const NOMBRES = new Set(['ascent', 'descent', 'cap-height', 'x-height', 'spacing', 'fixed-width']);
 export function hauteur(p) { return (p.meta.ascent || 9) + (p.meta.descent ?? 2); }
 
 /** Une case vide (le carré creux des vieux écrans), pour une lettre absente. */
@@ -316,6 +316,36 @@ export function ajouterGlyphe(p, nom, rangs) {
   lignes.splice(fin + 1, 0, '', `${nom}:`, ...r);
   return lignes.join('\n');
 }
+/** Fusionner : ajouter à `p` les glyphes de `q` qui lui manquent, sans jamais remplacer un glyphe
+ * existant. Les compositions venues de `q` emportent les pièces qui leur manquent, et les paires de
+ * crénage dont les deux lettres sont nouvelles suivent. Une note dit d'où vient le bloc ajouté, avec
+ * l'auteur et la licence de `q`. Renvoie { texte, ajoutes, erreur }. */
+export function fusionner(p, q, nomQ = 'another font') {
+  if (hauteur(p) !== hauteur(q) || (p.meta.ascent || 9) !== (q.meta.ascent || 9)) {
+    return { erreur: `${nomQ} is ${hauteur(q)} px tall with ${q.meta.ascent || 9} above the baseline; this font is ${hauteur(p)} px with ${p.meta.ascent || 9}. Fonts merge only at the same height and baseline.` };
+  }
+  const a = (n) => p.glyphes.has(n) || p.composes.has(n);
+  const dessin = new Set([...q.glyphes.keys()].filter((n) => !a(n)));
+  const composes = [...q.composes.keys()].filter((n) => !a(n) && !dessin.has(n));
+  // une composition nouvelle a besoin de ses pièces : celles qui manquent à p viennent de q
+  for (const n of composes) for (const s of q.composes.get(n)) if (!a(s.nom) && q.glyphes.has(s.nom)) dessin.add(s.nom);
+  const ajoutes = [...dessin, ...composes];
+  if (!ajoutes.length) return { texte: null, ajoutes };
+  const bloc = (n) => { const g = q.glyphes.get(n); return q.lignes.slice(g.debut, (g.rangs.at(-1) ?? g.debut) + 1); };
+  const ligneCompo = (n) => q.lignes.find((l) => sansCommentaire(l).trim().startsWith(n + ' =')) || '';
+  const neuf = new Set(ajoutes);
+  const kerns = [...q.crenages].filter(([k]) => k.split(' ').every((n) => neuf.has(n)) && !p.crenages.has(k)).map(([k, v]) => `kern ${k} ${v}`);
+  const qui = [q.meta.name || nomQ, q.meta.author && 'by ' + q.meta.author].filter(Boolean).join(' ');
+  const lignes = [...p.lignes];
+  while (lignes.length && !lignes.at(-1).trim()) lignes.pop();
+  lignes.push('', `// Merged from ${qui}${q.meta.license ? ', license ' + q.meta.license : ''}. The glyphs below come from it.`);
+  for (const n of [...q.glyphes.keys()].filter((n) => dessin.has(n))) lignes.push('', ...bloc(n));
+  if (composes.length) lignes.push('', ...composes.map(ligneCompo).filter(Boolean));
+  if (kerns.length) lignes.push('', ...kerns);
+  lignes.push('');
+  return { texte: lignes.join('\n'), ajoutes };
+}
+
 /** Supprimer un glyphe (son bloc et la ligne vide qui suit). */
 export function supprimerGlyphe(p, nom) {
   const g = p.glyphes.get(nom);
@@ -341,6 +371,23 @@ export function renommerGlyphe(p, ancien, nouveau) {
     if (/^kern\s/.test(t) || /^\S+\s*=/.test(t)) return l.replace(mot, (m, a) => a + nouveau);
     return l;
   }).join('\n');
+}
+
+/** Régler l'écart d'une paire (crénage) : la ligne `kern a b n` est réécrite en gardant sa note,
+ * retirée si l'écart revient à 0, sinon ajoutée après les autres paires (à la fin s'il n'y en a pas). */
+export function reglerCrenage(p, a, b, valeur) {
+  const lignes = [...p.lignes];
+  const i = lignes.findIndex((l) => { const m = sansCommentaire(l).trim().match(/^kern\s+(\S+)\s+(\S+)\s+-?\d+$/); return m && m[1] === a && m[2] === b; });
+  if (i >= 0) {
+    if (valeur) lignes[i] = lignes[i].replace(/^(\s*kern\s+\S+\s+\S+\s+)-?\d+/, `$1${valeur}`); else lignes.splice(i, 1);
+    return lignes.join('\n');
+  }
+  if (!valeur) return null;
+  let apres = -1;
+  lignes.forEach((l, k) => { if (/^kern\s/.test(sansCommentaire(l).trim())) apres = k; });
+  if (apres >= 0) lignes.splice(apres + 1, 0, `kern ${a} ${b} ${valeur}`);
+  else { while (lignes.length && !lignes.at(-1).trim()) lignes.pop(); lignes.push('', `kern ${a} ${b} ${valeur}`, ''); }
+  return lignes.join('\n');
 }
 
 /** Changer un réglage de la police (name, author, license, version, spacing…) :
