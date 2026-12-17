@@ -1,8 +1,9 @@
 {
   "name": "hashfont",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "description": "A pixel font editor and an open library of free pixel fonts, each glyph written as # and . in plain text. Draw in the browser, review changes in git, let your AI agent draw with you, export TTF, WOFF2, BDF and more. No dependencies.",
   "type": "module",
+  "mcpName": "io.github.TristanUlrich/hashfont",
   "bin": {
     "hashfont": "cli/hashfont.mjs"
   },
@@ -10,11 +11,15 @@
     "app",
     "core",
     "cli",
+    "mcp",
     "fonts",
     "skill",
     "docs/FORMAT.md",
     "AGENTS.md",
-    "index.html"
+    "docs/MCP.md",
+    "server.json",
+    "NOTICE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=18"
@@ -39,6 +44,9 @@
     "yaff",
     "pixel-art",
     "ai-agents",
-    "agent-skills"
+    "agent-skills",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol"
   ]
 }

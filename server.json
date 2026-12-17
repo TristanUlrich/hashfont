@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.TristanUlrich/hashfont",
+  "title": "hashfont",
+  "description": "Draw, check, render and export pixel fonts written as # and . in plain text.",
+  "websiteUrl": "https://tristanulrich.github.io/hashfont/",
+  "repository": {
+    "url": "https://github.com/TristanUlrich/hashfont",
+    "source": "github"
+  },
+  "version": "0.15.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "registryBaseUrl": "https://registry.npmjs.org",
+      "identifier": "hashfont",
+      "version": "0.15.0",
+      "transport": { "type": "stdio" },
+      "packageArguments": [
+        { "type": "positional", "value": "mcp" },
+        {
+          "type": "named",
+          "name": "--root",
+          "description": "Folder the server may read and write fonts in. Default: the folder the client starts it in.",
+          "format": "filepath"
+        }
+      ]
+    }
+  ]
+}

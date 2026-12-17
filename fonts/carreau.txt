@@ -1811,6 +1811,36 @@ ring:
 ##
 ##
 
+ï:
+......
+......
+......
+##..##
+......
+..##..
+..##..
+..##..
+..##..
+..##..
+..##..
+......
+......
+
+Ï:
+......
+##..##
+......
+.####.
+..##..
+..##..
+..##..
+..##..
+..##..
+..##..
+.####.
+......
+......
+
 // Accented letters: the letter, then the mark, centred above.
 à = a + grave
 â = a + circumflex
@@ -1823,7 +1853,6 @@ ring:
 ê = e + circumflex
 ë = e + dieresis
 î = dotless-i + circumflex
-ï = dotless-i + dieresis
 í = dotless-i + acute
 ì = dotless-i + grave
 ô = o + circumflex
@@ -1847,7 +1876,6 @@ ring:
 Ê = E + circumflex up 2
 Ë = E + dieresis up 2
 Î = I + circumflex up 2
-Ï = I + dieresis up 2
 Í = I + acute up 2
 Ì = I + grave up 2
 Ô = O + circumflex up 2
