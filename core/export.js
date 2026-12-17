@@ -136,7 +136,10 @@ export function ttf(p) {
   // cmap : des plages où codes et glyphes se suivent (format 12, tout Unicode, et format 4 pour
   // le plan de base). Un segment par caractère dépassait la taille d'une table format 4 au-delà
   // de 8 000 caractères environ, et Chrome refusait alors la police (corrigé le 3 décembre 2026).
-  const paires = items.map((it, gid) => [it.code, gid]).filter(([c]) => c !== null && c <= 0x10ffff).sort((a, b) => a[0] - b[0]);
+  const paires = items.map((it, gid) => [it.code, gid]).filter(([c]) => c !== null && c <= 0x10ffff);
+  // l'espace insécable (« 5 € », guillemets français) prend le dessin de l'espace s'il n'a pas le sien
+  { const sp = paires.find(([c]) => c === 32); if (sp && !paires.some(([c]) => c === 0xa0)) paires.push([0xa0, sp[1]]); }
+  paires.sort((a, b) => a[0] - b[0]);
   const plages = [];
   for (const [c, g] of paires) {
     const d = plages.at(-1);

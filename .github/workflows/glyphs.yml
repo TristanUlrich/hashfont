@@ -1,0 +1,16 @@
+name: glyphs
+# Comments on each pull request with the glyphs that changed, drawn before and after.
+# pull_request_target lets it comment on pull requests from forks; it checks out this
+# repository's own code and reads the pull request's fonts as plain text, never runs them.
+on: pull_request_target
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  diff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: ./

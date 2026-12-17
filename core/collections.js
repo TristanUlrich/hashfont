@@ -47,7 +47,7 @@ export const COLLECTIONS = [
     regle: 'The text-mode fonts of IBM PCs and compatibles, from CGA to VGA.',
     exemple: 'C:\\> DIR /W', modele: 'pxplus-ibm-vga-8x16',
     garde: (f) => !!f.collection },
-  { id: 'minuscule', titre: 'Tiny', pour: 'tiny text', page: 'tiny-6-pixels',
+  { id: 'minuscule', titre: 'Tiny', pour: 'tiny text', page: 'tiny-6-pixels', precise: '6 pixels or less',
     regle: '6 px tall or less, all of printable ASCII.',
     exemple: 'Tiny but readable 0123', modele: 'tom-thumb',
     garde: (f) => f.height <= 6 && ascii(f) },

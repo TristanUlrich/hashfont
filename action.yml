@@ -1,0 +1,25 @@
+name: hashfont diff
+description: Comment on a pull request with the glyphs of each hashfont font that changed, drawn before and after.
+branding:
+  icon: type
+  color: gray-dark
+inputs:
+  fonts:
+    description: Which files to look at, as a git pathspec.
+    default: '*.txt'
+  token:
+    description: Token allowed to comment on the pull request.
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        FONTS: ${{ inputs.fonts }}
+        BASE: ${{ github.event.pull_request.base.sha }}
+        HEAD: ${{ github.event.pull_request.head.sha }}
+        PR: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+        CLI: ${{ github.action_path }}/cli/hashfont.mjs
+      run: sh "${{ github.action_path }}/action/comment.sh"

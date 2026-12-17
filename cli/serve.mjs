@@ -32,6 +32,7 @@ if (!existsSync(fichier)) {
 // Un jeton tiré au hasard à chaque lancement : seule la page ouverte par cette commande
 // le connaît, donc seule elle peut lire et écrire le fichier.
 const jeton = randomBytes(16).toString('hex');
+const BIBLIOTHEQUE = (process.env.HASHFONT_LIBRARY_URL || 'https://tristanulrich.github.io/hashfont-library/').replace(/\/?$/, '/');
 const SERVIS = ['/app/', '/core/', '/fonts/', '/docs/'];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.md': 'text/plain; charset=utf-8', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const clients = new Set();
@@ -72,8 +73,10 @@ async function repondre(req, res) {
   if (url.pathname.startsWith('/api/') && (req.headers['x-hashfont-token'] || url.searchParams.get('t')) !== jeton) { res.writeHead(403); return res.end('missing token'); }
   if (url.pathname === '/api/font') {
     if (req.method === 'PUT') {
-      let corps = '';
-      for await (const morceau of req) { corps += morceau; if (corps.length > 4e6) { res.writeHead(413); return res.end(); } }
+      // les morceaux sont gardés en octets et décodés d'un coup : un caractère coupé entre deux morceaux resterait sinon abîmé
+      const morceaux = []; let taille = 0;
+      for await (const morceau of req) { morceaux.push(morceau); taille += morceau.length; if (taille > 64e6) { res.writeHead(413); return res.end(); } }
+      const corps = Buffer.concat(morceaux).toString('utf8');
       if (!/:\s*$/m.test(corps)) { res.writeHead(400); return res.end('not a font file'); }
       dernierEcrit = corps;
       await writeFile(fichier, corps);
@@ -91,6 +94,23 @@ async function repondre(req, res) {
     return;
   }
   let chemin;
+  // la bibliothèque et les mentions légales vivent sur le site public : les demander là-bas, pour que
+  // l'onglet Library marche aussi dans l'éditeur ouvert par « hashfont edit » ou par un agent
+  if (url.pathname === '/legal.html') { res.writeHead(302, { location: 'https://tristanulrich.github.io/hashfont/legal.html' }); return res.end(); }
+  if (url.pathname.startsWith('/hashfont-library/')) {
+    const reste = url.pathname.slice('/hashfont-library/'.length);
+    if (!/^[A-Za-z0-9._\/-]*$/.test(reste) || reste.split('/').some((x) => x === '..' || x === '.')) { res.writeHead(400); return res.end(); }
+    try {
+      const r = await fetch(BIBLIOTHEQUE + reste, { signal: AbortSignal.timeout(30000), redirect: 'error' });
+      if (!r.ok) { res.writeHead(r.status === 404 ? 404 : 502); return res.end(); }
+      const taille = +r.headers.get('content-length') || 0;
+      if (taille > 64e6) { res.writeHead(502); return res.end('too large'); }
+      const corps = Buffer.from(await r.arrayBuffer());
+      if (corps.length > 64e6) { res.writeHead(502); return res.end('too large'); }
+      res.writeHead(200, { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-cache' });
+      return res.end(corps);
+    } catch { res.writeHead(502); return res.end('the library could not be reached'); }
+  }
   try { chemin = normalize(join(racine, decodeURIComponent(url.pathname))); } catch { res.writeHead(400); return res.end(); }
   if (!chemin.startsWith(racine + sep) || !SERVIS.some((d) => (chemin + sep).startsWith(join(racine, d)))) { res.writeHead(404); return res.end('not found'); }
   try {
@@ -102,6 +122,10 @@ async function repondre(req, res) {
   } catch { res.writeHead(404); res.end('not found'); }
 }
 
+serveur.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${port} is already in use (another hashfont edit?). Stop it, or pick another port: --port 7799` : `Could not start the server: ${e.message}`);
+  process.exit(1);
+});
 serveur.listen(port, ecoute, () => {
   const adresse = `http://localhost:${port}/app/?t=${jeton}`;
   console.log(`\n  Editing ${fichier}\n  ${adresse}\n`);

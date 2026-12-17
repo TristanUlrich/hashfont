@@ -1,19 +1,20 @@
 /* Contrôler une police : chaque problème a un niveau, une ligne du fichier et une
  * phrase qui dit quoi faire. Le même contrôle sert l'éditeur, la ligne de commande
  * et les agents IA (sortie JSON), pour qu'un agent puisse corriger seul jusqu'à zéro. */
-import { grille, hauteur, couverture } from './format.js';
+import { grille, hauteur, couverture, JEUX_PLUS } from './format.js';
 
 export function controler(p) {
   const out = [];
   const ajoute = (niveau, code, ligne, glyphe, message) => out.push({ niveau, code, ligne, glyphe, message });
-  for (const e of p.erreurs) ajoute('error', 'syntax', e.ligne, null, e.message || `Cannot read this line: "${String(e.texte || '').trim().slice(0, 80)}". Rows use only # and .; a glyph starts with "name:".`);
+  for (const e of p.erreurs) ajoute('error', e.code || 'syntax', e.ligne, e.glyphe || null, e.message || `Cannot read this line: "${String(e.texte || '').trim().slice(0, 80)}". Rows use only # and .; a glyph starts with "name:".`);
   const H = hauteur(p);
   for (const k of ['ascent', 'descent', 'cap-height', 'x-height']) if (p.meta[k] === undefined) ajoute('warn', 'metric-missing', 1, null, `"${k}" is not set; a default is used. Add a line like "${k}  7".`);
   if (!p.meta.license) ajoute('warn', 'license-missing', 1, null, 'No license. Add "license  OFL-1.1" (or your choice) so people know how they may use the font.');
   for (const [n, g] of p.glyphes) {
-    if (g.rangs.length !== H) ajoute('error', 'height', g.debut + 1, n, `${n} has ${g.rangs.length} rows, the font has ${H} (ascent + descent). Add or remove rows.`);
+    if (g.rangs.length !== H) ajoute('error', 'height', g.debut + 1, n, `${n} has ${g.rangs.length} row${g.rangs.length === 1 ? '' : 's'}, the font has ${H} (ascent + descent). Add or remove rows.`);
     const r = g.rangs.map((i) => p.lignes[i].trim());
-    if (new Set(r.map((x) => x.length)).size > 1) ajoute('error', 'width', g.debut + 1, n, `${n} has rows of different widths. Every row of a glyph must have the same length.`);
+    // la lecture du fichier signale déjà les rangées de largeurs différentes : ne pas le dire deux fois
+    if (new Set(r.map((x) => x.length)).size > 1 && !p.erreurs.some((e) => e.ligne === g.debut + 1)) ajoute('error', 'width', g.debut + 1, n, `${n} has rows of different widths. Every row of a glyph must have the same length.`);
     const encre = r.join('').includes('#');
     if (!encre && n !== 'space' && !/^\s$/.test(n)) ajoute('warn', 'empty', g.debut + 1, n, `${n} is empty: it will show as a blank space.`);
     if (encre && p.meta.ascent !== undefined) {
@@ -53,8 +54,39 @@ export function controler(p) {
     if (gx && gy && gx.join() === gy.join()) ajoute('info', 'look-alike', p.glyphes.get(y).debut + 1, y, `${x} and ${y} are drawn exactly the same, so readers cannot tell them apart. Change one pixel in one of them.`);
   }
   for (const [n, c] of p.composes) for (const s of c) if (!p.glyphes.has(s.nom) && !p.composes.has(s.nom)) ajoute('error', 'component-missing', 1, n, `${n} is made of "${s.nom}", which is not in the font.`);
+  // une pièce posée hors de la grille disparaît sans bruit : au-dessus (un accent de capitale trop haut,
+  // il ne se voit plus du tout) c'est un avertissement ; sur les côtés, une info, sauf pour une marque
+  // simplement plus large que la lettre (l'accent d'un i étroit), rognée exprès
+  const hautes = [], cotes = [];
+  for (const [n, c] of p.composes) {
+    const base = grille(p, c[0].nom);
+    if (!base) continue;
+    const w = base[0].length;
+    for (const s of c.slice(1)) {
+      const m = grille(p, s.nom);
+      if (!m) continue;
+      const ox = Math.round((w - m[0].length) / 2) + s.dx;
+      let haut = 0, cote = false, encre = 0, cache = 0;
+      m.forEach((r, y) => [...r].forEach((v, x) => { if (v !== '#') return; encre++; const yy = y + s.dy, xx = x + ox; if (yy < 0 || yy >= H) { haut = Math.max(haut, yy < 0 ? -yy : 1); cache++; } else if (xx < 0 || xx >= w) { cache++; if (m[0].length <= w) cote = true; } }));
+      // une marque entièrement rognée (deux points de tréma plus larges qu'un ı étroit) disparaît : avertir
+      if (haut) hautes.push({ n, haut }); else if (encre && cache === encre) hautes.push({ n, haut: 0 }); else if (cote) cotes.push({ n });
+    }
+  }
+  const ligneDe = (n) => p.lignes.findIndex((l) => l.trim().startsWith(n + ' =')) + 1 || 1;
+  const liste = (L) => `${L.slice(0, 12).map((x) => x.n).join(' ')}${L.length > 12 ? ' …' : ''}`;
+  if (hautes.length) {
+    const h = Math.max(...hautes.map((x) => x.haut));
+    ajoute('warn', 'mark-off-grid', ligneDe(hautes[0].n), hautes[0].n, `${hautes.length === 1 ? 'A mark falls' : `Marks of ${hautes.length} composed glyphs fall`} outside the grid and ${hautes.length === 1 ? 'does' : 'do'} not show (${liste(hautes)}). ${h ? `Add ${h} row${h > 1 ? 's' : ''} above (raise ascent by ${h}), or lower the mark with a smaller "up".` : 'A mark wider than its letter is cut away: draw the letter wider or the mark narrower.'}`);
+  }
+  if (cotes.length) ajoute('info', 'mark-cut', ligneDe(cotes[0].n), cotes[0].n, `${cotes.length === 1 ? 'A mark is' : `Marks of ${cotes.length} composed glyphs are`} pushed past the side of the letter and cut (${liste(cotes)}). Move it back with a smaller left or right.`);
+  // une composition qui revient sur elle-même (p = q + …, q = p + …) ne se dessine jamais
+  const boucle = (n) => { const vus = new Set(), pile = [...(p.composes.get(n) || []).map((s) => s.nom)]; while (pile.length) { const x = pile.pop(); if (x === n) return true; if (vus.has(x)) continue; vus.add(x); for (const s of p.composes.get(x) || []) pile.push(s.nom); } return false; };
+  const enBoucle = [...p.composes.keys()].filter(boucle);
+  if (enBoucle.length) ajoute('error', 'component-cycle', p.lignes.findIndex((l) => l.trim().startsWith(enBoucle[0] + ' =')) + 1 || 1, enBoucle[0], `${enBoucle.slice(0, 12).join(' ')} ${enBoucle.length === 1 ? 'is built from itself' : 'are built from each other'}, so ${enBoucle.length === 1 ? 'it never shows' : 'they never show'}. Build a composed glyph from drawn glyphs only.`);
   for (const [k] of p.crenages) for (const n of k.split(' ')) if (!p.glyphes.has(n) && !p.composes.has(n)) ajoute('warn', 'kern-missing', 1, n, `Kerning pair "${k}" uses "${n}", which is not in the font.`);
-  for (const c of couverture(p)) if (c.manque.length && c.manque.length <= 12) ajoute('info', 'coverage', 1, null, `${c.nom}: ${c.ok} of ${c.total}. Missing ${c.manque.map((x) => (x === ' ' ? 'space' : x)).join(' ')}.`);
+  // une langue au-delà de Latin-1 ne se signale que si la police en a commencé les lettres propres
+  const commencee = (nom) => !['Polish', 'Czech', 'Turkish', 'Vietnamese'].includes(nom) || JEUX_PLUS[nom].some((ch) => ch.codePointAt(0) > 0xff && (p.glyphes.has(ch) || p.composes.has(ch)));
+  for (const c of couverture(p, JEUX_PLUS)) if (c.manque.length && c.manque.length <= 12 && c.ok > c.total / 2 && commencee(c.nom)) ajoute('info', 'coverage', 1, null, `${c.nom}: ${c.ok} of ${c.total}. Missing ${c.manque.map((x) => (x === ' ' ? 'space' : x)).join(' ')}.`);
   const ordre = { error: 0, warn: 1, info: 2 };
   return out.sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.ligne - b.ligne);
 }

@@ -5,17 +5,29 @@ permissions:
 jobs:
   fonts:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 20
-      - name: Check the demo font
-        run: node cli/hashfont.mjs check fonts/carreau.txt
+          node-version: ${{ matrix.node }}
+      - name: Check the demo fonts
+        run: |
+          node cli/hashfont.mjs --version
+          for f in fonts/carreau*.txt; do node cli/hashfont.mjs check "$f"; done
       - name: Build every format
         run: node cli/hashfont.mjs build fonts/carreau.txt -o dist
+      - name: Read the BDF and YAFF exports back
+        run: |
+          node cli/hashfont.mjs import dist/carreau.bdf -o dist/from-bdf.txt
+          node cli/hashfont.mjs import dist/carreau.yaff -o dist/from-yaff.txt
+          node cli/hashfont.mjs check dist/from-bdf.txt
+      - name: The MCP server, both protocol generations and every tool
+        run: node mcp/essai.mjs
       - name: Render a sample
         run: node cli/hashfont.mjs render fonts/carreau.txt "Sphinx of black quartz" -o dist/sample.png
       - name: Validate the TrueType and WOFF2 files with fontTools

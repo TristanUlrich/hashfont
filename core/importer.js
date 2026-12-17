@@ -25,6 +25,8 @@ function mesurer(glyphes, ascent) {
   return { cap: haut('H') ?? haut('I'), x: haut('x') ?? haut('o') };
 }
 
+// la licence écrite par l'export (COPYRIGHT en BDF, notice en YAFF) revient à l'import quand c'est bien une licence
+const licenceLue = (s) => (s && /\b(OFL|SIL|MIT|BSD|CC[ -]?BY|CC0|Apache|GPL|Unlicense|WTFPL|public domain)\b/i.test(s) ? String(s).replace(/^"|"$/g, '').slice(0, 80) : '');
 export function depuisBDF(texte, { licence, auteur } = {}) {
   const L = texte.split(/\r?\n/);
   const props = {};
@@ -82,7 +84,7 @@ export function depuisBDF(texte, { licence, auteur } = {}) {
   if (!glyphes.has('space')) glyphes.set('space', Array.from({ length: H }, () => '.'.repeat(Math.max(2, Math.round((bbox ? bbox[0] : 6) / 2)))));
   const m = mesurer(glyphes, ascent);
   return ecrire({
-    nom: props.FAMILY_NAME || 'Imported', auteur: auteur || props.FOUNDRY || '', licence: licence || '',
+    nom: props.FAMILY_NAME || 'Imported', auteur: auteur || props.FOUNDRY || '', licence: licence || licenceLue(props.COPYRIGHT),
     ascent, descent, cap: +(props.CAP_HEIGHT || m.cap || 0), x: +(props.X_HEIGHT || m.x || 0), espacement: 0, glyphes,
     note: 'imported from BDF',
   });
@@ -126,7 +128,7 @@ export function depuisYAFF(texte, { licence, auteur } = {}) {
   const m = mesurer(glyphes, ascent);
   if (!glyphes.has('space')) glyphes.set('space', Array.from({ length: H }, () => '...'));
   return ecrire({
-    nom: props.family || props.name || 'Imported', auteur: auteur || props.author || props.foundry || '', licence: licence || '',
+    nom: props.family || props.name || 'Imported', auteur: auteur || props.author || props.foundry || '', licence: licence || licenceLue(props.notice),
     ascent, descent, cap: +(props['cap-height'] || m.cap || 0), x: +(props['x-height'] || m.x || 0), espacement: +(props['right-bearing'] || 0), glyphes,
     note: 'imported from YAFF',
   });

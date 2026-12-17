@@ -7,7 +7,7 @@ const RANGEE = /^[#.]+$/;
 
 /* Un commentaire // commence en début de ligne, ou après un espace. Parcours linéaire : une
  * expression régulière ici repartait de chaque espace et gelait sur une longue ligne. */
-function sansCommentaire(b) {
+export function sansCommentaire(b) {
   let j = b.indexOf('//');
   if (j < 0) return b;
   if (!b.slice(0, j).trim()) return '';
@@ -64,7 +64,7 @@ export function lire(texte) {
   });
   for (const g of glyphes.values()) {
     const ws = new Set(g.rangs.map((r) => lignes[r].trim().length));
-    if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: g.nom, message: `The rows of ${g.nom} have different lengths: every row of a glyph must be as wide as the others.` });
+    if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: g.nom, glyphe: g.nom, code: 'width', message: `The rows of ${g.nom} have different lengths: every row of a glyph must be as wide as the others.` });
   }
   return { lignes, meta, glyphes, composes, crenages, erreurs };
 }
@@ -297,9 +297,21 @@ export const JEUX = {
   Spanish: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáéíóúñüÁÉÍÓÚÑÜ¿¡'],
   Portuguese: [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZáâãàçéêíóôõúÁÂÃÀÇÉÊÍÓÔÕÚ'],
 };
-export function couverture(p) {
+// d'autres langues, pour le contrôle et les agents (le panneau de l'éditeur garde les cinq premières)
+const viet = (() => { const b = 'aăâeêioôơuưy', t = ['', '\u0300', '\u0309', '\u0303', '\u0301', '\u0323']; const s = [...b].flatMap((c) => t.map((x) => (c + x).normalize('NFC'))); return [...s, ...s.map((c) => c.toUpperCase()), 'đ', 'Đ']; })();
+const AZ = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+export const JEUX_PLUS = {
+  ...JEUX,
+  Polish: [...AZ + 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ'],
+  Czech: [...AZ + 'áčďéěíňóřšťúůýžÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ'],
+  Turkish: [...AZ + 'çğıöşüÇĞİÖŞÜ'],
+  Vietnamese: [...new Set([...AZ, ...viet])],
+  Greek: [...'αβγδεζηθικλμνξοπρστυφχψωςάέήίόύώΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ'],
+  Russian: [...'абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'],
+};
+export function couverture(p, jeux = JEUX) {
   const a = (ch) => p.glyphes.has(nomDe(ch)) || p.composes.has(ch);
-  return Object.entries(JEUX).map(([nom, cs]) => {
+  return Object.entries(jeux).map(([nom, cs]) => {
     const manque = cs.filter((c) => !a(c));
     return { nom, total: cs.length, ok: cs.length - manque.length, manque };
   });

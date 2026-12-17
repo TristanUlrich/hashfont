@@ -1,7 +1,7 @@
 # The hashfont format
 
-A whole font is one plain text file. You can read it, edit it in any editor, review it
-in a pull request, and an AI agent can write it.
+A whole font is one text file. You can read it, edit it in any editor and review it in a
+pull request, and an AI agent can write it.
 
 ## A complete example
 

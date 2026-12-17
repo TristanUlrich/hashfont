@@ -128,7 +128,7 @@ export function adafruitGFX(p, opts = {}) {
   const vu = (cp) => (cp >= 0x20 && cp < 0x7f && cp !== 0x5c ? `'${String.fromCharCode(cp)}'` : `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`);
   return `// ${sur(p.meta.name) || 'Pixel'}, ${H} pixels tall, for the Adafruit GFX library (Arduino, ESP32, OLED and TFT screens).
 // Made with hashfont. ${sur(p.meta.license) ? 'License: ' + sur(p.meta.license) + '.' : ''}
-// Use: #include "${ident}.h" then display.setFont(&${ident}); display.setCursor(0, ${A}); display.print("Hello");
+// Use: #include "${opts.fichier || ident}.h" then display.setFont(&${ident}); display.setCursor(0, ${A}); display.print("Hello");
 // Accents: display.print() sends the two UTF-8 bytes of "é" as two characters. hashfontPrint(display, "Café")
 // decodes UTF-8 and draws each character up to U+00FF with one glyph of this font.
 #include <Adafruit_GFX.h>

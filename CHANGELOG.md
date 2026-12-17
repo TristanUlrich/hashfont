@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.15.0 (December 2026)
+
+- MCP server: `hashfont mcp` gives AI agents 20 tools to create, draw, transform, compose, kern,
+  check, render, compare, undo, derive, export, import and merge fonts, search the library and open the
+  live editor. Files stay inside one folder; writes are atomic and refused if the font changed
+  since the agent read it. Speaks both `initialize` clients and the 2026-07-28 stateless protocol.
+  Setup for Claude Code, Cursor, VS Code, Claude Desktop and Codex in `docs/MCP.md`.
+- `hashfont style`: bold, italic, outline and wide versions of a font, also in the editor.
+- `hashfont diff`: the glyphs that changed, before and after, in the terminal, as a PNG or as
+  Markdown; works as a git diff driver and as a GitHub Action that comments on pull requests.
+
+## 0.14.2 (December 2026, never published on npm: these changes ship in 0.15.0)
+
+- `hashfont edit` saves large fonts whole: a character split between two pieces of an upload is
+  no longer damaged, the size limit goes from 4 to 64 MB, and the editor says when a save fails.
+- Command line: `hashfont --version`, a clear error for an unknown command or a busy port,
+  `hashfont help` exits without an error.
+- Library: counts say families where they count families; a warning before building a file for a
+  very large font; a real message when you are offline. Cozette is listed as monospace.
+- Phone: the landing menu fits on one line, export descriptions wrap instead of being cut.
+- Kerning pairs have a name for screen readers.
+- Docs: WOFF2 compression explained the same way everywhere (compressed by the command line, not
+  yet from the editor), a fairer comparison with BitFontMaker2, the CC BY-SA license of the PC
+  fonts named on the home page. The npm package includes NOTICE.
+- CI runs on Node 18, 20 and 22 and reads the BDF and YAFF exports back.
+- Very large fonts (Unifont, CJK) no longer freeze the Export panel: each format is built when you
+  click it (Unifont: the panel answers in about a second instead of 45).
+- Keyboard: a "Skip to the drawing grid" link, and the grid takes focus.
+- A BDF or YAFF exported by hashfont keeps its license when you import it back.
+- README, contributing guide and engine guide rewritten to be shorter and plainer.
+
 ## 0.14.1 (December 2026)
 
 - Use it in: steps for Minecraft, Playdate and TI-84 Plus CE, in the editor and on library pages.

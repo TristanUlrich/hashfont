@@ -7,11 +7,15 @@
  *   hashfont build font.txt [-o dist]    write .ttf .woff2 .bdf .yaff .css .fnt (BMFont) .h (Arduino)
  *   hashfont import font.bdf [-o font.txt]  convert a BDF or YAFF font to hashfont text
  *   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."]  convert a sprite sheet
+ *   hashfont style font.txt bold [-o out.txt]  derive a style: bold, italic, outline or wide
+ *   hashfont diff old.txt new.txt [--png out.png] [--markdown]  draw the glyphs that changed
+ *   hashfont mcp [--root folder]          run the MCP server, for AI agents (docs/MCP.md)
  *
  * Made to be driven by people and by AI agents alike: every command reads and writes
  * plain files, `check --json` gives machine-readable problems, `render` lets an agent
  * look at what it drew. */
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { deflateSync, brotliCompressSync, constants } from 'node:zlib';
 import { join, basename, dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,7 +25,10 @@ import { bdf, yaff, css } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
 import { controler } from '../core/controle.js';
 import { importer, depuisPlanche } from '../core/importer.js';
+import { deriver, STYLES } from '../core/styles.js';
+import { difference, enTexte, resume } from '../core/difference.js';
 import { lirePNG } from './png.mjs';
+import { imageDiff } from './raster.mjs';
 // Brotli for WOFF2: the best level on small fonts; lower levels on large ones, which would
 // otherwise take minutes (a 6 MB font: 5 minutes at 11, 3.5 seconds at 9 for 23 % more bytes)
 export function brotli(u8) {
@@ -32,7 +39,10 @@ export function brotli(u8) {
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const fichier = args.find((a) => a.endsWith('.txt'));
-const aide = () => { console.log(readFileSync0()); process.exit(cmd ? 1 : 0); };
+// une erreur ordinaire (fichier absent, image vide) se dit en une ligne, sans la pile de Node
+const uneErreur = (e) => { console.error(`hashfont: ${e?.code === 'ENOENT' ? `${e.path}: no such file` : e?.code === 'EACCES' || e?.code === 'EPERM' ? `${e.path}: permission denied` : e?.code === 'EISDIR' ? `${e.path} is a folder, not a file` : e?.message || e}`); process.exit(1); };
+process.on('uncaughtException', uneErreur); process.on('unhandledRejection', uneErreur);
+const aide = (erreur) => { (erreur ? console.error : console.log)(readFileSync0()); process.exit(erreur ? 1 : 0); };
 function readFileSync0() { return `hashfont: pixel fonts written as text
 
   hashfont edit  font.txt                open the editor, live-synced with the file
@@ -41,26 +51,77 @@ function readFileSync0() { return `hashfont: pixel fonts written as text
   hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css, .fnt + .png (BMFont), .h (Adafruit GFX)
   hashfont import font.bdf [-o font.txt] convert a BDF or YAFF font
   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "ABC..."] [--scale 4] [--width 4]
-                                         convert a sprite sheet: glyphs in a grid of cells`; }
+                                         convert a sprite sheet: glyphs in a grid of cells
+  hashfont style font.txt bold [-o font-bold.txt]
+                                         derive a style from the drawing: bold, italic, outline or wide
+  hashfont diff old.txt new.txt [--png changes.png] [--markdown]
+                                         draw the glyphs that changed, before and after
+  hashfont mcp [--root folder]           run the MCP server for AI agents (see docs/MCP.md)`; }
 
-/* Un PNG à la main : zlib est fourni par Node. */
-function png(w, h, px) {
+/* Un PNG à la main : zlib est fourni par Node. Gris (1 canal) ou couleur (3). */
+function png(w, h, px, canaux = 1) {
   const crcT = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
   const crc = (b) => { let c = -1; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
   const bloc = (type, data) => { const b = Buffer.alloc(12 + data.length); b.writeUInt32BE(data.length, 0); b.write(type, 4, 'ascii'); data.copy(b, 8); b.writeUInt32BE(crc(b.subarray(4, 8 + data.length)), 8 + data.length); return b; };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 0;
-  const brut = Buffer.alloc((w + 1) * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) brut[y * (w + 1) + 1 + x] = px[y * w + x];
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = canaux === 3 ? 2 : 0;
+  const L = w * canaux, brut = Buffer.alloc((L + 1) * h);
+  for (let y = 0; y < h; y++) brut.set(px.subarray(y * L, (y + 1) * L), y * (L + 1) + 1);
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', ihdr), bloc('IDAT', deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]);
 }
 
-if (!cmd || cmd === 'help' || cmd === '--help') aide();
-if (cmd === 'edit') {
+if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') aide();
+if (cmd === '--version' || cmd === '-v' || cmd === 'version') { console.log(JSON.parse(await readFile(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).version); process.exit(0); }
+if (!['edit', 'import', 'check', 'render', 'build', 'style', 'diff', 'mcp'].includes(cmd)) { console.error(`Unknown command: ${cmd}\n`); aide(true); }
+if (cmd !== 'mcp' && (args.includes('--help') || args.includes('-h'))) aide();
+if (cmd === 'mcp') {
+  await (await import('../mcp/serveur.mjs')).lancer(process.argv.slice(3));
+} else if (cmd === 'edit') {
   process.argv = [process.argv[0], join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs'), ...args];
   await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs')).href);
+} else if (cmd === 'diff') {
+  // two files, or the seven arguments git gives an external diff driver: path old-file old-hex old-mode new-file new-hex new-mode
+  const git = args.length >= 7 && /^[0-9a-f.]+$/.test(args[2]);
+  const [chemin, A, B] = git ? [args[0], args[1], args[4]] : [null, ...args.filter((a) => !a.startsWith('-') && !/\.png$/i.test(a))];
+  if (!A || !B) { console.error('Give the two versions to compare: hashfont diff old.txt new.txt\n'); aide(true); }
+  const lu = async (f) => (f === '/dev/null' ? '' : readFile(f, 'utf8'));
+  const d = difference(await lu(A), await lu(B));
+  if (git && !d.police) {
+    // not a font: the ordinary diff
+    const { spawnSync } = await import('node:child_process');
+    const vu = !args.includes('--no-color') && (process.stdout.isTTY || process.env.GIT_PAGER_IN_USE === 'true');
+    const r = spawnSync('git', ['diff', '--no-index', '--no-ext-diff', `--color=${vu ? 'always' : 'never'}`, A, B], { encoding: 'utf8' });
+    // git names the temporary copies it hands us: put the real path back in the header
+    process.stdout.write((r.stdout || '').split('\n').map((l) => (/^(\x1b\[[\d;]*m)?(diff --git|--- |\+\+\+ )/.test(l)
+      ? l.replace(/diff --git \S+ \S+/, `diff --git a/${chemin} b/${chemin}`).replace(/^((?:\x1b\[[\d;]*m)?--- )(?!\/dev\/null)\S+/, `$1a/${chemin}`).replace(/^((?:\x1b\[[\d;]*m)?\+\+\+ )(?!\/dev\/null)\S+/, `$1b/${chemin}`)
+      : l)).join('\n'));
+    process.exit(0);
+  }
+  const couleur = !args.includes('--no-color') && (args.includes('--color') || process.stdout.isTTY || process.env.GIT_PAGER_IN_USE === 'true');
+  if (args.includes('--markdown')) {
+    if (!d.police) process.exit(0);
+    // the font comes from a pull request: its names must not break out of the code block or the heading
+    const nomF = (opt('--name') || chemin || B).replace(/[`\n\r<>]/g, '');
+    const corps = enTexte(d), fence = '`'.repeat(Math.max(3, ...(corps.match(/`+/g) || []).map((x) => x.length + 1)));
+    console.log(`#### \`${nomF}\`\n${resume(d)}\n` + (d.glyphes.length || d.reglages.length || d.crenages.length ? `\n${fence}text\n${corps}\n${fence}\n` : ''));
+  } else {
+    if (git) console.log(`${couleur ? '\x1b[1m' : ''}hashfont diff ${chemin}: ${resume(d)}${couleur ? '\x1b[0m' : ''}\n`);
+    else console.log(resume(d) + '\n');
+    const t = enTexte(d, { couleur, max: git ? 200 : 60 });
+    if (t) console.log(t);
+  }
+  const sortie = opt('--png');
+  if (sortie) { await writeFile(sortie, imageDiff(d, Math.max(1, Math.min(32, +opt('--scale', 8) || 8)))); console.log(`\nWrote ${sortie}`); }
+} else if (cmd === 'style') {
+  const style = args.find((a) => STYLES[a]);
+  if (!fichier || !style) { console.error(`Give a font and a style: ${Object.keys(STYLES).join(', ')}.\n`); aide(true); }
+  const r = deriver(await readFile(fichier, 'utf8'), style);
+  if (r.erreur) { console.error(r.erreur); process.exit(1); }
+  const out = opt('-o', basename(fichier, '.txt') + '-' + style + '.txt');
+  await writeFile(out, r.texte);
+  console.log(`Wrote ${out}: ${r.nom}.`);
 } else if (cmd === 'import') {
   const src = args.find((a) => /\.(bdf|yaff|png)$/i.test(a));
-  if (!src) aide();
+  if (!src) aide(true);
   let t;
   if (/\.png$/i.test(src)) {
     const cell = (opt('--cell', '') || '').split(/x/i).map(Number);
@@ -70,16 +131,18 @@ if (cmd === 'edit') {
       decalage: (opt('--offset', '0,0')).split(',').map(Number), nom: opt('--name', basename(src, '.png')), licence: opt('--license', ''), auteur: opt('--author', '') });
   } else t = importer(src, await readFile(src, 'utf8'), { licence: opt('--license', ''), auteur: opt('--author', '') });
   const out = opt('-o', basename(src).replace(/\.(bdf|yaff|png)$/i, '.txt'));
+  // une police déjà dessinée ne se remplace pas par un import sans qu'on le demande
+  if (existsSync(out) && !args.includes('--force')) { console.error(`${out} already exists. Choose another name with -o, or add --force to replace it.`); process.exit(1); }
   await writeFile(out, t);
   const q = lire(t);
   console.log(`Wrote ${out}: ${q.glyphes.size} glyphs, ${q.meta.ascent + q.meta.descent} px tall.`);
 } else {
-  if (!fichier) aide();
+  if (!fichier) aide(true);
   const p = lire(await readFile(fichier, 'utf8'));
   if (cmd === 'check') {
     const cs = controler(p);
     if (args.includes('--json')) console.log(JSON.stringify({ file: fichier, errors: cs.filter((c) => c.niveau === 'error').length, problems: cs.map((c) => ({ level: c.niveau, code: c.code, line: c.ligne, glyph: c.glyphe, message: c.message })) }, null, 2));
-    else { for (const c of cs) console.log(`${fichier}:${c.ligne}  ${c.niveau.padEnd(5)}  ${c.message}`); console.log(cs.length ? `\n${cs.length} problems` : 'No problems.'); }
+    else { for (const c of cs) console.log(`${fichier}:${c.ligne}  ${c.niveau.padEnd(5)}  ${c.message}`); console.log(cs.length ? `\n${cs.length} ${cs.length === 1 ? 'problem' : 'problems'}` : 'No problems.'); }
     process.exit(cs.some((c) => c.niveau === 'error') ? 1 : 0);
   }
   if (cmd === 'render') {
@@ -103,7 +166,7 @@ if (cmd === 'edit') {
     await mkdir(dest, { recursive: true });
     const f = await exporter(p, brotli);
     const at = atlas(p);
-    const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom), fnt: bmfont(p, nom, at), xml: bmfontXML(p, nom, at), h: adafruitGFX(p) };
+    const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom), fnt: bmfont(p, nom, at), xml: bmfontXML(p, nom, at), h: adafruitGFX(p, { fichier: nom }) };
     for (const [i, pg] of at.pages.entries()) await writeFile(join(dest, `${nom}_${i}.png`), await pngAtlas(pg, (u) => deflateSync(u, { level: 9 })));
     for (const [ext, d] of Object.entries(sorties)) await writeFile(join(dest, `${nom}.${ext}`), d);
     console.log(`Wrote ${Object.keys(sorties).map((e) => `${dest}/${nom}.${e}`).join(', ')}`);

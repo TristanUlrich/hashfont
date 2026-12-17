@@ -37,7 +37,42 @@ export class Feuille {
   get G() { return 52; } // largeur de la colonne des numéros
   get T() { return 24; } // hauteur de la ligne des lettres de colonnes
 
-  regler(d) { Object.assign(this.d, d); this.demander(); }
+  regler(d) {
+    const avant = this.rangsAvant || this.d.rangs, nomAvant = this.d.nom; this.rangsAvant = null;
+    Object.assign(this.d, d);
+    if (d.rangs) {
+      if (this.sansAnim || matchMedia('(prefers-reduced-motion: reduce)').matches) { this.sansAnim = false; this.anims = null; }
+      else this.noter(avant, d.rangs, d.nom !== nomAvant);
+    }
+    this.demander();
+  }
+  /* Mouvement des pixels : une lettre qui arrive se pose rangée après rangée ; un pixel
+   * allumé grandit depuis son centre, un pixel éteint rétrécit. Rien ne bouge au repos. */
+  noter(a, b, nouvelle) {
+    const t = performance.now(), m = this.anims || (this.anims = new Map());
+    if (nouvelle) {
+      m.clear();
+      // vague courte (un quart de seconde en tout), et aucune si on enchaîne les lettres au clavier
+      const vite = t - (this.derniereLettre || -1e9) < 400; this.derniereLettre = t;
+      if (vite) return;
+      const pas = Math.min(10, 120 / b.length);
+      b.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (r[x] === '#') m.set(x + ',' + y, { t: t + y * pas, d: 140, on: true }); });
+      return;
+    }
+    // même hauteur : on compare case à case ; une lettre élargie à droite (un trait qui dépasse) compte ses nouvelles colonnes comme vides avant
+    if (!a || a.length !== b.length) return;
+    for (let y = 0; y < b.length; y++) for (let x = 0; x < b[y].length; x++) if ((a[y][x] || '.') !== b[y][x]) m.set(x + ',' + y, { t, d: b[y][x] === '#' ? 120 : 110, on: b[y][x] === '#' });
+  }
+  /* taille relative d'un pixel animé, ou null s'il est au repos */
+  echelle(x, y, now) {
+    const a = this.anims && this.anims.get(x + ',' + y);
+    if (!a) return null;
+    const p = (now - a.t) / a.d;
+    if (p >= 1) { this.anims.delete(x + ',' + y); return null; }
+    if (p <= 0) return a.on ? 0 : 1;
+    if (a.on) { const q = 1 - p; return 1 - 0.6 * q * q * q; } // grandit depuis 40 % sans dépasser sa case
+    return 1 - p * p; // s'éteint en accélérant
+  }
   demander() { if (this.attente) return; this.attente = true; requestAnimationFrame(() => { this.attente = false; this.dessiner(); }); }
 
   taille() {
@@ -78,8 +113,9 @@ export class Feuille {
   deplacer(dx, dy) { this.ox += dx; this.oy += dy; this.ajuste = false; this.demander(); }
 
   cellule(e) {
-    const r = this.cv.getBoundingClientRect();
-    const x = e.clientX - r.left - this.G - this.ox, y = e.clientY - r.top - this.T - this.oy;
+    // k : l'échelle d'affichage si la page est agrandie par une transformation CSS (1 en temps normal)
+    const r = this.cv.getBoundingClientRect(), k = r.width / (this.cv.offsetWidth || r.width) || 1;
+    const x = (e.clientX - r.left) / k - this.G - this.ox, y = (e.clientY - r.top) / k - this.T - this.oy;
     return [Math.floor(x / this.c), Math.floor(y / this.c)];
   }
 
@@ -162,13 +198,16 @@ export class Feuille {
       for (let y = y0; y < Math.min(y1, d.fantome.length); y++) for (let x = x0; x < Math.min(cols, d.fantome[y].length); x++) if (d.fantome[y][x] === '#') plein(X(x), Y(y), c, c);
     }
     // les pixels
-    const flot = d.flottant;
+    const flot = d.flottant, now = performance.now();
+    const centre = (x, y, e) => { if (e <= 0) return; const s = c * Math.min(e, 1), o = (c - s) / 2; plein(X(x) + o, Y(y) + o, s, s); };
     for (let y = y0; y < y1; y++) {
       const row = d.rangs[y], b = d.montrer && d.base ? d.base[y] : null;
       for (let x = x0; x < Math.min(W, x1); x++) {
         let on = row[x] === '#';
         if (flot && flot.masque && x >= flot.x0 && x < flot.x0 + flot.w && y >= flot.y0 && y < flot.y0 + flot.h && flot.masque[y - flot.y0][x - flot.x0]) on = false;
         const avant = b && b[x] === '#';
+        const e = this.anims && this.anims.size ? this.echelle(x, y, now) : null;
+        if (e !== null) { k.fillStyle = C.encre; centre(x, y, on ? e : (this.anims.get(x + ',' + y)?.on === false ? e : 0)); continue; }
         if (on) { k.fillStyle = C.encre; plein(X(x), Y(y), c, c); if (d.montrer && b && !avant) { k.fillStyle = C.ajout; const l = Math.max(2, Math.round(c * .14)); plein(X(x), Y(y), c, l); plein(X(x), Y(y) + c - l, c, l); plein(X(x), Y(y), l, c); plein(X(x) + c - l, Y(y), l, c); } }
         else if (avant) { k.strokeStyle = C.retrait; const l = Math.max(1.5, c * .1); k.lineWidth = l; k.strokeRect(X(x) + l / 2 + .5, Y(y) + l / 2 + .5, c - l - 1, c - l - 1); }
       }
@@ -231,6 +270,9 @@ export class Feuille {
       } else if (c >= 10 || y % pas === 0) { k.fillStyle = y === cy ? C.encre : C.gris; k.fillText(String(y + 1), G - 8, yy); }
     }
     k.fillStyle = C.tete; k.fillRect(0, 0, G - 1, T - 1);
+    // une animation finie s'efface même si son pixel n'a pas été peint (feuille cachée, hors de la vue)
+    if (this.anims) { const t = performance.now(); for (const [cle, a] of this.anims) if (t - a.t >= a.d) this.anims.delete(cle); }
+    if (this.anims && this.anims.size) this.demander();
     if (d.lecture) { k.fillStyle = 'rgba(251,251,249,.0)'; }
   }
 }

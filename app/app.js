@@ -5,16 +5,21 @@ import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont, minecraft, playdate, fntWindows } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
 import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } from '../core/creer.js';
+import { deriver, STYLES } from '../core/styles.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler, cibles } from '../core/controle.js';
 import { COLLECTIONS } from '../core/collections.js';
 import { Feuille } from './feuille.js';
+import { logoVivant } from './logo-vivant.js';
+import { htmlPied, animerPied } from './pied.js';
+import { arriver as arriverRideau, fermer as fermerRideau, brancherLiens } from './rideau.js';
+let demarre = false;   // vrai une fois l'outil construit : le rideau ne joue pas pendant le démarrage
 import { importer, depuisPlanche, lireBMFont, depuisBMFont } from '../core/importer.js';
 let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.14.1';
+const VERSION_HF = '0.15.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -128,21 +133,48 @@ function changes() {
   memoCh = { t: texte, b: base, r };
   return r;
 }
+// Pour chaque ligne du fichier, le glyphe dont elle est une rangée (calculé une fois par lecture).
+const proprios = new WeakMap();
+function proprietaires(q) {
+  let o = proprios.get(q);
+  if (!o) { o = new Array(q.lignes.length); for (const [n, g] of q.glyphes) for (const r of g.rangs) o[r] = n; proprios.set(q, o); }
+  return o;
+}
+function comparerGlyphe(n) {
+  const a = pb.glyphes.has(n) ? grille(pb, n) : null, b = grille(p, n);
+  if (a && a.join() === b.join()) return null;
+  let plus = 0, moins = 0;
+  const W = Math.max(b[0].length, a ? a[0].length : 0);
+  for (let y = 0; y < b.length; y++) for (let x = 0; x < W; x++) {
+    const A = a && a[y] && a[y][x] === '#', B = b[y][x] === '#';
+    if (B && !A) plus++; if (A && !B) moins++;
+  }
+  return { n, plus, moins, nouveau: !a };
+}
 function calculerChanges() {
+  // Le plus souvent seules des rangées ont bougé (un pixel, un trait) : on ne compare que les
+  // glyphes de ces lignes, au lieu des 57 000 d'Unifont (2,6 s par pixel avant). Si autre chose a
+  // changé (un nom, un réglage, des lignes en plus), on compare tout.
+  let noms = null;
+  if (p.lignes.length === pb.lignes.length && p.glyphes.size === pb.glyphes.size) {
+    const L = p.lignes, B = pb.lignes, oP = proprietaires(p), oB = proprietaires(pb), vus = new Set();
+    noms = [];
+    for (let i = 0; i < L.length; i++) {
+      if (L[i] === B[i]) continue;
+      const n = oP[i];
+      if (n === undefined || oB[i] !== n) { noms = null; break; }
+      if (!vus.has(n)) { vus.add(n); noms.push(n); }
+    }
+  }
   const out = [];
   let tp = 0, tm = 0;
-  for (const n of p.glyphes.keys()) {
-    const a = pb.glyphes.has(n) ? grille(pb, n) : null, b = grille(p, n);
-    if (a && a.join() === b.join()) continue;
-    let plus = 0, moins = 0;
-    const W = Math.max(b[0].length, a ? a[0].length : 0);
-    for (let y = 0; y < b.length; y++) for (let x = 0; x < W; x++) {
-      const A = a && a[y] && a[y][x] === '#', B = b[y][x] === '#';
-      if (B && !A) plus++; if (A && !B) moins++;
-    }
-    out.push({ n, plus, moins, nouveau: !a });
-    tp += plus; tm += moins;
+  for (const n of noms || p.glyphes.keys()) {
+    const c = comparerGlyphe(n);
+    if (!c) continue;
+    out.push(c); tp += c.plus; tm += c.moins;
   }
+  // même ordre que le fichier, comme avant
+  if (noms) { const rang = new Map([...p.glyphes.keys()].map((n, i) => [n, i])); out.sort((x, y) => rang.get(x.n) - rang.get(y.n)); }
   return { liste: out, plus: tp, moins: tm };
 }
 
@@ -273,6 +305,8 @@ function majColonne() {
 }
 /* ---------- La feuille (canvas, voir feuille.js) ---------- */
 let selection = null, fantome = 'off', imageRef = null, geste = null;
+// pour les démos filmées (outils/video) : le centre d'une case de la grille, en pixels d'écran
+window.__case = (x, y) => { const f = feuilleCv, r = f.cv.getBoundingClientRect(), k = r.width / f.cv.offsetWidth; return [r.left + k * (f.G + f.ox + (x + 0.5) * f.c), r.top + k * (f.T + f.oy + (y + 0.5) * f.c)]; };
 const feuilleCv = new Feuille($('feuille'), {
   bas: (x, y, e) => toucherBas(x, y, e),
   deplace: (x, y) => toucherDeplace(x, y),
@@ -293,9 +327,9 @@ function feuille() {
   if (fantome === 'saved') fant = a;
   else if (fantome === 'reference') { const ref = /^[A-Z0-9]$/.test(nom) ? 'H' : 'n'; fant = ref !== nom ? grille(p, ref) : null; }
   const cle = nom + '|' + W + '|' + H;
-  if (feuilleCv.cle !== cle) { feuilleCv.cle = cle; feuilleCv.d.rangs = r; feuilleCv.ajuster(); }
+  if (feuilleCv.cle !== cle) { feuilleCv.rangsAvant = feuilleCv.d.rangs; feuilleCv.cle = cle; feuilleCv.d.rangs = r; feuilleCv.ajuster(); }
   feuilleCv.regler({
-    rangs: r, base: a, montrer: vue === 'diff' && !!a, lecture: lectureSeule, ici,
+    nom, rangs: r, base: a, montrer: vue === 'diff' && !!a, lecture: lectureSeule, ici,
     metrique: { cap: A - cap, x: A - xh, base: A, fixe: p.meta['fixed-width'] || null },
     axe: symetrie ? W / 2 : null, selection, fantome: fant, image: imageRef,
   });
@@ -317,6 +351,9 @@ function formule() {
   $('adresse').textContent = COL(x) + (y + 1);
   if (document.activeElement !== $('rangee')) $('rangee').value = r[y] ?? '';
   $('rangee').disabled = !p.glyphes.has(nom);
+  // la rangée du curseur, éclairée aussi dans la source : une ligne de la grille = une ligne de texte
+  const rg = $('codeRendu')?.querySelectorAll('.c-rg');
+  if (rg) rg.forEach((e, i) => e.classList.toggle('c-ici', i === y));
   $('aideRangee').className = 'aide-rangee';
   $('aideRangee').textContent = selection ? `selection ${selection.w} × ${selection.h}, arrows move it, Delete clears it` : x < r[0].length ? `${r[y][x] === '#' ? 'filled' : 'empty'}, row ${y + 1} of ${r.length}` : 'outside the glyph: paint here to widen it';
 }
@@ -390,7 +427,7 @@ function toucherHaut(x, y) {
   if (g.mode === 'cadre') { formule(); return; }
   if (g.mode === 'deplace') {
     const f = feuilleCv.d.flottant;
-    feuilleCv.regler({ flottant: null });
+    feuilleCv.regler({ flottant: null }); feuilleCv.sansAnim = true;
     deplacerSelection(f.x - g.sel.x, f.y - g.sel.y);
     return;
   }
@@ -508,7 +545,8 @@ function inspecteur() {
   const box = $('insp'); box.dataset.onglet = onglet;
   const ch = changes();
   $('nbChanges').textContent = ch.liste.length || '';
-  const nc = controlerMemo().filter((c) => c.niveau !== 'info').length; $('nbCtrl').textContent = nc || '';
+  if (p.glyphes.size <= 5000 || onglet === 'controle') { const nc = controlerMemo().filter((c) => c.niveau !== 'info').length; $('nbCtrl').textContent = nc || ''; }
+  else { clearTimeout(inspecteur._c); inspecteur._c = setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { const nc = controlerMemo().filter((c) => c.niveau !== 'info').length; $('nbCtrl').textContent = nc || ''; }), 1500); }
   document.querySelectorAll('[data-insp]').forEach((b) => b.setAttribute('aria-selected', b.dataset.insp === onglet));
   if (onglet === 'changes') {
     let h = ch.liste.length
@@ -549,7 +587,7 @@ function inspecteur() {
     const avecVoisins = voisins.length && Math.max(W, ...voisins.filter(Boolean).map((x) => x.r[0].length)) <= 10;
     const voisin = (x, cote) => (x ? `<button class="gi-voisin" data-aller="${ESC(x.k)}" data-astuce="${cote === 'avant' ? 'Before' : 'After'} in the file|Open ${ESC(x.k === 'space' ? 'Space' : x.k)}"><b>${ESC(x.k === 'space' ? 'Space' : x.k)}</b><pre>${x.r.join('\n')}</pre></button>` : '<span class="gi-voisin vide-v"></span>');
     box.innerHTML = `<div class="gi-carte gi-hero"><div class="g-tete"><span class="g-nom-t">${ESC(nom === 'space' ? 'Space' : nom)}</span><span class="g-code">${ch1 ? 'U+' + ch1.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : 'part'}${compose ? ' · composed' : ''}</span></div>
-    <div class="g-tailles" data-astuce="The glyph at its real size, then twice and four times: what people will see on screen.">${[1, 2, 4].map((k) => `<figure><canvas data-k="${k}"></canvas><figcaption>${H * k} px</figcaption></figure>`).join('')}</div>
+    <div class="g-tailles" data-astuce="The glyph at its real size, then at every whole multiple that fits: what people will see on screen.">${[1, 2, 3, 4, 6, 8].map((k) => `<figure><canvas data-k="${k}"></canvas><figcaption>${H * k} px</figcaption></figure>`).join('')}</div>
     <dl class="gi-mesures">
       <div data-astuce="Width|Columns of the drawing, empty ones included."><dt>Width</dt><dd>${W}<small>px</small></dd></div>
       <div data-astuce="Advance|Room the glyph takes in a line: its width plus the letter spacing."><dt>Advance</dt><dd>${W + esp}<small>px</small></dd></div>
@@ -565,12 +603,21 @@ function inspecteur() {
     box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
 
     box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
+    { // retour 27, point 10 : autant de tailles que la place en tient (trois au moins), chacune au centre de sa colonne,
+      // colonnes égales, donc à trois tailles chacune tombe au-dessus d'une carte de mesure
+      const t = box.querySelector('.g-tailles'); if (t) {
+        const L = t.clientWidth, larg = () => [...t.children].reduce((n, f) => n + f.querySelector('canvas').offsetWidth + 12, 0);
+        while (t.children.length > 3) t.lastElementChild.remove();
+        while (t.children.length > 1 && larg() > L) t.lastElementChild.remove();
+        t.style.gridTemplateColumns = `repeat(${t.children.length}, minmax(0, 1fr))`;
+      } }
     if (!compose) brancherCode();
     const pr = $('paires');
     if (pr) for (const [k, val] of kerns) {
       const [a, b] = k.split(' ');
       const bt = document.createElement('button');
       bt.dataset.astuce = `${a} then ${b}: ${val} px. Click to test this pair in the preview.`;
+      bt.setAttribute('aria-label', `Kerning ${a} then ${b}: ${val} px`);
       bt.append(document.createElement('canvas'));
       pr.append(bt);
       dessinerLigne(bt.firstChild, (a === 'space' ? ' ' : a) + (b === 'space' ? ' ' : b), 2, v('--encre'));
@@ -680,6 +727,8 @@ function policeOnglet(box) {
   </form>
   <p class="fo-net">Line height ${H} px. Sharp at ${[1, 2, 3, 4].map((k) => H * k).join(', ')} px.</p>
   <div class="rangee-btn"><button class="btn" id="fDouble" data-astuce="Double the resolution|Every pixel becomes four: the font gets twice as many rows to add detail.">Double the resolution</button><button class="btn" id="fNouveau">New font…</button></div>
+  <h4 class="aide-h">Styles</h4>
+  <div class="rangee-btn">${Object.entries(STYLES).map(([k, x]) => `<button class="btn" data-style="${k}" data-astuce="${x.nom}|${x.quoi}. The whole font changes; undo brings the drawing back.">${x.nom}</button>`).join('')}</div>
   <h4 class="aide-h"><button class="aide-lien" data-learn="langues" data-astuce="Languages|Open the lesson in Learn.">Languages</button></h4>
   <div class="couv">${c.map((x) => `<details class="couv-d"${x.manque.length ? '' : ' data-plein'}><summary class="couv-l"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></summary>${x.manque.length ? `<p class="fo-manque">${x.manque.map((q) => `<button class="ck-creer" data-creer="${ESC(q)}" data-astuce="Add ${ESC(q === ' ' ? 'space' : q)}|Creates the glyph and opens it.">${ESC(q === ' ' ? 'space' : q)}</button>`).join('')}</p>` : '<p class="fo-manque fo-ok">Every character is there.</p>'}</details>`).join('')}</div>
   ${acc ? `<button class="btn fo-accents" id="foAccents" data-astuce="Add accented letters|Draws the accent marks once and builds each letter from its base and its mark, like é = e + acute. Redraw a mark and every letter that uses it follows.">Add ${acc.ajoutes.length} accented letters</button>` : ''}
@@ -696,6 +745,7 @@ function policeOnglet(box) {
   dessinerLigne(cv, nomP, Math.max(1, Math.min(5, Math.floor((box.clientWidth - 24) / lw))), v('--encre'));
   $('fDouble').onclick = () => changer(doubler(texte));
   $('fNouveau').onclick = () => ouvrirNouveau();
+  box.querySelectorAll('[data-style]').forEach((x) => x.onclick = () => styler(x.dataset.style));
   box.querySelectorAll('[data-creer]').forEach((x) => x.onclick = () => { const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; const t = ajouterGlyphe(p, n); if (!t) return; nom = n; changer(t); dire(`${n} added. Draw it on the sheet.`); });
   if (acc) $('foAccents').onclick = () => {
     let t = acc.texte, plus = '';
@@ -735,18 +785,34 @@ async function renommerFichier() {
   etat(); export_();
 }
 $('nomFichier').onclick = renommerFichier;
-$('marque').onclick = () => ouvrirLearn('about');
+// La marque ramène à l'accueil du site (le site public quand l'éditeur tourne sur le serveur local de la CLI)
+$('marque').onclick = () => fermerRideau(() => { location.href = jetonDirect ? 'https://tristanulrich.github.io/hashfont/' : '../'; });
+$('marque').querySelectorAll('rect').forEach((r) => r.style.setProperty('--d', +r.getAttribute('x') + +r.getAttribute('y')));
+$('marque').classList.add('pose'); setTimeout(() => $('marque').classList.remove('pose'), 1100);
+// le logo (retour 28) : le même partout, il s'écrit puis change seul de police, à un rythme irrégulier
+logoVivant($('marqueMot'), { boite: () => [95, 17] });
+
+// le bas de page de l'accueil, aussi sous la bibliothèque et sous chaque page de police (retour 28, point 37)
+let policesPied = null;
+function poserPied(f) {
+  f.innerHTML = htmlPied(jetonDirect ? 'https://tristanulrich.github.io/hashfont/' : '../', VERSION_HF);
+  animerPied(f, { polices: (policesPied ||= fetch('accueil-polices.json').then((r) => r.json()).catch(() => [])), lienPolice: (s) => '#font/' + s });
+}
+setTimeout(() => poserPied($('piedBi')));
 
 /* ---------- La source de la lettre, en code, modifiable ---------- */
-function colorerCode(lignes, avant) {
+function colorerCode(lignes, avant, flash) {
   return lignes.map((l, i) => {
     const t = ESC(l);
     if (i === 0) return `<span class="c-e">${t}</span>`;
     const ok = /^[#.]+$/.test(l);
-    const h = ok ? t.replace(/#+/g, (m) => `<b>${m}</b>`).replace(/\.+/g, (m) => `<i>${m}</i>`) : `<u>${t || ' '}</u>`;
-    return avant && avant[i] !== undefined && avant[i] !== l ? `<span class="c-ch">${h}</span>` : h;
+    const fl = flash && flash.get(i);
+    const h = ok && fl ? [...l].map((q, x) => { const tag = q === '#' ? 'b' : 'i'; return fl.has(x) ? `<${tag} class="c-flash">${q}</${tag}>` : `<${tag}>${q}</${tag}>`; }).join('')
+      : ok ? t.replace(/#+/g, (m) => `<b>${m}</b>`).replace(/\.+/g, (m) => `<i>${m}</i>`) : `<u>${t || ' '}</u>`;
+    return `<span class="c-rg${avant && avant[i] !== undefined && avant[i] !== l ? ' c-ch' : ''}">${h}</span>`;
   }).join('\n');
 }
+let codePrec = { nom: null, lignes: [] };
 function brancherCode() {
   const g = p.glyphes.get(nom);
   if (!g) return;
@@ -756,7 +822,15 @@ function brancherCode() {
   const avant = gb ? [pb.lignes[gb.debut].trim(), ...gb.rangs.map((i) => pb.lignes[i].trim())] : null;
   ta.value = lignes.join('\n');
   ta.rows = lignes.length;
-  pre.innerHTML = colorerCode(lignes, avant);
+  // un pixel changé dans la grille : son caractère s'allume dans la source, le temps de faire le lien
+  let flash = null;
+  if (codePrec.nom === nom && codePrec.lignes.length === lignes.length && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    flash = new Map();
+    lignes.forEach((l, i) => { const a = codePrec.lignes[i]; if (i && a !== l && a.length === l.length) { const st = new Set(); for (let x = 0; x < l.length; x++) if (a[x] !== l[x]) st.add(x); flash.set(i, st); } });
+  }
+  codePrec = { nom, lignes };
+  pre.innerHTML = colorerCode(lignes, avant, flash);
+  pre.querySelectorAll('.c-rg')[ici[1]]?.classList.add('c-ici');
   gout.innerHTML = [g.debut, ...g.rangs].map((i) => i + 1).join('<br>');
   ta.addEventListener('input', () => {
     const L = ta.value.split('\n');
@@ -793,7 +867,7 @@ const LECONS = [
   ['Working together', 'file', 'The file is the font', () => `<p>Everything you draw is written to one text file. Each glyph is a block: its name, a colon, then one row per line of pixels, <code>#</code> filled and <code>.</code> empty. Change a glyph here in the Source, or in any text editor.</p><pre>${ESC([p.lignes[p.glyphes.get('A')?.debut ?? 0], ...(p.glyphes.get('A')?.rangs || []).map((i) => p.lignes[i])].join('\n'))}</pre><p>Because the font is text, git shows exactly which glyph and which row changed, and an AI agent can read and write it.</p>`],
   ['Working together', 'changes', 'Changes and versions', () => `<p>The sheet shows what changed since the saved version: <span style="color:var(--ajout)">blue</span> pixels were added, <span style="color:var(--retrait)">orange</span> squares were removed. The Changes tab shows the same change as git will record it.</p><p>Save named versions (File, Save a version) and compare with any of them. Press <kbd>D</kbd> to switch between changes, the saved version and no marks.</p>`],
   ['Working together', 'git', 'Fonts in git', () => `<p>Keep the <code>.txt</code> in your repository. A pull request then shows the glyphs that changed, row by row, and two people drawing two glyphs never conflict. To have git name the glyph in every change:</p><pre>git config diff.hashfont.xfuncname '^([^#. ].*):$'\necho '*.txt diff=hashfont' >> .gitattributes</pre>`],
-  ['Working together', 'ai', 'With an AI agent', () => `<p>Open the editor next to your agent; both work on the same file.</p><pre>npx hashfont edit ${ESC(FICHIER)}.txt</pre><p>Your agent edits the file, this page updates by itself. You draw here, the file is written back. Try asking it:</p><pre>Draw a 7 px tall pixel font for a space game, capitals and figures only. Run hashfont check after each change.</pre><p>It can also check, look and export:</p><pre>npx hashfont check ${ESC(FICHIER)}.txt --json\nnpx hashfont render ${ESC(FICHIER)}.txt "Hello" -o hello.png\nnpx hashfont build ${ESC(FICHIER)}.txt -o dist</pre><p>Give it the skill in <code>skill/SKILL.md</code> so it knows the rules of a good pixel font.</p>`],
+  ['Working together', 'ai', 'With an AI agent', () => `<p>Open the editor next to your agent; both work on the same file.</p><pre>npx hashfont edit ${ESC(FICHIER)}.txt</pre><p>Your agent edits the file, this page updates by itself. You draw here, the file is written back. Try asking it:</p><pre>Draw a 7 px tall pixel font for a space game, capitals and figures only. Run hashfont check after each change.</pre><p>It can also check, look and export:</p><pre>npx hashfont check ${ESC(FICHIER)}.txt --json\nnpx hashfont render ${ESC(FICHIER)}.txt "Hello" -o hello.png\nnpx hashfont build ${ESC(FICHIER)}.txt -o dist</pre><p>Or connect hashfont to your agent as an MCP server, so it draws, checks and exports with tools of its own (setup in <a href="https://github.com/TristanUlrich/hashfont/blob/main/docs/MCP.md" target="_blank" rel="noopener">docs/MCP.md</a>):</p><pre>claude mcp add hashfont -- npx -y hashfont mcp</pre><p>Give it the skill in <code>skill/SKILL.md</code> so it knows the rules of a good pixel font.</p>`],
   ['Questions', 'faq-free', 'Is it free?', () => `<p>Yes. hashfont is open source under the MIT license, with no account, no limit and no tracking. Fonts you draw are yours: choose any license for them.</p><p>Fonts from the library keep their own license (OFL, MIT, BSD, CC0, public domain and others). All of them allow commercial use; keep the author's name and the license file with the font.</p>`],
   ['Questions', 'faq-stockage', 'Where is my work kept?', () => `<p>In this browser, on this device: nothing is sent to a server. Large fonts go to the browser's database. Use <b>File, Save source</b> to keep the <code>.txt</code> on your disk, and <b>Save a version</b> for named copies you can compare with later.</p><p>The editor works offline once opened. With <code>npx hashfont edit font.txt</code>, it reads and writes a file on your disk instead.</p>`],
   ['Questions', 'faq-flou', 'Why does my font look blurry?', () => `<p>Almost always the size: ${hauteur(p)} px fonts must be shown at ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} px. Then smoothing: turn it off (see <b>Keeping it sharp</b>). In a game engine, set the texture filter to Nearest.</p>`],
@@ -803,7 +877,7 @@ const LECONS = [
   ['Questions', 'faq-bug', 'Something does not work', () => `<p>Tell us on <a href="https://github.com/TristanUlrich/hashfont/issues" target="_blank" rel="noopener">GitHub</a>: what you did, what you expected, and your browser. If a font is involved, attach its <code>.txt</code> (File, Save source).</p>`],
   ['Reference', 'glossary', 'Glossary', () => `<dl class="faits lexique">${[['Advance', 'room a glyph takes in a line: width plus spacing'], ['Ascent', 'rows above the baseline'], ['Baseline', 'the line letters sit on'], ['Bitmap font', 'a font drawn with pixels, like this one'], ['Cap height', 'height of capitals'], ['Composed glyph', 'a letter built from others, like é from e and acute'], ['Counter', 'the hole inside o, e, a'], ['Descent', 'rows below the baseline'], ['Glyph', 'the drawing of one character'], ['Kerning', 'a correction of the space between two specific glyphs'], ['Mark', 'an accent drawn once and placed on letters'], ['Monospaced', 'every glyph has the same width'], ['Outline', 'the vector shape a font file stores; here, one per pixel island'], ['Side space', 'empty columns at the sides of a glyph'], ['Spacing', 'empty columns added after every glyph'], ['Stem', 'a vertical stroke, like in n or H'], ['x-height', 'height of lowercase letters such as x']].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
   ['Reference', 'keys', 'Keyboard shortcuts', () => $('raccourcis').querySelector('dl').outerHTML.replace('<dl>', '<dl class="faits lexique">')],
-  ['Reference', 'cli', 'Command line', () => `<pre>npx hashfont edit   font.txt\nnpx hashfont check  font.txt [--json]\nnpx hashfont render font.txt "Text" [-o a.png] [--scale 4]\nnpx hashfont build  font.txt [-o dist]</pre><p><b>edit</b> opens this editor live-synced with the file. <b>check</b> lists problems with line numbers and exits with an error while errors remain. <b>render</b> draws text to a PNG. <b>build</b> writes TTF, WOFF2, BDF, YAFF and CSS. Node 18 or newer, no dependencies.</p>`],
+  ['Reference', 'cli', 'Command line', () => `<pre>npx hashfont edit   font.txt\nnpx hashfont check  font.txt [--json]\nnpx hashfont render font.txt "Text" [-o a.png] [--scale 4]\nnpx hashfont build  font.txt [-o dist]\nnpx hashfont import font.bdf [-o font.txt]\nnpx hashfont style  font.txt bold\nnpx hashfont diff   old.txt new.txt\nnpx hashfont mcp</pre><p><b>edit</b> opens this editor live-synced with the file. <b>check</b> lists problems with line numbers and exits with an error while errors remain. <b>render</b> draws text to a PNG. <b>build</b> writes TTF, WOFF2, BDF, YAFF, CSS, BMFont and an Arduino header. <b>import</b> reads BDF, YAFF and sprite sheets, <b>style</b> derives bold, italic, outline or wide, <b>diff</b> draws the glyphs that changed, and <b>mcp</b> runs the server for AI agents. Node 18 or newer, no dependencies.</p>`],
   ['Reference', 'about', 'About hashfont', () => `<p><b>hashfont</b> ${VERSION_HF} draws pixel fonts written as text, and takes them to every engine and screen. No account, no server, no tracking; your work stays in this browser and in your files (<a href="../legal.html" target="_blank" rel="noopener">legal notice and privacy</a>).</p><p>Code under the MIT license (<a href="https://github.com/TristanUlrich/hashfont" target="_blank" rel="noopener">GitHub</a>, <a href="https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md" target="_blank" rel="noopener">what's new</a>). The Carreau demo font under the SIL Open Font License. Interface fonts Ronzino and Necto Mono by Collletttivo.</p>`],
 ];
 function apprendre(box) {
@@ -858,7 +932,13 @@ function apercu() {
   const lignes = couper(p, txt, cols).slice(0, 2);
   const H = hauteur(p);
   const cv = el.querySelector('canvas');
-  const { k, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, t);
+  const { k, pp } = toile(cv, cols, lignes.length * (H + 2), t);
+  // en Spacing et Kerning, la lettre dessinée est soulignée d'un trait bleu sous la ligne : on voit
+  // entre quelles lettres l'essai la place, sans toucher au gris du texte qu'on juge (en Auto,
+  // chaque mot la contient : tout serait souligné, on s'abstient)
+  k.fillStyle = v('--ajout');
+  const ep = Math.max(1, Math.round(pp / 2));
+  if (essai.mode === 'spacing' || essai.mode === 'kerning') lignes.forEach((l, i) => poser(p, l).cases.forEach((c) => { if (c.nom === nom && c.rangs) k.fillRect(c.x * pp, (i * (H + 2) + H) * pp + Math.round(pp / 2), c.rangs[0].length * pp, ep); }));
   k.fillStyle = v('--encre');
   lignes.forEach((l, i) => ecrire(k, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s, abs) => { c.globalAlpha = abs ? .3 : 1; c.fillRect(x, y, s, s); }));
   miseAp = { lignes, cols, H };
@@ -937,8 +1017,7 @@ function specimen() {
     const { k: ctx, pp } = toile(cv, cols, lignes.length * (H + 2) - 2, k);
     ctx.fillStyle = v('--encre');
     lignes.forEach((l, i) => ecrire(ctx, p, l, 0, i * (H + 2) * pp, pp, (c, x, y, s) => c.fillRect(x, y, s, s)));
-  }
-}
+  }}
 let fichiers = null;
 const ko = (n) => (n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB');
 // l'export (TTF, WOFF2, planche...) se calcule quand sa section approche de l'écran, pas à chaque pixel
@@ -951,11 +1030,11 @@ const FORMATS_EXPORT = [
   ['minecraft', 'Minecraft', 'Resource pack, Java Edition'], ['playdate', 'Playdate', '.fnt and its table PNG'],
   ['h', 'Arduino', 'Adafruit GFX, OLED and TFT screens'], ['bdf', 'BDF', 'U8g2, ESPHome, terminals, X11'], ['yaff', 'YAFF', 'monobit, 60 more bitmap formats'],
   ['ti84', 'TI-84 Plus CE', 'Windows .FNT for convfont'],
-  ['txt', 'Text file', 'Every glyph in # and ., for git and AI agents'],
+  ['txt', 'Text file', 'The source, for git and AI agents'],
 ];
 // trois colonnes de quatre cartes (retour 23) : la planche et sa carte de positions ne font qu'une carte
 const GROUPES_EXPORT = [['Web, apps and source', ['woff2', 'ttf', 'css', 'txt']], ['Games', ['fnt', ['png', 'json'], 'minecraft', 'playdate']], ['Screens and terminals', ['h', 'bdf', 'yaff', 'ti84']]];
-const CARTES_EXPORT = { 'png,json': ['Sprite sheet', 'One PNG and its JSON map'] };
+const CARTES_EXPORT = { 'png,json': ['Sprite sheet', 'PNG and JSON map'] };
 // les sorties en plusieurs fichiers : un .zip à part, et un dossier dans « Download all formats »
 const EN_DOSSIER = { fnt: ['bmf', '', 'bmfont'], minecraft: ['mcf', 'minecraft/', 'minecraft'], playdate: ['pdf', 'playdate/', 'playdate'] };
 const nomExport = (ext) => (EN_DOSSIER[ext] ? `${FICHIER}-${EN_DOSSIER[ext][2]}.zip` : ext === 'ti84' ? `${FICHIER}-ti84.fnt` : `${FICHIER}.${ext}`);
@@ -976,20 +1055,21 @@ document.addEventListener('click', (e) => { const b = e.target.closest('.ex-cibl
 document.addEventListener('pointerover', (e) => { const b = e.target.closest('.ex-cibles .ex-cible'); if (b && e.pointerType === 'mouse') montrerCible(b); });
 // la liste est toujours là ; les tailles arrivent quand la section approche, un clic calcule ce qu'il faut
 function listeExport() {
-  const taille = (ext) => { const d = fichiers && !exportSale ? fichiers[ext][0] : null; return d ? (typeof d === 'string' ? new Blob([d]).size : d.length) : 0; };
-  const bouton = (ext) => `<button data-ext="${ext}" class="second">.${EN_DOSSIER[ext] ? 'zip' : ext === 'ti84' ? 'fnt' : ext}</button>`;
+  const taille = (ext) => { const d = fichiers && !exportSale && fichiers[ext] ? fichiers[ext][0] : null; return d ? (typeof d === 'string' ? new Blob([d]).size : d.length) : 0; };
+  const bouton = (ext) => `<button data-ext="${ext}" class="second"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>.${EN_DOSSIER[ext] ? 'zip' : ext === 'ti84' ? 'fnt' : ext}</button>`;
   const ligne = (e) => {
     const L = [e].flat(), [titre, quoi] = CARTES_EXPORT[L.join()] || FORMATS_EXPORT.find((x) => x[0] === L[0]).slice(1);
     const t = L.reduce((a, x) => a + taille(x), 0);
-    return `<div class="format${L.length > 1 ? ' deux' : ''}"><div><b>${titre}</b><small>${quoi}</small></div><span>${t ? ko(t) : ''}</span>${L.map(bouton).join('')}</div>`;
+    // retour 29, point 26 : retour aux lignes serrées d'avant (nom et usage, poids, bouton), le bouton bleu avec son icône
+    return `<div class="format ex3${L.length > 1 ? ' deux' : ''}"><div><b>${titre}</b><small>${quoi}</small></div><span>${t ? ko(t) : ''}</span>${L.map(bouton).join('')}</div>`;
   };
   // pour chaque cible, passe ou ce qui bloque, sur les caractères choisis pour l'export
   const cib = p ? cibles(pourExport()) : [];
   $('formats').innerHTML = GROUPES_EXPORT.map(([t, L]) => `<div class="ex-groupe"><h4>${t}</h4>${L.map(ligne).join('')}</div>`).join('')
     + (cib.length ? cartesCibles(cib) : '');
-  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers) await export_(true); const [d, type] = fichiers[b.dataset.ext]; telecharger(nomExport(b.dataset.ext), d, type); });
+  $('formats').querySelectorAll('[data-ext]').forEach((b) => b.onclick = async () => { if (exportSale || !fichiers || !fichiers[b.dataset.ext]) await export_(true, [b.dataset.ext]); const [d, type] = fichiers[b.dataset.ext]; telecharger(nomExport(b.dataset.ext), d, type); });
   $('toutZip').onclick = async () => {
-    if (exportSale || !fichiers) await export_(true);
+    if (exportSale || !fichiers || TOUS_EXPORT.some((x) => !fichiers[x])) await export_(true, TOUS_EXPORT);
     const enc = new TextEncoder();
     const seuls = FORMATS_EXPORT.filter(([ext]) => !EN_DOSSIER[ext]).map(([ext]) => [ext === 'ti84' ? `ti84/${FICHIER}.fnt` : `${FICHIER}.${ext}`, typeof fichiers[ext][0] === 'string' ? enc.encode(fichiers[ext][0]) : fichiers[ext][0]]);
     const dossiers = Object.values(EN_DOSSIER).flatMap(([cle, dos]) => fichiers[cle].map(([n, d]) => [dos + n, d]));
@@ -1016,23 +1096,38 @@ function zipper(fichiersZ) {
   let o = 0; for (const b of tout) { out.set(b, o); o += b.length; }
   return out;
 }
-async function export_(force = false) {
+/* Un format à la fois : les très grandes polices (Unifont, CJK) ne construisent que celui qu'on
+ * demande, au clic ; les autres construisent tout d'un coup pour afficher les tailles. */
+const grossePolice = () => !!p && p.glyphes.size + p.composes.size > 5000;
+const PIECES_EXPORT = { woff2: 'fonte', ttf: 'fonte', fnt: 'bmf', bmf: 'bmf', minecraft: 'mcf', mcf: 'mcf', playdate: 'pdf', pdf: 'pdf', png: 'planche', json: 'planche' };
+async function construireFormat(q, ext, F) {
+  const piece = PIECES_EXPORT[ext] || ext;
+  if (piece === 'fonte') { const f = await exporter(q, brotliNav); F.woff2 = [f.woff2, 'font/woff2']; F.ttf = [f.ttf, 'font/ttf']; return; }
+  if (piece === 'planche') { const pl = await planche(q, 1); F.png = [pl.png, 'image/png']; F.json = [pl.json, 'application/json']; return; }
+  const deflate = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
+  if (piece === 'bmf') {
+    // BMFont : le .fnt et ses pages PNG, rangés ensemble ; le PNG compressé par le navigateur
+    const at = atlas(q);
+    F.bmf = [[`${FICHIER}.fnt`, new TextEncoder().encode(bmfont(q, FICHIER, at))], [`${FICHIER}.xml`, new TextEncoder().encode(bmfontXML(q, FICHIER, at))], ...await Promise.all(at.pages.map(async (pg, i) => [`${FICHIER}_${i}.png`, await pngAtlas(pg, deflate)]))];
+    F.fnt = [zipper(F.bmf), 'application/zip']; return;
+  }
+  if (piece === 'mcf') { F.mcf = await minecraft(q, deflate, FICHIER); F.minecraft = [zipper(F.mcf), 'application/zip']; return; }
+  if (piece === 'pdf') { F.pdf = await playdate(q, deflate, FICHIER); F.playdate = [zipper(F.pdf), 'application/zip']; return; }
+  F[ext] = { h: () => [adafruitGFX(q), 'text/x-c'], ti84: () => [fntWindows(q), 'application/octet-stream'], bdf: () => [bdf(q), 'text/plain'], yaff: () => [yaff(q), 'text/plain'],
+    css: () => [cssFont(q, FICHIER), 'text/css'], txt: () => [texte, 'text/plain'] }[ext]();
+}
+const TOUS_EXPORT = ['woff2', 'fnt', 'minecraft', 'playdate', 'png', 'h', 'ti84', 'bdf', 'yaff', 'css', 'txt'];
+// seuls : les formats voulus maintenant (un clic sur une très grande police) ; sinon tous
+async function export_(force = false, seuls = null) {
   if (p && !majJeu.fait) { majJeu.fait = true; majJeu(); usage(); }
   if ((!force && !exportVu()) || !p) { exportSale = true; if (!$('formats').children.length) listeExport(); return; }
-  exportSale = false;
+  if (!force && grossePolice()) { exportSale = true; fichiers = null; listeExport(); return; }
   const q = pourExport();
-  const f = await exporter(q, brotliNav);
-  const pl = await planche(q, 1);
-  // BMFont : le .fnt et ses pages PNG, rangés ensemble ; le PNG compressé par le navigateur
-  const at = atlas(q), deflate = async (u8) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer());
-  const bmf = [[`${FICHIER}.fnt`, new TextEncoder().encode(bmfont(q, FICHIER, at))], [`${FICHIER}.xml`, new TextEncoder().encode(bmfontXML(q, FICHIER, at))], ...await Promise.all(at.pages.map(async (pg, i) => [`${FICHIER}_${i}.png`, await pngAtlas(pg, deflate)]))];
-  const mcf = await minecraft(q, deflate, FICHIER), pdf = await playdate(q, deflate, FICHIER);
-  fichiers = {
-    bmf, fnt: [zipper(bmf), 'application/zip'], h: [adafruitGFX(q), 'text/x-c'],
-    mcf, minecraft: [zipper(mcf), 'application/zip'], pdf, playdate: [zipper(pdf), 'application/zip'], ti84: [fntWindows(q), 'application/octet-stream'],
-    woff2: [f.woff2, 'font/woff2'], ttf: [f.ttf, 'font/ttf'], bdf: [bdf(q), 'text/plain'], yaff: [yaff(q), 'text/plain'],
-    png: [pl.png, 'image/png'], json: [pl.json, 'application/json'], css: [cssFont(q, FICHIER), 'text/css'], txt: [texte, 'text/plain'],
-  };
+  if (exportSale || !fichiers) fichiers = {};
+  exportSale = false;
+  const voulus = seuls && grossePolice() ? seuls : TOUS_EXPORT;
+  if (seuls && grossePolice()) { dire('Building the file for a very large font. This can take a minute.'); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); }
+  for (const ext of voulus) if (!fichiers[ext]) await construireFormat(q, ext, fichiers);
   listeExport(); usage(); majJeu();
 }
 
@@ -1089,9 +1184,11 @@ function usage() {
   if (!C[cibleEx]) cibleEx = 'godot';
   $('exCible').innerHTML = Object.entries(C).map(([k, [t]]) => `<button role="tab" data-c="${k}" aria-selected="${k === cibleEx}" aria-pressed="${k === cibleEx}">${t}</button>`).join('');
   $('exCode').textContent = C[cibleEx][1];
+  $('exCodeNom').textContent = C[cibleEx][0]; $('exCodeFichier').textContent = FICHIER;
+  { const h = hauteur(p); $('exAide').textContent = `The lines use this font's file names. Keep the size at ${h}, ${h * 2} or ${h * 3} px, a whole multiple of its ${h} px, so every pixel stays sharp.`; }
   $('exCible').querySelectorAll('button').forEach((b) => b.onclick = () => { cibleEx = b.dataset.c; stock.ecrire('pp.cible', cibleEx); usage(); });
 }
-$('exCopie').onclick = async () => { try { await navigator.clipboard.writeText($('exCode').textContent); $('exCopie').textContent = 'Copied'; setTimeout(() => { $('exCopie').textContent = 'Copy'; }, 1400); } catch { getSelection().selectAllChildren($('exCode')); } };
+$('exCopie').onclick = async () => { try { await navigator.clipboard.writeText($('exCode').textContent); $('exCopie').querySelector('span').textContent = 'Copied'; $('exCopie').classList.add('fait'); setTimeout(() => { $('exCopie').querySelector('span').textContent = 'Copy'; $('exCopie').classList.remove('fait'); }, 1400); } catch { getSelection().selectAllChildren($('exCode')); } };
 
 /* ---------- Tout redessiner ---------- */
 function etat() {
@@ -1335,7 +1432,7 @@ const MENUS = [
     ['Export', '', null, null, [
       ['Show all formats', '', () => { $('export').scrollIntoView({ behavior: 'smooth' }); }],
       '-',
-      ...['woff2', 'ttf', 'bdf', 'yaff', 'png', 'json', 'css', 'txt'].map((x) => [`Download .${x}`, '', async () => { if (exportSale || !fichiers) await export_(true); telecharger(`${FICHIER}.${x}`, fichiers[x][0], fichiers[x][1]); }]),
+      ...['woff2', 'ttf', 'bdf', 'yaff', 'png', 'json', 'css', 'txt'].map((x) => [`Download .${x}`, '', async () => { if (exportSale || !fichiers || !fichiers[x]) await export_(true, [x]); telecharger(`${FICHIER}.${x}`, fichiers[x][0], fichiers[x][1]); }]),
     ]],
     '-',
     ['Revert to saved version', '', () => { changer(base); }],
@@ -1383,6 +1480,7 @@ const MENUS = [
   ['Font', [
     ['Font info', '', () => { onglet = 'police'; inspecteur(); }],
     ['Double the resolution', '', () => { changer(doubler(texte)); }],
+    ['Make a style', '', null, null, Object.entries(STYLES).map(([k, x]) => [x.nom, '', () => styler(k)])],
     ['Check the font', '', () => { MISE.dR = false; appliquerMise(); onglet = 'controle'; inspecteur(); }],
     '-',
     ['Coverage', '', () => { onglet = 'police'; inspecteur(); }],
@@ -1427,6 +1525,7 @@ const MENUS = [
     ['Keeping it sharp', '', () => ouvrirLearn('nettete')],
     ['Questions', '', () => ouvrirLearn('faq-free')],
     '-',
+    ['hashfont home page', '', () => $('marque').click()],
     ['What\'s new', '', () => open('https://github.com/TristanUlrich/hashfont/blob/main/CHANGELOG.md', '_blank', 'noopener')],
     ['Report a problem', '', () => open('https://github.com/TristanUlrich/hashfont/issues', '_blank', 'noopener')],
     ['Legal notice and privacy', '', () => open('../legal.html', '_blank', 'noopener')],
@@ -1517,7 +1616,6 @@ const ASTUCES = {
   '#retablir': ['Redo', 'Redo the change you undid.', MOD + '⇧Z'],
   '#versExport': ['Export', 'Download the font: web, desktop, games, terminals.'],
   '#versImport': ['Import', 'Open a .txt, .bdf, .yaff, .ttf, .otf, .woff or a PNG sheet.', MOD + 'O'],
-  '#marque': ['hashfont', 'About hashfont and how it works.'],
   '#menuTel': ['Menu', 'Every command of hashfont.'],
   '#adresse': ['Cell', 'Column letter and row number of the cursor, like in a spreadsheet.'],
   '#rangee': ['Row', 'This row as it is written in the file. Type # and . then press Enter.'],
@@ -1661,6 +1759,8 @@ async function partager() {
 
 // the files the library builds for every font (TTF, Brotli WOFF2, BDF): taken as they are when
 // they exist, built here otherwise
+// les très grandes polices (Unifont, CJK) se construisent dans la page : prévenir que ça prend du temps
+async function patienceBi(f) { if ((f.glyphs || 0) > 5000) { dire(`Building the file for ${f.glyphs.toLocaleString('en')} glyphs. This can take a minute.`); await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0))); } }
 async function fichierBi(f, ext) {
   // only the WOFF2 lives on the website; the TTF and BDF are release downloads, built here instead
   if (ext !== 'woff2') return null;
@@ -1775,7 +1875,7 @@ new IntersectionObserver(([e]) => document.body.classList.toggle('en-biblio', e.
 
 async function chargerBiblio() {
   try { biblio = await (window.__depart?.biblio || null); if (!biblio) { const r = await fetch(BIBLIO + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; biblio = await r.json(); } }
-  catch { $('biListe').innerHTML = '<p class="bi-vide-t">The library loads with the online version of hashfont.</p>'; return; }
+  catch { $('biListe').innerHTML = `<p class="bi-vide-t">${navigator.onLine === false ? 'You are offline. The library needs a connection; your own fonts still work.' : 'The library could not load. Check your connection and reload the page.'}</p>`; return; }
   // the measures the collections need (characters per 128-pixel line, digits of one width)
   mesuresBi = await fetch(BIBLIO + 'files/mesures.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
   const parNom = new Map();
@@ -1857,7 +1957,8 @@ const ECRITURES_BI = [['Japanese kana', 'いろはにほへと ちりぬるを �
 const absentsBi = (q2, t) => { const L = [...t].filter((c) => c.trim()); return L.filter((c) => !(q2.glyphes.has(c) || q2.composes.has(c))).length / Math.max(1, L.length); };
 function essaiPour(fam, q2, texte) {
   const choisi = texte || ESSAIS_BI[biEssai][1];
-  if (texte || absentsBi(q2, choisi) < 0.4) return choisi;
+  // un texte tapé reste tel quel, sauf si la police n'en a presque aucun glyphe : des carrés vides ne montrent rien, on montre son écriture
+  if ((texte && absentsBi(q2, choisi) < 0.6) || (!texte && absentsBi(q2, choisi) < 0.4)) return choisi;
   // the script a font is made for comes first (a Korean font also draws kana, but should show Korean)
   const voulu = fam.variantes.find((v) => v.sample)?.sample;
   for (const [sc, t] of [...ECRITURES_BI].sort((a, b) => (b[0] === voulu) - (a[0] === voulu))) if (fam.scripts.has(sc) && absentsBi(q2, t) < 0.3) return t;
@@ -1947,7 +2048,7 @@ function menusBi() {
   const n = familles.filter((fam) => passeBi(fam)).length;
   const comme = biFiltre.comme && biblio.fonts.find((x) => x.slug === biFiltre.comme);
   $('biActifs').hidden = !actifs.length && !q && !comme && !biFiltre.favoris && !biFiltre.contient;
-  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} fonts</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC((F.options().find(([k]) => k === biFiltre[F.cle]) || [, biFiltre[F.cle]])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}${biFiltre.contient ? `<button class="bi-pastille" data-contient aria-label="Stop filtering by characters">${charsBi ? `Has every character of “${ESC($('biTexte').value.trim().slice(0, 24))}”` : 'Loading the characters…'}${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
+  $('biActifs').innerHTML = `<span class="bi-compte">${n} of ${familles.length} families</span>${actifs.map((F) => `<button class="bi-pastille" data-f="${F.cle}" aria-label="Remove ${ESC(F.titre)} filter">${ESC((F.options().find(([k]) => k === biFiltre[F.cle]) || [, biFiltre[F.cle]])[1])}${ICO_BI.x}</button>`).join('')}${q ? `<button class="bi-pastille" data-q aria-label="Clear the search">“${ESC(q)}”${ICO_BI.x}</button>` : ''}${comme ? `<button class="bi-pastille" data-comme aria-label="Stop showing look-alikes">Looks like ${ESC(comme.family || comme.name)}${ICO_BI.x}</button>` : ''}${biFiltre.favoris ? `<button class="bi-pastille" data-fav aria-label="Show every font">Favorites${ICO_BI.x}</button>` : ''}${biFiltre.contient ? `<button class="bi-pastille" data-contient aria-label="Stop filtering by characters">${charsBi ? `Has every character of “${ESC($('biTexte').value.trim().slice(0, 24))}”` : 'Loading the characters…'}${ICO_BI.x}</button>` : ''}<button class="bi-effacer" data-tout>Clear all</button>`;
   $('biActifs').querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { biFiltre[b.dataset.f] = null; rangsBiblio(); });
   const bq = $('biActifs').querySelector('[data-q]'); if (bq) bq.onclick = () => { $('biCherche').value = ''; rangsBiblio(); };
   const bc = $('biActifs').querySelector('[data-comme]'); if (bc) bc.onclick = () => { biFiltre.comme = null; rangsBiblio(); };
@@ -1964,12 +2065,42 @@ function ouvrirPopBi(b) {
   if (F.cle === 'style' || F.cle === 'ecriture') opts.sort((a, b2) => b2[2] - a[2]);
   pop.innerHTML = `<button role="menuitemradio" aria-checked="${!biFiltre[F.cle]}" data-v="">${F.tous}<span>${base.length}</span></button>` + opts.map(([k, t, c]) => `<button role="menuitemradio" aria-checked="${biFiltre[F.cle] === k}" data-v="${ESC(k)}">${ESC(t)}<span>${c}</span></button>`).join('');
   pop.dataset.f = F.cle; pop.hidden = false;
+  pop.classList.remove('avec-ex'); exemplesPopBi(pop, F, base);
   document.querySelectorAll('.bi-filtre').forEach((x) => x.setAttribute('aria-expanded', x === b));
   const r = b.getBoundingClientRect();
   pop.style.left = Math.max(8, Math.min(r.left, innerWidth - pop.offsetWidth - 8)) + 'px';
   pop.style.top = r.bottom + 6 + 'px';
   pop.querySelectorAll('button').forEach((o) => o.onclick = () => { biFiltre[F.cle] = o.dataset.v || null; fermerPopBi(); rangsBiblio(); });
   (pop.querySelector('[aria-checked="true"]') || pop.firstChild).focus({ preventScroll: true });
+}
+/* Chaque choix d'un menu, montré par l'exemple : un mot dessiné dans une vraie police de la
+ * bibliothèque qui passe ce choix. On voit ce que veulent dire Condensed, Heavy ou 9 to 12 px. */
+const VARIANTE_POP_BI = {
+  style: (f, k) => (k === 'italic' ? f.italic : true), taille: (f, k) => seauBi(f.height) === k,
+  graisse: (f, k) => f['weight-class'] === k, largeur: (f, k) => f['width-class'] === k, chasse: () => true, ecriture: () => true,
+};
+function exemplesPopBi(pop, F, base) {
+  const choix = VARIANTE_POP_BI[F.cle]; if (!choix) return;
+  pop.classList.add('avec-ex');
+  pop.querySelectorAll('button[data-v]').forEach((o) => {
+    const k = o.dataset.v; if (!k) return;
+    const fams = base.filter((fam) => F.garde(fam, k)).sort((a, b) => !!b.collection - !!a.collection || a.nom.localeCompare(b.nom));
+    // largeur et graisse se comparent à hauteur égale : on prend, pour chaque choix, le style le plus proche de 12 px
+    const parH = F.cle === 'largeur' || F.cle === 'graisse';
+    let fam = fams[0], f = fam && (fam.variantes.find((x) => choix(x, k)) || fam.variantes[0]);
+    if (parH) for (const y of fams) for (const x of y.variantes) if (choix(x, k) && Math.abs(x.height - 12) < Math.abs(f.height - 12)) { fam = y; f = x; }
+    if (!fam) return;
+    const cv = document.createElement('canvas'); cv.className = 'bi-pop-ex'; cv.setAttribute('aria-hidden', 'true');
+    cv.title = f.name; o.querySelector('span')?.before(cv);
+    const AUTRES = { 'Latin Extended': 'Ŝçøłž', 'Box drawing': '┌─┬─┐', Braille: '⠓⠑⠇⠇⠕' };
+    const ecr = F.cle === 'ecriture' && (ECRITURES_BI.find(([sc]) => sc === k) || (AUTRES[k] && [k, AUTRES[k]]));
+    policeBi(f, !!ecr).then((q2) => {
+      if (!cv.isConnected) return;
+      const mot = ecr ? [...ecr[1]].slice(0, 5).join('').trim() : F.cle === 'style' && k === 'icons' ? '' : 'Pixel';
+      // même hauteur de capitales partout, sauf dans Height où la vraie taille est le sujet
+      ligneBi(cv, q2, essaiPour(fam, q2, mot), 190, 16, 1, 0.15, F.cle === 'taille' ? 1 : 0);
+    }).catch(() => cv.remove());
+  });
 }
 function fermerPopBi() { $('biPop').hidden = true; document.querySelectorAll('.bi-filtre').forEach((x) => x.setAttribute('aria-expanded', 'false')); }
 document.addEventListener('pointerdown', (e) => { if (!$('biPop').hidden && !e.target.closest('#biPop, .bi-filtre')) fermerPopBi(); });
@@ -1990,6 +2121,12 @@ $('biPop').addEventListener('keydown', (e) => {
 
 /* ---------- Les cartes ---------- */
 let vuBi = null;
+const dessinsBi = new Set();   // retour 35 : les cartes en cours de dessin, que le rideau attend avant de se rouvrir
+// le rideau attend que plus aucune carte ne soit en cours de dessin : les cartes arrivent par vagues (chaque dessin
+// en fait entrer d'autres dans la marge), donc on revérifie deux images après chaque vague
+const deuxImages = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
+async function finDessinsBi() { for (let i = 0; i < 8; i++) { await deuxImages(); if (!dessinsBi.size) return; await Promise.all([...dessinsBi]); } }
+const suivreBi = (p) => { if (p && p.finally) { dessinsBi.add(p); p.catch(() => {}).finally(() => dessinsBi.delete(p)); } };
 function majContientBi() {
   const b = $('biContient'); b.hidden = !$('biTexte').value.trim() && !biFiltre.contient;
   b.setAttribute('aria-pressed', biFiltre.contient);
@@ -2014,25 +2151,47 @@ function cartesPourBi() {
   const box = $('biPour'); if (!box || box.dataset.fait) return;
   box.dataset.fait = '1';
   const nb = (C) => familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length;
-  const carte = (C) => `<button class="bi-pour-c" data-pour="${C.id}" data-astuce="${ESC(C.titre)}|${ESC(C.regle)}"><i class="bi-pour-pile" aria-hidden="true"></i><span class="bi-pour-cv"><span class="bi-pour-v"><canvas aria-hidden="true"></canvas></span></span><span class="bi-pour-txt"><b>${ESC(C.titre)}</b><span class="bi-pour-n">${nb(C)} fonts</span></span></button>`;
+  // retour 34 : la variante A de la planche retour-33. Trois feuilles montent derrière la carte, chacune avec la
+  // phrase écrite par une autre famille de la collection, plus petite et plus pâle ; sur la carte, centrés : la
+  // phrase dans la police modèle sur une ligne, le nom de la collection en grand, sa règle sur deux lignes.
+  const carte = (C) => `<button class="bi-pour-c" data-pour="${C.id}" aria-label="${ESC(C.titre)}, ${nb(C)} families">${[1, 2, 3].map((k) => `<span class="bi-pour-f" style="--k:${k}" aria-hidden="true"><canvas></canvas></span>`).join('')}<span class="bi-pour-fc"><span class="bi-pour-v"><canvas aria-hidden="true"></canvas></span><b class="bi-pour-ti">${ESC(C.titre)}</b><small class="bi-pour-r">${ESC(C.regle)}</small></span></button>`;
   box.innerHTML = `<div class="bi-pour-tete"><h3>Collections</h3><span>${COLLECTIONS.length}</span></div><div class="bi-pour-rang">${COLLECTIONS.map(carte).join('')}</div>`;
   box.querySelectorAll('[data-pour]').forEach((b) => {
     b.onclick = () => { biFiltre.pour = b.dataset.pour; rangsBiblio(); $('biMenus').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
     const C = COLLECTIONS.find((x) => x.id === b.dataset.pour), f = biblio.fonts.find((x) => x.slug === C.modele);
+    // les autres familles de la collection, une police chacune, pour les feuilles de derrière
+    const autres = familles.filter((F) => F.variantes.some((g) => dansBi(C.id, g))).map((F) => F.variantes.find((g) => dansBi(C.id, g))).filter((g) => g && g.slug !== C.modele && (g.family || g.name) !== (f?.family || f?.name));
     // drawn once the card is on screen, at its real width (the library may still be hidden behind the editor)
-    b._dessin = () => {
+    b._dessin = async () => {
       const v2 = b.querySelector('.bi-pour-v'); if (!f || v2.clientWidth < 40) return;
-      policeBi(f, true).then((q2) => ajusterBi(v2.firstChild, q2, C.exemple, v2.clientWidth, v2.clientHeight)).catch(() => {});
+      // le nom de la collection reste sur une ligne : il ne rétrécit que s'il dépasse
+      const ti = b.querySelector('.bi-pour-ti'); ti.style.fontSize = ''; for (let n = 32; ti.scrollWidth > ti.clientWidth && n > 18; n--) ti.style.fontSize = n + 'px';
+      try {
+        const q2 = await policeBi(f, true), cvs = [...b.querySelectorAll('.bi-pour-f canvas')];
+        ajusterBi(v2.firstChild, q2, C.exemple, v2.clientWidth, v2.clientHeight, 20, 1);
+        // chaque feuille : jamais plus haute que celle de devant, et seulement une police qui sait écrire la phrase
+        let haut = 11, i = 0;
+        for (const g of autres) {
+          if (i >= cvs.length) break;
+          const q = await policeBi(g, true).catch(() => null); if (!q || poser(q, C.exemple).cases.some((c) => c.absent)) continue;
+          const cv = cvs[i], W = cv.parentElement.clientWidth - 28, d = window.devicePixelRatio || 1;
+          let pp = Math.max(1, Math.floor((haut * d) / hauteur(q)));
+          while (pp > 1 && Math.ceil(poser(q, C.exemple).largeur * pp / d) > W) pp--;
+          if (hauteur(q) * pp / d > haut || poser(q, C.exemple).largeur * pp / d > W) continue;
+          ligneBi(cv, q, C.exemple, W, 0, 1, 0.15, pp / d); haut = Math.max(4, hauteur(q) * pp / d - 1); i++;
+        }
+        cvs.slice(i).forEach((cv) => { cv.style.display = 'none'; });
+      } catch {}
     };
     vuPourBi.observe(b);
   });
 }
-const vuPourBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth > 40) { vuPourBi.unobserve(e.target); e.target._dessin(); } }));
+const vuPourBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth > 40) { vuPourBi.unobserve(e.target); suivreBi(e.target._dessin()); } }));
 function rangsBiblio() {
   if (!biblio) return;
   cartesPourBi();
   if ($('biPour')) $('biPour').hidden = Object.values(biFiltre).some(Boolean) || !!$('biCherche').value.trim();
-  if ($('biTous')) { $('biTous').hidden = $('biPour').hidden; $('biTous').lastChild.textContent = familles.length; }
+  if ($('biTous')) { $('biTous').hidden = $('biPour').hidden; $('biTous').lastChild.textContent = `${familles.reduce((s, F) => s + F.variantes.length, 0)} in ${familles.length} families`; }
   fermerPopBi();
   menusBi();
   document.querySelectorAll('[data-vue-bi]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.vueBi === biVue));
@@ -2044,10 +2203,11 @@ function rangsBiblio() {
   else L.sort({ leger: (a, b) => rep(a).weight - rep(b).weight, gras: (a, b) => rep(b).weight - rep(a).weight, etroit: (a, b) => rep(a).width - rep(b).width, large: (a, b) => rep(b).width - rep(a).width,
     vedette: (a, b) => !!a.collection - !!b.collection || a.nom.localeCompare(b.nom), nom: (a, b) => a.nom.localeCompare(b.nom), recent: (a, b) => b.ajout.localeCompare(a.ajout) || a.nom.localeCompare(b.nom), glyphes: (a, b) => b.glyphes - a.glyphes, petit: (a, b) => a.hMin - b.hMin, grand: (a, b) => b.hMax - a.hMax }[tri]);
   const box = $('biListe');
+  const avantBi = mesurerBi(box);
   box.className = 'bi-liste ' + biVue;
   if (vuBi) vuBi.disconnect();
   // drawn well before they reach the screen, so a fast scroll finds them ready
-  vuBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { vuBi.unobserve(e.target); e.target._dessin(); } }), { rootMargin: '1600px 0px' });
+  vuBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { vuBi.unobserve(e.target); suivreBi(e.target._dessin()); } }), { rootMargin: '1600px 0px' });
   // the preview keeps the same height whatever the style picked: the card never jumps
   box.style.setProperty('--cap', ECHELLES_BI[echelleBi][1] + 'px'); box.style.setProperty('--lignes', echelleBi === 'l' || biVue === 'grille' ? 2 : 1);
   if (!L.length) {
@@ -2098,23 +2258,49 @@ function rangsBiblio() {
     c.querySelector('[data-a="comparer"]').onclick = (e) => { e.stopPropagation(); comparerBi(f0().slug); };
     c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
     // a big font takes a few seconds to arrive: the button says it is working
-    c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const b = e.currentTarget; if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true'); try { const pret = await fichierBi(f0(), 'ttf'); telecharger(f0().slug + '.ttf', pret || (await exporter(await policeBi(f0(), true), brotliNav)).ttf, 'font/ttf'); } finally { b.removeAttribute('aria-busy'); } };
+    c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const b = e.currentTarget; if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true'); try { const pret = await fichierBi(f0(), 'ttf'); if (!pret) await patienceBi(f0()); telecharger(f0().slug + '.ttf', pret || (await exporter(await policeBi(f0(), true), brotliNav)).ttf, 'font/ttf'); } finally { b.removeAttribute('aria-busy'); } };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
     c.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === c) { e.preventDefault(); location.hash = '#font/' + f0().slug; } };
     garder.push(c);
     vuBi.observe(c);
   }
+  glisserBi(box, garder, avantBi);
+}
+/* Quand un filtre change, les cartes visibles glissent vers leur nouvelle place et les
+ * nouvelles montent en fondu, en décalé. Seules celles à l'écran bougent. */
+function mesurerBi(box) {
+  const avant = new Map();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !box.isConnected || !box.offsetParent) return null;
+  for (const c of box.children) { const r = c.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) avant.set(c, r); }
+  return avant.size ? avant : null;
+}
+function glisserBi(box, garder, avant) {
   box.replaceChildren(...garder);
+  if (!avant) return;
+  let k = 0;
+  for (const c of garder) {
+    const r = c.getBoundingClientRect();
+    if (r.top > innerHeight) break;
+    if (r.bottom < 0) continue;
+    c.getAnimations().forEach((a) => a.cancel());
+    const a = avant.get(c);
+    if (a) { const dx = a.left - r.left, dy = a.top - r.top; if (dx || dy) c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' }); }
+    else c.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 260, delay: Math.min(k++, 8) * 30, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+  }
 }
 const cartesBi = new Map();
-function redessinerBiblio() { for (const c of cartesBi.values()) { c._fait = false; if (c.isConnected && c.getBoundingClientRect().top < innerHeight + 800) c._dessin(); else if (c.isConnected && vuBi) vuBi.observe(c); } if (pageBi) pageBi.dessin(); }
+function redessinerBiblio() { for (const c of cartesBi.values()) { c._fait = false; if (c.isConnected && c.getBoundingClientRect().top < innerHeight + 800) suivreBi(c._dessin()); else if (c.isConnected && vuBi) vuBi.observe(c); } if (pageBi) suivreBi(pageBi.dessin()); }
 async function ouvrirDansEditeur(f) {
-  const t = await texteBi(f, true);
-  history.pushState(null, '', location.pathname + location.search);
-  fermerPageBi(); vueBiblio(false);
-  scrollTo(0, 0);
-  ouvrirTexte(t, f.slug + '.txt');
-  dire(`${f.name} opened. Change it, then export your version. It stays under ${f.license}.`);
+  const charge = texteBi(f, true);
+  // le rideau se ferme pendant le chargement et se rouvre sur l'éditeur (retour 28, point 13)
+  fermerRideau(async () => {
+    const t = await charge;
+    history.pushState(null, '', location.pathname + location.search);
+    fermerPageBi(); vueBiblio(false);
+    scrollTo(0, 0);
+    ouvrirTexte(t, f.slug + '.txt');
+    dire(`${f.name} opened. Change it, then export your version. It stays under ${f.license}.`);
+  }, { rouvrir: true });
 }
 
 /* ---------- Comparer : jusqu'à quatre polices côte à côte, #compare/<a>,<b>... ---------- */
@@ -2128,7 +2314,7 @@ function majPanierBi() {
   document.querySelectorAll('.bi-carte').forEach((c) => { const b = c.querySelector('[data-a="comparer"]'); const a = c.querySelector('.bi-nom'); if (b && a) b.setAttribute('aria-pressed', panierBi.includes(a.getAttribute('href').slice(6))); });
   let t = $('biPanier');
   if (!t) { t = document.createElement('div'); t.id = 'biPanier'; t.className = 'bi-panier'; document.body.append(t); }
-  t.hidden = !panierBi.length || !document.body.classList.contains('vue-biblio');
+  t.hidden = !panierBi.length || !document.body.classList.contains('vue-biblio') || location.hash.startsWith('#compare/');
   const noms = panierBi.map((s2) => { const f = biblio.fonts.find((x) => x.slug === s2); return f ? f.name : s2; });
   t.innerHTML = `<span>${panierBi.length === 1 ? `${ESC(noms[0])}: pick one more to compare` : `Compare ${noms.map(ESC).join(', ')}`}</span><button class="btn" data-a="vider">Clear</button><a class="btn plein" href="#compare/${panierBi.join(',')}"${panierBi.length < 2 ? ' aria-disabled="true" tabindex="-1"' : ''}>Compare ${panierBi.length}</a>`;
   t.querySelector('[data-a="vider"]').onclick = () => { panierBi.length = 0; majPanierBi(); };
@@ -2141,16 +2327,28 @@ async function pageComparer(slugs) {
   const ps = await Promise.all(fs.map((f) => policeBi(f, true)));
   const lignes = [['Height', (f) => `${f.height} px`], ['Glyphs', (f) => nombreBi(f.glyphs)], ['Weight', (f) => `${f['weight-class']}, ${f.stroke} px stems`], ['Width', (f) => f['width-class']],
     ['Spacing', (f) => (f.monospace ? 'Monospace' : 'Proportional')], ['Writing', (f) => (f.scripts || []).filter((x) => x !== 'Latin').slice(0, 4).join(', ') || 'Latin'], ['License', (f) => f.license]];
-  P.innerHTML = `${barrePageBi()}<div class="bp-haut"><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}All fonts</button></div>
+  P.innerHTML = `${barrePageBi()}
     <header class="bp-tete"><h1 class="bc-titre">Compare</h1>
       <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bcTexte" placeholder="Type to compare" autocomplete="off" spellcheck="false" value="${ESC($('biTexte').value)}"></label>
         <div class="chips" id="bcTaille">${['S', 'M', 'L'].map((t, i) => `<button data-i="${i}" aria-pressed="${i === 1}">${t}</button>`).join('')}</div></div></header>
-    <div class="bc-liste">${fs.map((f, i) => `<section class="bc-ligne"><div class="bc-qui"><a href="#font/${ESC(f.slug)}"><b>${ESC(f.name)}</b></a><span>${ESC(f.author)}</span></div><div class="bc-voir"><canvas data-i="${i}"></canvas></div></section>`).join('')}</div>
-    <table class="bc-table"><thead><tr><th></th>${fs.map((f) => `<th>${ESC(f.name)}</th>`).join('')}</tr></thead><tbody>${lignes.map(([t, v]) => `<tr><th>${t}</th>${fs.map((f) => `<td>${ESC(v(f))}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    <div class="bc-liste">${fs.map((f, i) => `<section class="bc-ligne"><div class="bc-qui"><a href="#font/${ESC(f.slug)}"><b>${ESC(f.name)}</b></a><span>${ESC(f.author)} · ${f.height} px</span></div><div class="bc-voir"><canvas data-i="${i}"></canvas></div></section>`).join('')}</div>
+    <h2 class="bc-h2">Up close</h2>
+    <div class="bc-pres" style="--n:${fs.length}">${fs.map((f, i) => `<figure class="bc-col"><canvas data-p="${i}" aria-label="${ESC(f.name)} up close"></canvas><figcaption>${ESC(f.name)}</figcaption></figure>`).join('')}</div>
+    <h2 class="bc-h2">Side by side</h2>
+    <div class="bc-grille" style="--n:${fs.length}" role="table"><div class="bc-r bc-r-tete" role="row"><span role="columnheader"></span>${fs.map((f) => `<span role="columnheader"><a href="#font/${ESC(f.slug)}">${ESC(f.name)}</a></span>`).join('')}</div>
+      ${lignes.map(([t, v]) => { const vals = fs.map((f) => v(f)); const meme = vals.every((x) => x === vals[0]); return `<div class="bc-r${meme ? ' bc-meme' : ''}" role="row"><span role="rowheader">${t}</span>${vals.map((x) => `<span role="cell">${ESC(x)}</span>`).join('')}</div>`; }).join('')}</div>`;
   let taille = 1;
   const dessin = () => { const texte = $('bcTexte').value || ESSAIS_BI[biEssai][1]; P.querySelectorAll('.bc-voir canvas').forEach((cv) => { const i = +cv.dataset.i; ligneBi(cv, ps[i], essaiPour(familles.find((x) => x.variantes.includes(fs[i])), ps[i], $('bcTexte').value), cv.parentNode.clientWidth, [16, 26, 40][taille], 2); }); };
-  pageBi = { dessin }; dessin();
-  $('bcTexte').oninput = dessin;
+  // de près : les mêmes caractères, à la même échelle de pixels pour toutes, pour voir la vraie taille et le dessin
+  const pres = () => {
+    const ch = [...($('bcTexte').value.replace(/\s+/g, '') || 'Rag0')].slice(0, 4).join('');
+    const w = P.querySelector('.bc-col').clientWidth - 24;
+    const larg = ps.map((q) => poser(q, ch).largeur), t = Math.max(1, Math.min(10, ...larg.map((l) => Math.floor(w / Math.max(1, l)))));
+    P.querySelectorAll('.bc-pres canvas').forEach((cv) => { const q = ps[+cv.dataset.p]; dessinerLigne(cv, ch, t, v('--encre'), q); });
+  };
+  const dessinTout = () => { dessin(); pres(); };
+  pageBi = { dessin: dessinTout }; dessinTout();
+  $('bcTexte').oninput = dessinTout;
   $('bcTaille').querySelectorAll('button').forEach((b) => b.onclick = () => { taille = +b.dataset.i; presseBi($('bcTaille'), b); dessin(); });
   P.querySelectorAll('[data-a="retour"]').forEach((b) => b.onclick = (e) => { e.preventDefault(); retourBi(); }); brancherBarreBi(P);
   P.scrollTop = 0;
@@ -2172,13 +2370,20 @@ function vueBiblio(oui) {
 }
 function versEditeur() { history.pushState(null, '', location.pathname + location.search); routeBi(); }
 function routeBi() {
-  vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));
-  if (biblio) majPanierBi();
-  const mc = location.hash.match(/^#compare\/([a-z0-9,-]+)$/);
-  if (mc && biblio) return pageComparer(mc[1].split(',').slice(0, 4));
-  const m = location.hash.match(/^#font\/([a-z0-9-]+)$/);
-  if (m && biblio) { const f = biblio.fonts.find((x) => x.slug === m[1]); if (f) return pageBiblio(f); }
-  fermerPageBi();
+  const veut = /^#(library|font\/|compare\/)/.test(location.hash);
+  const faire = () => {
+    vueBiblio(veut);
+    if (biblio) majPanierBi();
+    const mc = location.hash.match(/^#compare\/([a-z0-9,-]+)$/);
+    if (mc && biblio) return pageComparer(mc[1].split(',').slice(0, 4));
+    const m = location.hash.match(/^#font\/([a-z0-9-]+)$/);
+    if (m && biblio) { const f = biblio.fonts.find((x) => x.slug === m[1]); if (f) return pageBiblio(f); }
+    fermerPageBi();
+  };
+  // passer de l'éditeur à la bibliothèque (même page) : un fondu court, la marque reste en place
+  // le rideau de pixels se ferme et se rouvre sur place (retour 27, point 12)
+  if (veut !== document.body.classList.contains('vue-biblio') && demarre && !routeBi.vt) { routeBi.vt = true; fermerRideau(() => { faire(); routeBi.vt = false; return finDessinsBi(); }, { rouvrir: true }); }
+  else faire();
 }
 function fermerPageBi() {
   if ($('biPage').hidden) return;
@@ -2227,10 +2432,12 @@ function barrePageBi() {
   o.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id'));
   const [ed, li] = o.querySelectorAll('a'); ed.removeAttribute('aria-current'); li.setAttribute('aria-current', 'page');
   ed.dataset.a = 'editeur'; li.dataset.a = 'retour';
-  return `<div class="bp-barre"><button class="marque" data-a="marque" aria-label="About hashfont">${$('marque').innerHTML}</button>${o.outerHTML}</div>`;
+  return `<div class="bp-barre"><button class="marque" data-a="marque" aria-label="hashfont home page">${$('marque').innerHTML.replace(/ id="marqueMot"/, '')}</button><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}All fonts</button><span class="bp-espace"></span>${o.outerHTML}</div>`;
 }
 function brancherBarreBi(P) {
+  if (!P.querySelector('.bp-charge')) { const f = document.createElement('footer'); f.className = 'pied-hf'; P.append(f); poserPied(f); }
   P.querySelector('[data-a="marque"]').onclick = () => $('marque').click();
+  { const cv = P.querySelector('.bp-barre canvas.mot'); if (cv) logoVivant(cv, { boite: () => [95, 17] }); }
   P.querySelectorAll('[data-a="editeur"]').forEach((a) => a.onclick = (e) => { e.preventDefault(); versEditeur(); });
   P.querySelectorAll('.bp-barre [data-a="retour"]').forEach((a) => a.onclick = (e) => { e.preventDefault(); retourBi(); });
 }
@@ -2241,7 +2448,7 @@ async function pageBiblio(f) {
   if (P.hidden) titreAvant = document.title;
   P.hidden = false; document.documentElement.classList.add('fige');
   document.title = `${f.name} · hashfont library`;
-  P.innerHTML = `${barrePageBi()}<div class="bp-haut"><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}All fonts</button></div><div class="bp-charge">Loading ${ESC(f.name)}…</div>`;
+  P.innerHTML = `${barrePageBi()}<div class="bp-charge">Loading ${ESC(f.name)}…</div>`;
   P.querySelectorAll('[data-a="retour"]').forEach((b) => b.onclick = (e) => { e.preventDefault(); retourBi(); }); brancherBarreBi(P);
   let q2;
   try { q2 = await policeBi(f, true); } catch { P.querySelector('.bp-charge').textContent = 'This font could not be loaded. Check your connection and try again.'; return; }
@@ -2264,13 +2471,15 @@ async function pageBiblio(f) {
   ].filter(Boolean);
   const TAILLES_P = [['S', 16], ['M', 26], ['L', 40], ['XL', 64]];
   let taille = innerWidth < 700 ? 1 : 2;
-  P.innerHTML = `${barrePageBi()}<div class="bp-haut"><button class="btn bp-retour" data-a="retour">${ICO_BI.retour}All fonts</button><span class="bp-fil">${ESC(fam.nom)}</span></div>
-    <header class="bp-tete">
+  P.innerHTML = `${barrePageBi()}
+    <header class="bp-tete"><div class="bp-tete-g">
       <h1 class="bp-titre"><canvas aria-hidden="true"></canvas><span class="bp-titre-t">${ESC(fam.nom)}</span></h1>
       <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs</p>
       ${fam.variantes.length > 1 ? `<div class="chips bp-var" role="group" aria-label="Styles">${fam.variantes.map((x) => `<button data-slug="${ESC(x.slug)}" aria-pressed="${x === f}">${ESC(x.variant)}</button>`).join('')}</div>` : ''}
       <p class="bp-desc">${ESC(presentationBi(fam, f))}</p>
       <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><a class="btn bp-ico" href="#bpDl" data-a="vers-dl">${ICO_BI.dl}<span>Download</span></a><span class="bp-sec"><button class="btn bp-ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}<span>Favorite</span></button><button class="btn bp-ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts.">${ICO_BI.comparer}<span>Compare</span></button></span></div>
+      </div>
+      <section class="bp-apropos"><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(httpsBi(f.based_on.source) || '#')}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
     </header>
     <section class="bp-essai" aria-label="Try it">
       <div class="bp-essai-barre"><label class="champ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg><input id="bpTexte" placeholder="Type to try ${ESC(f.name)}" autocomplete="off" spellcheck="false" aria-label="Sample text" value="${ESC($('biTexte').value)}"></label>
@@ -2288,11 +2497,10 @@ async function pageBiblio(f) {
       <aside class="bp-cote">
         <section class="bp-zoom" id="bpZoom" aria-live="polite"></section>
         <section class="bp-dls" id="bpDl"><h2>Download</h2>
-          <div class="bp-fmts">${[['ttf', 'TrueType', 'Computers, apps, Unity, GameMaker'], ['woff2', 'WOFF2', 'Websites'], ['bdf', 'BDF', 'U8g2, ESPHome, terminals, X11'], ['txt', 'Text file', 'Every glyph in # and ., to change it']].map(([k2, t, q]) => `<div class="format"><div><b>${t}</b><small>${q}</small></div><button class="btn" data-dl="${k2}" aria-label="Download ${ESC(f.name)} as ${t}">.${k2}</button></div>`).join('')}</div>
+          <div class="bp-fmts">${[['ttf', 'TrueType', 'Computers, apps, Unity, GameMaker'], ['woff2', 'WOFF2', 'Websites'], ['bdf', 'BDF', 'U8g2, ESPHome, terminals, X11'], ['txt', 'Text file', 'Every glyph in # and ., to change it']].map(([k2, t, q]) => `<div class="format"><div><b>${t}</b><small>${q}</small></div><button class="btn" data-dl="${k2}" aria-label="Download ${ESC(f.name)} as ${t}">${ICO_BI.dl}.${k2}</button></div>`).join('')}</div>
           <a class="btn bp-zip" href="${ZIP_BI}${slugFamBi(fam.nom)}.zip" download>${ICO_BI.dl}<span>${fam.variantes.length > 1 ? `All ${fam.variantes.length} styles, every format` : 'Every format'} <small id="bpZipT">.zip</small></span></a>
           <p class="bp-zip-q">TTF, WOFF2, BDF, BMFont for game engines and Arduino headers, with the sources and the license.</p>
         </section>
-        <section><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(httpsBi(f.based_on.source) || '#')}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
         <section><h2>Writing</h2><p class="bi-insignes">${[...(f.scripts || ['Latin'])].map((s2) => `<span>${ESC(s2)}</span>`).join('')}</p>
           ${cv.length ? `<div class="couv">${cv.map(([n, pc]) => `<div class="couv-l"><span>${ESC(n)}</span><span class="couv-j"><i style="width:${+pc || 0}%"></i></span><b>${+pc || 0}%</b></div>`).join('')}</div>` : ''}</section>
         <section><h2>License</h2>
@@ -2302,10 +2510,23 @@ async function pageBiblio(f) {
         </section>
       </aside>
     </div>
-    <section class="bp-usage" aria-label="Use it in"><h2>Use it in</h2><p class="bp-pourquoi">The exact lines for your engine or board, with the file names of the .zip. Pixel fonts stay sharp at whole multiples of their height: ${f.height}, ${f.height * 2} or ${f.height * 3} px.</p>
+    <section class="bp-usage" aria-label="In your project"><h2>In your project</h2><p class="bp-pourquoi">The exact lines for your engine or board, with the file names of the .zip. Pixel fonts stay sharp at whole multiples of their height: ${f.height}, ${f.height * 2} or ${f.height * 3} px.</p>
       <div class="preset" id="bpCible" role="tablist" aria-label="Where to use the font"></div><div class="bp-code"><pre id="bpCode" tabindex="0"></pre><button class="btn" data-a="copier-code">Copy</button></div></section>
-    <section class="bp-listes" aria-label="In the library"><h2>In the library</h2><p class="chips-liens">${listesBi(fam, f).map(([q, t]) => `<a href="#library?${ESC(q)}" data-liste="${ESC(q)}">${ESC(t)}</a>`).join('')}</p></section>
-    ${memes.length || proches.length ? `<section class="bp-autres">${memes.length ? `<h2>More from ${ESC(fam.auteur)}</h2><div class="bp-mini">${memes.map((x) => `<a href="#font/${ESC(x.variantes[0].slug)}" data-fam="${ESC(x.nom)}"><canvas role="img" aria-label="${ESC(x.nom)}"></canvas><span>${ESC(x.auteur)}</span></a>`).join('')}</div>` : ''}${proches.length ? `<h2>Fonts that look like ${ESC(fam.nom)}</h2><p class="bp-pourquoi">Found by comparing the shapes of their letters, pixel by pixel.</p><div class="bp-mini bp-sosies">${proches.map((x) => { const r2 = x.variantes[0]; return `<div class="bp-sosie" data-fam="${ESC(x.nom)}"><a href="#font/${ESC(r2.slug)}"><b>${ESC(x.nom)}</b><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas><span>${ESC(x.auteur)}<i></i>${x.hMin === x.hMax ? x.hMin : x.hMin + '–' + x.hMax} px<i></i>${ESC(r2['weight-class'] || '')}${x.mono ? '<i></i>monospace' : ''}</span></a><a class="bp-vs" href="#compare/${ESC(f.slug)},${ESC(r2.slug)}">Compare with ${ESC(fam.nom)}</a></div>`; }).join('')}</div>` : ''}</section>` : ''}`;
+    ${(() => {
+      // les collections où elle entre : la carte de la bibliothèque, mais l'exemple est écrit dans CETTE police
+      const colls = COLLECTIONS.filter((C) => fam.variantes.some((x) => dansBi(C.id, x)));
+      const autres = listesBi(fam, f).filter(([q]) => !q.startsWith('pour='));
+      const lien = ([q, t]) => `<a href="#library?${ESC(q)}" data-liste="${ESC(q)}">${ESC(t.replace(/ fonts$/, '').replace(/^Pixel fonts /, ''))}</a>`;
+      const phrase = autres.length ? `<p class="bp-aussi"><span>Also listed under</span>${autres.map(lien).join('')}</p>` : '';
+      return colls.length || autres.length ? `<section class="bp-listes" aria-label="In these lists"><h2>In these lists</h2>${colls.length ? `<div class="bp-coll">${colls.map((C) => `<a class="bp-coll-c" href="#library?pour=${C.id}" data-liste="pour=${C.id}" data-pour="${C.id}"><span class="bp-coll-v"><canvas aria-hidden="true"></canvas></span><b>${ESC(C.titre)}<span>${familles.filter((F) => F.variantes.some((x) => dansBi(C.id, x))).length} families</span></b><p>${ESC(C.regle)}</p></a>`).join('')}</div>` : ''}${phrase}</section>` : '';
+    })()}
+    ${(() => {
+      // une colonne de spécimens à la même échelle, la police de la page en tête : on compare en descendant
+      const rang = (x, ici) => { const r2 = x.variantes[0]; const meta = `${ESC(x.auteur)}<i></i>${x.hMin === x.hMax ? x.hMin : x.hMin + '–' + x.hMax} px${r2['weight-class'] ? '<i></i>' + ESC(r2['weight-class']) : ''}`;
+        return ici ? `<li class="bp-rang bp-rang-ici" data-fam="${ESC(x.nom)}"><div class="bp-rang-a"><span class="bp-rang-n"><b>${ESC(x.nom)}</b><span>This font</span></span><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas></div><span class="bp-rang-vide"></span></li>`
+          : `<li class="bp-rang" data-fam="${ESC(x.nom)}"><a class="bp-rang-a" href="#font/${ESC(r2.slug)}"><span class="bp-rang-n"><b>${ESC(x.nom)}</b><span>${meta}</span></span><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas></a><a class="ico bp-rang-vs" href="#compare/${ESC(f.slug)},${ESC(r2.slug)}" aria-label="Compare ${ESC(x.nom)} with ${ESC(fam.nom)}" data-astuce="Compare|${ESC(x.nom)} and ${ESC(fam.nom)} side by side.">${ICO_BI.comparer}</a></li>`; };
+      return `${proches.length ? `<section class="bp-autres" aria-label="Close to ${ESC(fam.nom)}"><h2>Close to ${ESC(fam.nom)}</h2><ol class="bp-rangs">${rang(fam, true)}${proches.map((x) => rang(x)).join('')}</ol></section>` : ''}${memes.length ? `<section class="bp-autres" aria-label="Also by ${ESC(fam.auteur)}"><h2>Also by ${ESC(fam.auteur)}</h2><ol class="bp-rangs">${memes.map((x) => rang(x)).join('')}</ol></section>` : ''}`;
+    })()}`;
   P.scrollTop = 0;
   let tous = false, choisi = null;
   const zoom = (n) => {
@@ -2313,11 +2534,17 @@ async function pageBiblio(f) {
     const r = grille(q2, n), cp = [...n].length === 1 ? 'U+' + n.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : '';
     const Z = $('bpZoom');
     Z.innerHTML = `<h2>${n === 'space' ? 'Space' : ESC(n)} <span>${cp}</span></h2><div class="bp-z"><canvas></canvas><pre>${ESC(n)}:\n${r.map(ESC).join('\n')}</pre></div>`;
-    const t = Math.max(3, Math.min(14, Math.floor(220 / r.length), Math.floor(190 / r[0].length)));
+    // retour 29, point 27 : la lettre aussi grande que la carte le permet, chaque ligne du texte en face de sa rangée de pixels
+    const preW = (r[0].length + 2) * 8 + 24;
+    const t = Math.max(3, Math.min(18, Math.floor(260 / r.length), Math.floor((Z.clientWidth - 34 - preW) / r[0].length)));
+    const pre = Z.querySelector('pre');
+    if (t >= 9) { pre.style.lineHeight = t + 'px'; pre.style.fontSize = Math.min(13, Math.round(t * .78)) + 'px'; Z.querySelector('canvas').style.marginTop = t + 'px'; }
     const { k, pp } = toile(Z.querySelector('canvas'), r[0].length, r.length, t);
     k.fillStyle = v('--blanc'); k.fillRect(0, 0, r[0].length * pp, r.length * pp);
     k.fillStyle = v('--encre');
     r.forEach((row, y) => [...row].forEach((ch, x) => ch === '#' && k.fillRect(x * pp, y * pp, pp, pp)));
+    if (zoom.vu && !matchMedia('(prefers-reduced-motion: reduce)').matches) Z.querySelector('canvas').animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: Math.min(360, r.length * 22), easing: `steps(${r.length}, end)` });
+    zoom.vu = true;
     k.fillStyle = v('--trait');
     if (pp >= 6) { for (let x = 1; x < r[0].length; x++) k.fillRect(x * pp, 0, 1, r.length * pp); for (let y = 1; y < r.length; y++) k.fillRect(0, y * pp, r[0].length * pp, 1); }
   };
@@ -2326,7 +2553,7 @@ async function pageBiblio(f) {
     const nomPixel = absentsBi(q2, fam.nom) === 0;
     if (nomPixel) {
       // le nom entier, sur deux lignes au plus : on rapetisse tant qu'il ne tient pas (Pixel Operator Mono à 375 px)
-      const lw = P.querySelector('.bp-tete').clientWidth, capP = capVisuelBi(q2);
+      const lw = P.querySelector('.bp-tete-g').clientWidth, capP = capVisuelBi(q2);
       let cap = innerWidth < 700 ? 30 : 48;
       while (cap > capP && couper(q2, fam.nom, Math.max(1, colsPour(lw, Math.max(1, Math.round(cap / capP))))).length > 2) cap -= capP;
       ligneBi(P.querySelector('.bp-titre canvas'), q2, fam.nom, lw, cap, 2);
@@ -2342,19 +2569,27 @@ async function pageBiblio(f) {
       const { k, pp } = toile(c2, Math.max(1, Math.min(cols, poser(q2, l).largeur)), H, t);
       k.fillStyle = v('--encre'); ecrire(k, q2, l, 0, 0, pp, (cx, x, y, s2, abs) => { cx.globalAlpha = abs ? .22 : 1; cx.fillRect(x, y, s2, s2); });
     });
-    carteGlyphesBi(P.querySelector('.bp-carte-cv'), q2, P.querySelector('.bp-carte').clientWidth, tous, zoom, () => choisi);
-    P.querySelectorAll('.bp-mini > a').forEach(async (a) => {
-      const x = familles.find((y) => y.nom === a.dataset.fam);
-      ligneBi(a.querySelector('canvas'), await policeBi(x.variantes[0]), x.nom, a.clientWidth - 28, 18);
+    // retour 28, point 32 : sur grand écran, tous les glyphes dans une boîte qui défile et finit au même niveau que la colonne de droite
+    const large = innerWidth >= 1000, carte = P.querySelector('.bp-carte'), btnTous = P.querySelector('[data-a="tous"]');
+    carteGlyphesBi(P.querySelector('.bp-carte-cv'), q2, carte.clientWidth - (large ? 12 : 0), tous || large, zoom, () => choisi);
+    if (btnTous) btnTous.style.display = large ? 'none' : '';
+    carte.style.height = ''; carte.style.overflowY = '';
+    if (large) requestAnimationFrame(() => { const cote = P.querySelector('.bp-cote'); if (!cote) return; const h = cote.lastElementChild.getBoundingClientRect().bottom - carte.getBoundingClientRect().top; /* la colonne s'étire avec la grille : on mesure son dernier bloc */ const cv = carte.firstElementChild; if (h > 240) { carte.style.height = Math.min(h, cv.offsetHeight + 2) + 'px'; carte.style.overflowY = 'auto'; } });
+    // each row writes the same sentence at the same pixel scale, this font first, so they compare going down
+    P.querySelectorAll('.bp-rang').forEach(async (d) => {
+      const x = familles.find((y) => y.nom === d.dataset.fam), q3 = d.classList.contains('bp-rang-ici') ? q2 : await policeBi(x.variantes[0]);
+      const cv = d.querySelector('canvas'); ligneBi(cv, q3, essaiPour(x, q3, $('bpTexte').value), cv.parentElement.clientWidth - (innerWidth < 700 ? 24 : 300), 0, 1, 0.15, innerWidth < 700 ? 1.5 : 2);
     });
-    // each look-alike writes the same sentence as this page, so they compare at a glance
-    P.querySelectorAll('.bp-sosie').forEach(async (d) => {
-      const x = familles.find((y) => y.nom === d.dataset.fam), q3 = await policeBi(x.variantes[0]);
-      ligneBi(d.querySelector('canvas'), q3, essaiPour(x, q3, $('bpTexte').value), d.clientWidth - 32, 11);
+    // the collections it belongs to, each example written in this font
+    P.querySelectorAll('.bp-coll-c').forEach((a) => {
+      const C = COLLECTIONS.find((x) => x.id === a.dataset.pour), v2 = a.querySelector('.bp-coll-v');
+      if (C && v2.clientWidth > 40) ajusterBi(v2.firstChild, q2, C.exemple, v2.clientWidth, 84, 20);
     });
   };
   pageBi = { dessin };
   dessin();
+  // à l'ouverture, le nom et la phrase s'écrivent de gauche à droite, par paliers de pixels
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) P.querySelectorAll('.bp-titre.pixel canvas, .bp-grand canvas, #bpCascade canvas').forEach((c2, i) => c2.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 340, delay: i * 40, easing: 'steps(14, end)', fill: 'backwards' }));
   zoom(q2.glyphes.has('a') ? 'a' : [...q2.glyphes.keys()].find((n) => n !== 'space'));
   $('bpTexte').oninput = () => { dessin(); };
   // trouver un glyphe : le caractère lui-même, son nom, ou son code U+XXXX
@@ -2391,7 +2626,7 @@ async function pageBiblio(f) {
     if (k2 === 'txt') return telecharger(f.slug + '.txt', await texteBi(f, true));
     const pret = await fichierBi(f, k2); if (pret) return telecharger(`${f.slug}.${k2}`, pret, k2 === 'bdf' ? 'application/x-font-bdf' : 'font/' + k2);
     if (k2 === 'bdf') return telecharger(f.slug + '.bdf', bdf(q2), 'application/x-font-bdf');
-    const r = await exporter(q2, brotliNav); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
+    await patienceBi(f); const r = await exporter(q2, brotliNav); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
   };;
   P.querySelector('[data-a="vers-dl"]').onclick = (e) => { e.preventDefault(); $('bpDl').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   P.querySelectorAll('[data-liste]').forEach((a) => a.onclick = (e) => { e.preventDefault(); allerListeBi(a.dataset.liste); });
@@ -2461,7 +2696,7 @@ function carteGlyphesBi(cv, q2, largeur, tous, choisir, actuel) {
  * Les couleurs vivent dans les variables CSS ; les toiles (feuille, vignettes, aperçus) les
  * relisent, donc changer de thème, c'est poser l'attribut puis tout redessiner. */
 function appliquerTheme(t) {
-  try { t === 'auto' ? localStorage.removeItem('hashfont.theme') : localStorage.setItem('hashfont.theme', t); } catch {}
+  try { localStorage.setItem('hashfont.theme', t); } catch {}
   if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t;
   redessinerTheme();
   dire(t === 'auto' ? 'Theme follows the system.' : `${t === 'dark' ? 'Dark' : 'Light'} theme.`);
@@ -2573,6 +2808,12 @@ $('nForm').addEventListener('submit', async (e) => {
 });
 document.querySelectorAll('[data-fermer]').forEach((b) => b.onclick = () => { $('nouveau').hidden = true; });
 $('nouveau').onclick = (e) => { if (e.target === $('nouveau')) $('nouveau').hidden = true; };
+/** Un style calculé (gras, italique, contour, large) remplace la police ; annuler ramène le dessin. */
+function styler(k) {
+  const r = deriver(texte, k);
+  if (r.erreur) return dire(r.erreur);
+  changer(r.texte); dire(`${r.nom}. Export it as its own font, or undo to go back.`);
+}
 function ouvrirTexte(t, nomF) {
   const q = lire(t);
   base = t; pb = q; hist = historique(t); garderTexte('base', t);
@@ -2593,7 +2834,11 @@ function ecrireDisque() {
   clearTimeout(minuteur);
   minuteur = setTimeout(async () => {
     dernierEcrit = texte;
-    try { await fetch('/api/font', { method: 'PUT', body: texte, headers: { 'x-hashfont-token': jetonDirect, 'content-type': 'text/plain' } }); $('direct').textContent = 'Live'; } catch { $('direct').textContent = 'Offline'; }
+    try {
+      const r = await fetch('/api/font', { method: 'PUT', body: texte, headers: { 'x-hashfont-token': jetonDirect, 'content-type': 'text/plain' } });
+      if (r.ok) $('direct').textContent = 'Live';
+      else { $('direct').textContent = 'Not saved'; dire(r.status === 413 ? 'This font is too large to save to the file. Export it from File instead.' : 'The file could not be saved. Is hashfont edit still running?'); }
+    } catch { $('direct').textContent = 'Offline'; }
   }, 250);
 }
 let jetonDirect = '';
@@ -2663,9 +2908,11 @@ choisirOutil('crayon');
 poserAstuces();
 rendre('tout');
 window.__texte = () => texte;
+window.__fichiers = () => fichiers;
 $('versEditeur').onclick = (e) => { e.preventDefault(); versEditeur(); };
 $('ongEditeur').onclick = (e) => { e.preventDefault(); if (document.body.classList.contains('vue-biblio')) versEditeur(); };
-{ const o = document.querySelector('.outils'); new ResizeObserver(() => o.classList.toggle('deborde', o.scrollWidth > o.clientWidth + 1)).observe(o); }
+{ const c = document.querySelector('.apercu .chips'); if (c) new ResizeObserver(() => c.classList.toggle('entier', c.scrollWidth <= c.clientWidth + 1)).observe(c); }
+{ const o = document.querySelector('.outils'); const bords = () => { const d = o.scrollWidth > o.clientWidth + 1; o.classList.toggle('deborde', d && o.scrollLeft + o.clientWidth < o.scrollWidth - 2); o.classList.toggle('deborde-g', d && o.scrollLeft > 2); }; new ResizeObserver(bords).observe(o); o.addEventListener('scroll', bords, { passive: true }); }
 addEventListener('popstate', () => routeBi());
 vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));
 chargerBiblio();
@@ -2680,3 +2927,42 @@ window.__feuille = feuilleCv;
 window.__ouvrir = ouvrirTexte;
 /* La feuille suit la place dont elle dispose (fenêtre, aperçu qui change de hauteur). */
 
+
+
+/* Rails à choix : le fond blanc du choix glisse de l'ancienne option à la nouvelle,
+ * au lieu de sauter. L'étoile d'un favori se pose avec un petit rebond. */
+(() => {
+  const RAILS = '.rail, .chips, .preset, .onglets-insp, .seg, .bi-vue';
+  const PRIS = '[aria-pressed="true"], [aria-selected="true"]';
+  let avant = null;
+  const seul = (box) => { const l = [...box.children].filter((b) => b.matches(PRIS)); return l.length === 1 ? l[0] : null; };
+  document.addEventListener('pointerdown', (e) => {
+    avant = null;
+    const box = e.target.closest?.(RAILS);
+    if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const b = seul(box); if (b) avant = { box, b, r: b.getBoundingClientRect() };
+  }, true);
+  document.addEventListener('click', (e) => {
+    const et = e.target.closest?.('.bi-etoile');
+    const a = avant; avant = null;
+    requestAnimationFrame(() => {
+      if (et && et.isConnected && et.getAttribute('aria-pressed') === 'true' && !matchMedia('(prefers-reduced-motion: reduce)').matches) et.querySelector('svg')?.animate([{ scale: '.6' }, { scale: '1.25' }, { scale: '1' }], { duration: 320, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+      if (!a || !a.box.isConnected) return;
+      const n = seul(a.box); if (!n || n === a.b) return;
+      // le fond glissant est le ::before du rail : il survit quand le rail se redessine
+      const r = n.getBoundingClientRect(), rb = a.box.getBoundingClientRect();
+      const x = r.left - rb.left - a.box.clientLeft + a.box.scrollLeft, y = r.top - rb.top - a.box.clientTop + a.box.scrollTop;
+      a.box.classList.add('hf-glisse');
+      const an = a.box.animate([
+        { left: x + a.r.left - r.left + 'px', top: y + a.r.top - r.top + 'px', width: a.r.width + 'px', height: a.r.height + 'px' },
+        { left: x + 'px', top: y + 'px', width: r.width + 'px', height: r.height + 'px' },
+      ], { duration: 240, easing: 'cubic-bezier(.3, .7, .2, 1)', pseudoElement: '::before' });
+      a.box._glisse = an; an.onfinish = an.oncancel = () => { if (a.box._glisse === an) a.box.classList.remove('hf-glisse'); };
+    });
+  });
+})();
+
+// le rideau noir posé par le HTML s'ouvre quand l'outil est construit (une seconde au plus)
+arriverRideau(document.fonts.ready.then(() => { demarre = true; }));
+// retour 35 : les liens de l'éditeur vers l'accueil passent aussi par le rideau (le logo en haut à gauche)
+brancherLiens();

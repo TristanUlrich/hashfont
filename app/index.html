@@ -12,9 +12,9 @@
 <meta property="og:title" content="hashfont: pixel fonts written as text">
 <meta property="og:description" content="Draw your own pixel font or start from an open library of free ones. Review changes like code, let your AI agent draw with you, export TTF, WOFF2, BDF and more. Free and open source.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://tristanulrich.github.io/hashfont/app/icones/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
+<meta property="og:image" content="https://tristanulrich.github.io/hashfont/docs/public/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
 <meta property="og:url" content="https://tristanulrich.github.io/hashfont/app/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icones/favicon.svg" type="image/svg+xml">
@@ -32,11 +32,15 @@
 <link rel="modulepreload" href="../core/controle.js">
 <link rel="modulepreload" href="feuille.js">
 <link rel="modulepreload" href="../core/importer.js">
+<script src="rideau-tot.js"></script>
+<style>#rideau{position:fixed;inset:0;z-index:2147483000;background:#121317;animation:hf-rideau-secours 0s 2.5s forwards}@keyframes hf-rideau-secours{to{visibility:hidden}}.hf-p #rideau{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 63 11' shape-rendering='crispEdges'%3E%3Cpath fill='%23f4f4f1' d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM34 0h1v1h-1zM35 0h1v1h-1zM36 0h1v1h-1zM59 0h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM25 1h1v1h-1zM26 1h1v1h-1zM33 1h1v1h-1zM34 1h1v1h-1zM36 1h1v1h-1zM37 1h1v1h-1zM58 1h1v1h-1zM59 1h1v1h-1zM1 2h1v1h-1zM2 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM33 2h1v1h-1zM34 2h1v1h-1zM37 2h1v1h-1zM58 2h1v1h-1zM59 2h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM33 3h1v1h-1zM34 3h1v1h-1zM58 3h1v1h-1zM59 3h1v1h-1zM1 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM9 4h1v1h-1zM10 4h1v1h-1zM11 4h1v1h-1zM12 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM21 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM27 4h1v1h-1zM28 4h1v1h-1zM29 4h1v1h-1zM33 4h1v1h-1zM34 4h1v1h-1zM41 4h1v1h-1zM42 4h1v1h-1zM43 4h1v1h-1zM44 4h1v1h-1zM45 4h1v1h-1zM48 4h1v1h-1zM49 4h1v1h-1zM51 4h1v1h-1zM52 4h1v1h-1zM53 4h1v1h-1zM56 4h1v1h-1zM57 4h1v1h-1zM58 4h1v1h-1zM59 4h1v1h-1zM60 4h1v1h-1zM61 4h1v1h-1zM1 5h1v1h-1zM2 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM17 5h1v1h-1zM21 5h1v1h-1zM22 5h1v1h-1zM25 5h1v1h-1zM26 5h1v1h-1zM29 5h1v1h-1zM30 5h1v1h-1zM32 5h1v1h-1zM33 5h1v1h-1zM34 5h1v1h-1zM35 5h1v1h-1zM40 5h1v1h-1zM41 5h1v1h-1zM45 5h1v1h-1zM46 5h1v1h-1zM49 5h1v1h-1zM50 5h1v1h-1zM53 5h1v1h-1zM54 5h1v1h-1zM58 5h1v1h-1zM59 5h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM13 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM29 6h1v1h-1zM30 6h1v1h-1zM33 6h1v1h-1zM34 6h1v1h-1zM40 6h1v1h-1zM41 6h1v1h-1zM45 6h1v1h-1zM46 6h1v1h-1zM49 6h1v1h-1zM50 6h1v1h-1zM53 6h1v1h-1zM54 6h1v1h-1zM58 6h1v1h-1zM59 6h1v1h-1zM1 7h1v1h-1zM2 7h1v1h-1zM5 7h1v1h-1zM6 7h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM12 7h1v1h-1zM13 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM21 7h1v1h-1zM25 7h1v1h-1zM26 7h1v1h-1zM29 7h1v1h-1zM30 7h1v1h-1zM33 7h1v1h-1zM34 7h1v1h-1zM40 7h1v1h-1zM41 7h1v1h-1zM45 7h1v1h-1zM46 7h1v1h-1zM49 7h1v1h-1zM50 7h1v1h-1zM53 7h1v1h-1zM54 7h1v1h-1zM58 7h1v1h-1zM59 7h1v1h-1zM1 8h1v1h-1zM2 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM40 8h1v1h-1zM41 8h1v1h-1zM45 8h1v1h-1zM46 8h1v1h-1zM49 8h1v1h-1zM50 8h1v1h-1zM53 8h1v1h-1zM54 8h1v1h-1zM58 8h1v1h-1zM59 8h1v1h-1zM1 9h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM6 9h1v1h-1zM8 9h1v1h-1zM9 9h1v1h-1zM12 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM21 9h1v1h-1zM22 9h1v1h-1zM25 9h1v1h-1zM26 9h1v1h-1zM29 9h1v1h-1zM30 9h1v1h-1zM33 9h1v1h-1zM34 9h1v1h-1zM40 9h1v1h-1zM41 9h1v1h-1zM45 9h1v1h-1zM46 9h1v1h-1zM49 9h1v1h-1zM50 9h1v1h-1zM53 9h1v1h-1zM54 9h1v1h-1zM58 9h1v1h-1zM59 9h1v1h-1zM61 9h1v1h-1zM62 9h1v1h-1zM0 10h1v1h-1zM1 10h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM17 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM26 10h1v1h-1zM29 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM35 10h1v1h-1zM41 10h1v1h-1zM42 10h1v1h-1zM43 10h1v1h-1zM44 10h1v1h-1zM45 10h1v1h-1zM49 10h1v1h-1zM50 10h1v1h-1zM53 10h1v1h-1zM54 10h1v1h-1zM59 10h1v1h-1zM60 10h1v1h-1zM61 10h1v1h-1z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:center;background-size:189px 33px}</style>
 </head>
 <body>
+<div id="rideau" aria-hidden="true"></div>
+<a class="saut-grille" href="#feuille">Skip to the drawing grid</a>
 <header class="barre">
   <div class="fichier">
-    <button class="marque" id="marque" aria-label="About hashfont"><span class="tuile"><svg viewBox="-.25 -.25 5.5 5.5" data-ico="marque"></svg></span><span class="mot">hashfont</span></button>
+    <button class="marque" id="marque" aria-label="hashfont home page"><span class="tuile"><svg viewBox="-.25 -.25 5.5 5.5" data-ico="marque"></svg></span><canvas class="mot" id="marqueMot" aria-hidden="true"></canvas></button>
     <a class="btn ve-retour" id="versEditeur" href="./" data-astuce="Back to the editor|The font you were drawing, as you left it."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span>carreau.txt</span></a>
     <nav class="menus" id="menus" aria-label="Menu"></nav>
     <button class="ico menu-tel" id="menuTel" aria-label="Menu"><svg viewBox="0 0 9 9" data-ico="menu"></svg></button>
@@ -47,7 +51,7 @@
   <div class="actions">
     <button class="ico" id="annuler" title="Undo (Ctrl Z)" aria-label="Undo"><svg viewBox="0 0 7 7" data-ico="annuler"></svg></button>
     <button class="ico" id="retablir" title="Redo (Ctrl Shift Z)" aria-label="Redo"><svg viewBox="0 0 7 7" data-ico="retablir"></svg></button>
-    <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|508 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
+    <a class="btn bi-lien" href="#library" aria-label="Library" data-astuce="Library|584 free pixel fonts to open, change and export."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg><span>Library</span></a>
     <button class="btn ico-btn" id="versImport" aria-label="Import" data-astuce="Import|Open a .txt, .bdf, .yaff, .ttf, .otf, .woff or a PNG sheet."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10l4.5 4.5 4.5-4.5"/><path d="M5 15.5v2A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg></button>
     <a class="btn ico-btn plein" href="#export" id="versExport" aria-label="Export" data-astuce="Export|TTF, WOFF2, BDF, sprite sheet and more, below the editor."><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14.5V4M7.5 8.5L12 4l4.5 4.5"/><path d="M5 15.5v2A1.5 1.5 0 0 0 6.5 19h11a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg></a>
   <nav class="onglets-vue" aria-label="Views"><a href="./" id="ongEditeur" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.2-4.4L15.6 5.2a2.1 2.1 0 0 1 3 0l.2.2a2.1 2.1 0 0 1 0 3L8.4 18.8z"/></svg>Editor</a><a href="#library" id="ongBiblio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg>Library</a></nav>
@@ -101,7 +105,7 @@
     <span class="aide-rangee" id="aideRangee"></span>
   </div>
 
-  <div class="feuille" id="feuille" style="position:relative">
+  <div class="feuille" id="feuille" style="position:relative" tabindex="0" aria-label="Drawing grid. Arrow keys move, Space fills or empties a pixel, question mark lists every shortcut.">
     <div class="compose" id="compose" hidden></div>
   </div>
   <div class="apercu" aria-label="Live preview">
@@ -144,7 +148,7 @@
     <div class="ex-jeu"><span>Characters</span><div class="preset" id="exJeu" role="group" aria-label="Characters to export"><button data-j="tout" aria-pressed="true">All</button><button data-j="ascii" aria-pressed="false">ASCII</button><button data-j="latin1" aria-pressed="false">Latin-1</button><button data-j="perso" aria-pressed="false">Custom</button></div>
       <input id="exPerso" hidden placeholder="Only these characters, e.g. 0123456789:" aria-label="Characters to keep" maxlength="4000"></div>
     <div class="formats" id="formats"></div>
-    <div class="ex-usage"><h3>Use it in</h3><p class="ex-aide">The exact lines for your engine or board, with this font's file names and size.</p><div class="preset" id="exCible" role="tablist" aria-label="Where to use the font"></div><pre id="exCode" tabindex="0"></pre><button class="ex-copie" id="exCopie">Copy</button></div>
+    <div class="ex-usage"><h3>In your project</h3><div class="preset" id="exCible" role="tablist" aria-label="Where to use the font"></div><div class="ex-code"><div class="ex-code-tete"><b id="exCodeNom"></b><span id="exCodeFichier"></span><button class="btn ex-copie" id="exCopie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><span>Copy</span></button></div><pre id="exCode" tabindex="0"></pre></div><p class="ex-aide" id="exAide"></p></div>
   </div>
 </section>
 
@@ -184,6 +188,7 @@
     <p>Every font here is free to use, share and change, including in work you sell (several licenses forbid selling a font on its own). Each keeps its license and its author's name, and each was converted to the hashfont format from its original release.</p>
     <p><a href="https://github.com/TristanUlrich/hashfont-library">The library on GitHub</a> · <a href="https://github.com/TristanUlrich/hashfont-library#add-your-font">Add your font</a> · <a href="https://github.com/TristanUlrich/hashfont-library/issues">Report a problem</a> · <a href="../legal.html">Legal notice and privacy</a></p>
   </footer>
+  <footer class="pied-hf" id="piedBi"></footer>
 </section>
 
 <div class="bi-pop" id="biPop" hidden role="menu"></div>
@@ -225,7 +230,7 @@
       <dt>Arrows</dt><dd>Move the cell cursor</dd>
       <dt>Space</dt><dd>Toggle the cell</dd>
       <dt># &nbsp; .</dt><dd>Fill or empty the cell</dd>
-      <dt>P E L B F</dt><dd>Pen, Erase, Line, Box, Fill</dd>
+      <dt>P E L B F M</dt><dd>Pen, Erase, Line, Box, Fill, Select</dd>
       <dt>Right click</dt><dd>Erase while drawing</dd>
       <dt>Y</dt><dd>Mirror drawing on and off</dd>
       <dt>+ - 0</dt><dd>Zoom in, out, fit</dd>

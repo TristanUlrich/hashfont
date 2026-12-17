@@ -1,0 +1,204 @@
+{
+ "groupes": [
+  {
+   "titre": "Web, apps and source",
+   "formats": [
+    {
+     "nom": "WOFF2",
+     "quoi": "Websites",
+     "taille": "23.1 KB",
+     "ext": [
+      ".woff2"
+     ]
+    },
+    {
+     "nom": "TrueType",
+     "quoi": "Computers, apps, Unity, GameMaker",
+     "taille": "23.2 KB",
+     "ext": [
+      ".ttf"
+     ]
+    },
+    {
+     "nom": "CSS",
+     "quoi": "@font-face, ready to paste",
+     "taille": "360 B",
+     "ext": [
+      ".css"
+     ]
+    },
+    {
+     "nom": "Text file",
+     "quoi": "The source, for git and AI agents",
+     "taille": "12.1 KB",
+     "ext": [
+      ".txt"
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Games",
+   "formats": [
+    {
+     "nom": "BMFont",
+     "quoi": "Godot, Phaser, LÖVE, libGDX",
+     "taille": "36.5 KB",
+     "ext": [
+      ".zip"
+     ]
+    },
+    {
+     "nom": "Sprite sheet",
+     "quoi": "PNG and JSON map",
+     "taille": "18.0 KB",
+     "ext": [
+      ".png",
+      ".json"
+     ]
+    },
+    {
+     "nom": "Minecraft",
+     "quoi": "Resource pack, Java Edition",
+     "taille": "3.2 KB",
+     "ext": [
+      ".zip"
+     ]
+    },
+    {
+     "nom": "Playdate",
+     "quoi": ".fnt and its table PNG",
+     "taille": "2.2 KB",
+     "ext": [
+      ".zip"
+     ]
+    }
+   ]
+  },
+  {
+   "titre": "Screens and terminals",
+   "formats": [
+    {
+     "nom": "Arduino",
+     "quoi": "Adafruit GFX, OLED and TFT screens",
+     "taille": "16.1 KB",
+     "ext": [
+      ".h"
+     ]
+    },
+    {
+     "nom": "BDF",
+     "quoi": "U8g2, ESPHome, terminals, X11",
+     "taille": "19.7 KB",
+     "ext": [
+      ".bdf"
+     ]
+    },
+    {
+     "nom": "YAFF",
+     "quoi": "monobit, 60 more bitmap formats",
+     "taille": "23.3 KB",
+     "ext": [
+      ".yaff"
+     ]
+    },
+    {
+     "nom": "TI-84 Plus CE",
+     "quoi": "Windows .FNT for convfont",
+     "taille": "4.0 KB",
+     "ext": [
+      ".fnt"
+     ]
+    }
+   ]
+  }
+ ],
+ "cibles": [
+  {
+   "nom": "PICO-8",
+   "ok": false,
+   "detail": "13 px tall, max 8 · 2 glyphs wider than 8 px · 68 characters outside ASCII"
+  },
+  {
+   "nom": "TIC-80",
+   "ok": false,
+   "detail": "13 px tall, max 8 · 2 glyphs wider than 8 px · 68 characters outside ASCII"
+  },
+  {
+   "nom": "TI-84 Plus CE",
+   "ok": false,
+   "detail": "8 characters beyond U+00FF"
+  },
+  {
+   "nom": "Game Boy",
+   "ok": true,
+   "detail": "Fits · 330 tiles"
+  },
+  {
+   "nom": "Adafruit GFX",
+   "ok": false,
+   "detail": "8 characters beyond U+00FF"
+  },
+  {
+   "nom": "Minecraft",
+   "ok": true,
+   "detail": "Fits"
+  },
+  {
+   "nom": "Playdate",
+   "ok": true,
+   "detail": "Fits"
+  }
+ ],
+ "usage": [
+  {
+   "nom": "Godot",
+   "code": "1. Download BMFont (.zip): put carreau.fnt and carreau_0.png in your project.\n2. Project Settings > Rendering > Textures > Canvas Textures > Default Texture Filter: Nearest.\n3. In a Label or RichTextLabel: Theme Overrides > Fonts > Font: carreau.fnt\n   Theme Overrides > Font Sizes: 13 (or 26, 39: whole multiples stay sharp).\n\nIn code:\n$Label.add_theme_font_override(\"font\", load(\"res://carreau.fnt\"))"
+  },
+  {
+   "nom": "Phaser",
+   "code": "// Download BMFont (.zip): carreau.xml and carreau_0.png next to your game\nconst config = { pixelArt: true, /* ... */ };\n\npreload() {\n  this.load.bitmapFont('carreau', 'carreau_0.png', 'carreau.xml');\n}\ncreate() {\n  this.add.bitmapText(8, 8, 'carreau', 'Hello', 13);\n}"
+  },
+  {
+   "nom": "LÖVE",
+   "code": "-- Download BMFont (.zip): carreau.fnt and carreau_0.png next to main.lua\nlove.graphics.setDefaultFilter(\"nearest\", \"nearest\")\nlocal font = love.graphics.newFont(\"carreau.fnt\")\n\nfunction love.draw()\n  love.graphics.setFont(font)\n  love.graphics.print(\"Hello\", 8, 8)\nend"
+  },
+  {
+   "nom": "libGDX",
+   "code": "// Download BMFont (.zip): carreau.fnt and carreau_0.png in assets/\nBitmapFont font = new BitmapFont(Gdx.files.internal(\"carreau.fnt\"));\nfont.getRegion().getTexture().setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);\n\nbatch.begin();\nfont.draw(batch, \"Hello\", 8, 100);\nbatch.end();"
+  },
+  {
+   "nom": "Arduino",
+   "code": "// Download Arduino (.h): put carreau.h next to your sketch.\n// Works with Adafruit GFX displays: SSD1306, SH1106, ST7735, ST7789, ILI9341...\n#include <Adafruit_GFX.h>\n#include \"carreau.h\"\n\ndisplay.setFont(&Carreau13);\ndisplay.setCursor(0, 11);   // the cursor is the baseline: 11 px below the top\ndisplay.print(\"Hello\");\nhashfontPrint(display, \"Café\");   // accents up to U+00FF: é, ü, ñ, ß...\ndisplay.display();"
+  },
+  {
+   "nom": "U8g2",
+   "code": "# U8g2 converts BDF fonts with its bdfconv tool (in the U8g2 repository, tools/font/bdfconv)\nbdfconv -f 1 -m '32-127' -n carreau -o carreau.c carreau.bdf\n\n// then, in your sketch, include carreau.c and:\nu8g2.setFont(carreau);\nu8g2.drawStr(0, 11, \"Hello\");"
+  },
+  {
+   "nom": "ESPHome",
+   "code": "# Put carreau.bdf in your ESPHome config folder\nfont:\n  - file: \"carreau.bdf\"\n    id: pixel\n\ndisplay:\n  - platform: ...\n    lambda: |-\n      it.print(0, 0, id(pixel), \"Hello\");"
+  },
+  {
+   "nom": "LVGL",
+   "code": "# LVGL converts TTF or WOFF with lv_font_conv (Node.js)\nnpx lv_font_conv --font carreau.ttf --size 13 --bpp 1 --no-compress \\\n  --format lvgl --range 0x20-0x7E -o carreau.c\n\n// then:\nLV_FONT_DECLARE(carreau);\nlv_obj_set_style_text_font(label, &carreau, 0);"
+  },
+  {
+   "nom": "Minecraft",
+   "code": "# Download Minecraft (.zip): a resource pack\n# 1. Put carreau-minecraft.zip in the resourcepacks folder\n#    (Options > Resource Packs > Open Pack Folder)\n# 2. Turn it on in Options > Resource Packs\n# Characters the font lacks fall back to the game's font."
+  },
+  {
+   "nom": "Playdate",
+   "code": "-- Download Playdate (.zip): carreau.fnt and its table PNG\n-- put both in source/fonts/ of your project\nlocal font = playdate.graphics.font.new(\"fonts/carreau\")\nplaydate.graphics.setFont(font)\nplaydate.graphics.drawText(\"Hello\", 8, 8)"
+  },
+  {
+   "nom": "TI-84",
+   "code": "# Download TI-84 Plus CE (.fnt)\n# convert it with convfont (CE C toolchain), then load it with FontLibC\nconvfont -o carray -f carreau-ti84.fnt carreau.inc"
+  },
+  {
+   "nom": "Web",
+   "code": "/* carreau.woff2 next to your CSS */\n@font-face {\n  font-family: \"Carreau\";\n  src: url(\"carreau.woff2\") format(\"woff2\");\n  font-display: swap;\n}\n.pixel {\n  font-family: \"Carreau\", monospace;\n  font-size: 26px;   /* whole multiples of 13 stay sharp */\n  -webkit-font-smoothing: none;\n}"
+  }
+ ],
+ "aide": "The lines use this font's file names. Keep the size at 13, 26 or 39 px, a whole multiple of its 13 px, so every pixel stays sharp."
+}

@@ -1,0 +1,74 @@
+# Publishes a release when a version tag is pushed (git tag v0.15.1 && git push --tags):
+# the npm package first, then its entry in the official MCP Registry.
+# No stored secret: npm and the registry both trust this workflow through GitHub's OIDC token.
+# One-time setup on npmjs.com: package hashfont, Settings, Trusted Publisher, GitHub Actions,
+# owner TristanUlrich, repository hashfont, workflow publish.yml.
+name: Publish
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.1
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: The tag matches package.json and server.json
+        run: |
+          V="${GITHUB_REF_NAME#v}"
+          test "$(node -p "require('./package.json').version")" = "$V"
+          test "$(node -p "require('./server.json').version")" = "$V"
+          test "$(node -p "require('./server.json').packages[0].version")" = "$V"
+          grep -q "VERSION_HF = '$V'" app/app.js
+          grep -q "\"softwareVersion\":\"$V\"" index.html
+
+      - name: Tests
+        run: |
+          node cli/hashfont.mjs check fonts/carreau.txt
+          node mcp/essai.mjs
+
+      # trusted publishing needs npm 11.5.1 or later
+      - run: npm install -g npm@latest
+
+      - name: Publish to npm
+        run: npm publish
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          os="$(uname -s | tr '[:upper:]' '[:lower:]')"
+          arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+          archive="mcp-publisher_${os}_${arch}.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish to the MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

@@ -135,7 +135,8 @@ export function regrille(p, ascent, descent) {
   }
   if (genants.length) {
     const u = [...new Set(genants)].map((n) => (n === 'space' ? 'Space' : n));
-    return { erreur: `These rows are not empty in ${u.slice(0, 8).join(' ')}${u.length > 8 ? ` and ${u.length - 8} more` : ''}. Clear them first.` };
+    const ou = [dh < 0 ? `the top ${-dh} row${dh < -1 ? 's' : ''}` : '', db < 0 ? `the bottom ${-db} row${db < -1 ? 's' : ''}` : ''].filter(Boolean).join(' and ');
+    return { erreur: `Removing ${ou} would cut pixels in ${u.slice(0, 8).join(' ')}${u.length > 8 ? ` and ${u.length - 8} more` : ''}, so nothing was changed. Move those glyphs away from that edge first (shift them, or redraw them smaller), then change the grid again.` };
   }
   const out = [];
   for (let i = 0; i < L.length; i++) { const x = neuf.get(i); if (x) { out.push(...x.rs); i = x.fin; } else out.push(L[i]); }
