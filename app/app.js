@@ -603,7 +603,7 @@ function inspecteur() {
     box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
 
     box.querySelectorAll('.g-tailles canvas').forEach((cv) => { const { k: ctx, pp } = toile(cv, W, H, +cv.dataset.k); ctx.fillStyle = v('--encre'); r.forEach((row, y) => [...row].forEach((q, x) => q === '#' && ctx.fillRect(x * pp, y * pp, pp, pp))); });
-    { // retour 27, point 10 : autant de tailles que la place en tient (trois au moins), chacune au centre de sa colonne,
+    { // autant de tailles que la place en tient (trois au moins), chacune au centre de sa colonne,
       // colonnes égales, donc à trois tailles chacune tombe au-dessus d'une carte de mesure
       const t = box.querySelector('.g-tailles'); if (t) {
         const L = t.clientWidth, larg = () => [...t.children].reduce((n, f) => n + f.querySelector('canvas').offsetWidth + 12, 0);
@@ -789,10 +789,10 @@ $('nomFichier').onclick = renommerFichier;
 $('marque').onclick = () => fermerRideau(() => { location.href = jetonDirect ? 'https://tristanulrich.github.io/hashfont/' : '../'; });
 $('marque').querySelectorAll('rect').forEach((r) => r.style.setProperty('--d', +r.getAttribute('x') + +r.getAttribute('y')));
 $('marque').classList.add('pose'); setTimeout(() => $('marque').classList.remove('pose'), 1100);
-// le logo (retour 28) : le même partout, il s'écrit puis change seul de police, à un rythme irrégulier
+// le logo : le même partout, il s'écrit puis change seul de police, à un rythme irrégulier
 logoVivant($('marqueMot'), { boite: () => [95, 17] });
 
-// le bas de page de l'accueil, aussi sous la bibliothèque et sous chaque page de police (retour 28, point 37)
+// le bas de page de l'accueil, aussi sous la bibliothèque et sous chaque page de police
 let policesPied = null;
 function poserPied(f) {
   f.innerHTML = htmlPied(jetonDirect ? 'https://tristanulrich.github.io/hashfont/' : '../', VERSION_HF);
@@ -1032,13 +1032,13 @@ const FORMATS_EXPORT = [
   ['ti84', 'TI-84 Plus CE', 'Windows .FNT for convfont'],
   ['txt', 'Text file', 'The source, for git and AI agents'],
 ];
-// trois colonnes de quatre cartes (retour 23) : la planche et sa carte de positions ne font qu'une carte
+// trois colonnes de quatre cartes : la planche et sa carte de positions ne font qu'une carte
 const GROUPES_EXPORT = [['Web, apps and source', ['woff2', 'ttf', 'css', 'txt']], ['Games', ['fnt', ['png', 'json'], 'minecraft', 'playdate']], ['Screens and terminals', ['h', 'bdf', 'yaff', 'ti84']]];
 const CARTES_EXPORT = { 'png,json': ['Sprite sheet', 'PNG and JSON map'] };
 // les sorties en plusieurs fichiers : un .zip à part, et un dossier dans « Download all formats »
 const EN_DOSSIER = { fnt: ['bmf', '', 'bmfont'], minecraft: ['mcf', 'minecraft/', 'minecraft'], playdate: ['pdf', 'playdate/', 'playdate'] };
 const nomExport = (ext) => (EN_DOSSIER[ext] ? `${FICHIER}-${EN_DOSSIER[ext][2]}.zip` : ext === 'ti84' ? `${FICHIER}-ti84.fnt` : `${FICHIER}.${ext}`);
-/* Les cibles (retour 24, forme B retenue) : une pastille par machine, point bleu si la police passe,
+/* Les cibles : une pastille par machine, point bleu si la police passe,
  * orange si quelque chose bloque ; le détail au survol (bulle) et au clic (ligne dessous). */
 function cartesCibles(cib) {
   const n = cib.filter((c) => c.ok).length;
@@ -1060,7 +1060,7 @@ function listeExport() {
   const ligne = (e) => {
     const L = [e].flat(), [titre, quoi] = CARTES_EXPORT[L.join()] || FORMATS_EXPORT.find((x) => x[0] === L[0]).slice(1);
     const t = L.reduce((a, x) => a + taille(x), 0);
-    // retour 29, point 26 : retour aux lignes serrées d'avant (nom et usage, poids, bouton), le bouton bleu avec son icône
+    // retour aux lignes serrées d'avant (nom et usage, poids, bouton), le bouton bleu avec son icône
     return `<div class="format ex3${L.length > 1 ? ' deux' : ''}"><div><b>${titre}</b><small>${quoi}</small></div><span>${t ? ko(t) : ''}</span>${L.map(bouton).join('')}</div>`;
   };
   // pour chaque cible, passe ou ce qui bloque, sur les caractères choisis pour l'export
@@ -1988,7 +1988,7 @@ function ligneBi(cv, q2, texte, largeur, cap, maxLignes = 1, interligne = 0.15, 
 }
 
 /* ---------- Les filtres : des menus, chaque choix avec son nombre de familles ---------- */
-// Retour 19 et veille 19 : la licence se filtre par famille de licences, sans juger à la place des gens
+// la licence se filtre par famille de licences, sans juger à la place des gens
 const LICENCES_BI = [['libre', 'No conditions (CC0, public domain, 0BSD, WTFPL)'], ['ofl', 'SIL Open Font License'], ['mit', 'MIT, BSD, HPND'], ['ccby', 'CC BY'], ['ccbysa', 'CC BY-SA'], ['autre', 'Other licenses']];
 const groupeLicBi = (l) => (['CC0-1.0', 'Public domain', '0BSD', 'WTFPL'].includes(l) ? 'libre' : l === 'OFL-1.1' ? 'ofl' : /^(MIT|BSD-|HPND)/.test(l) ? 'mit' : l === 'CC-BY-4.0' ? 'ccby' : l === 'CC-BY-SA-4.0' ? 'ccbysa' : 'autre');
 /* « Has every character » : les caractères de chaque police (files/chars.json, chargé au premier
@@ -2121,7 +2121,7 @@ $('biPop').addEventListener('keydown', (e) => {
 
 /* ---------- Les cartes ---------- */
 let vuBi = null;
-const dessinsBi = new Set();   // retour 35 : les cartes en cours de dessin, que le rideau attend avant de se rouvrir
+const dessinsBi = new Set();   // les cartes en cours de dessin, que le rideau attend avant de se rouvrir
 // le rideau attend que plus aucune carte ne soit en cours de dessin : les cartes arrivent par vagues (chaque dessin
 // en fait entrer d'autres dans la marge), donc on revérifie deux images après chaque vague
 const deuxImages = () => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)));
@@ -2133,7 +2133,7 @@ function majContientBi() {
 }
 /* Les collections par usage, en une rangée qui défile au-dessus des filtres : chacune en pile de
  * cartes (plusieurs polices), son exemple dessiné dans sa police modèle ; un clic l'applique comme
- * filtre « Made for ». Retour 22 : la pile retenue ; toutes les encres à la même hauteur, deux lignes au plus. */
+ * filtre « Made for ». La pile retenue ; toutes les encres à la même hauteur, deux lignes au plus. */
 // Toutes les collections à la même hauteur d'encre (la cible, en px) : on prend le pas de pixel le plus
 // proche qui reste net. Un pixel de police vaut un nombre entier de pixels de l'écran, donc sur un écran
 // retina (2x) on a aussi les demi-pas : Jersey 15, haute de 15, passe à 1,5 au lieu de rester à 1.
@@ -2151,7 +2151,7 @@ function cartesPourBi() {
   const box = $('biPour'); if (!box || box.dataset.fait) return;
   box.dataset.fait = '1';
   const nb = (C) => familles.filter((fam) => fam.variantes.some((f) => dansBi(C.id, f))).length;
-  // retour 34 : la variante A de la planche retour-33. Trois feuilles montent derrière la carte, chacune avec la
+  // la variante A de la planche retour-33. Trois feuilles montent derrière la carte, chacune avec la
   // phrase écrite par une autre famille de la collection, plus petite et plus pâle ; sur la carte, centrés : la
   // phrase dans la police modèle sur une ligne, le nom de la collection en grand, sa règle sur deux lignes.
   const carte = (C) => `<button class="bi-pour-c" data-pour="${C.id}" aria-label="${ESC(C.titre)}, ${nb(C)} families">${[1, 2, 3].map((k) => `<span class="bi-pour-f" style="--k:${k}" aria-hidden="true"><canvas></canvas></span>`).join('')}<span class="bi-pour-fc"><span class="bi-pour-v"><canvas aria-hidden="true"></canvas></span><b class="bi-pour-ti">${ESC(C.titre)}</b><small class="bi-pour-r">${ESC(C.regle)}</small></span></button>`;
@@ -2292,7 +2292,7 @@ const cartesBi = new Map();
 function redessinerBiblio() { for (const c of cartesBi.values()) { c._fait = false; if (c.isConnected && c.getBoundingClientRect().top < innerHeight + 800) suivreBi(c._dessin()); else if (c.isConnected && vuBi) vuBi.observe(c); } if (pageBi) suivreBi(pageBi.dessin()); }
 async function ouvrirDansEditeur(f) {
   const charge = texteBi(f, true);
-  // le rideau se ferme pendant le chargement et se rouvre sur l'éditeur (retour 28, point 13)
+  // le rideau se ferme pendant le chargement et se rouvre sur l'éditeur
   fermerRideau(async () => {
     const t = await charge;
     history.pushState(null, '', location.pathname + location.search);
@@ -2381,7 +2381,7 @@ function routeBi() {
     fermerPageBi();
   };
   // passer de l'éditeur à la bibliothèque (même page) : un fondu court, la marque reste en place
-  // le rideau de pixels se ferme et se rouvre sur place (retour 27, point 12)
+  // le rideau de pixels se ferme et se rouvre sur place
   if (veut !== document.body.classList.contains('vue-biblio') && demarre && !routeBi.vt) { routeBi.vt = true; fermerRideau(() => { faire(); routeBi.vt = false; return finDessinsBi(); }, { rouvrir: true }); }
   else faire();
 }
@@ -2394,7 +2394,7 @@ function retourBi() {
   if (depuisListe) history.back();
   else { location.hash = '#library'; }
 }
-/* Retour 19 : ce que le site de la bibliothèque disait de chaque police vient ici. Une description
+/* ce que le site de la bibliothèque disait de chaque police vient ici. Une description
  * écrite à partir des mesures, les téléchargements expliqués, les styles, Use it in, les listes. */
 const listeBi = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1));
 const slugFamBi = (n) => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -2425,7 +2425,7 @@ function allerListeBi(q) {
   history.pushState(null, '', location.pathname + location.search + '#library?' + q);
   lireEtatBi(); routeBi(); rangsBiblio(); scrollTo(0, 0);
 }
-/* Retour 19 : la page d'une police couvre tout l'écran et porte sa propre barre (le logo, et le
+/* la page d'une police couvre tout l'écran et porte sa propre barre (le logo, et le
  * choix Editor / Library dans le coin droit), qui part avec la page quand on descend. */
 function barrePageBi() {
   const o = document.querySelector('.onglets-vue').cloneNode(true);
@@ -2534,7 +2534,7 @@ async function pageBiblio(f) {
     const r = grille(q2, n), cp = [...n].length === 1 ? 'U+' + n.codePointAt(0).toString(16).toUpperCase().padStart(4, '0') : '';
     const Z = $('bpZoom');
     Z.innerHTML = `<h2>${n === 'space' ? 'Space' : ESC(n)} <span>${cp}</span></h2><div class="bp-z"><canvas></canvas><pre>${ESC(n)}:\n${r.map(ESC).join('\n')}</pre></div>`;
-    // retour 29, point 27 : la lettre aussi grande que la carte le permet, chaque ligne du texte en face de sa rangée de pixels
+    // la lettre aussi grande que la carte le permet, chaque ligne du texte en face de sa rangée de pixels
     const preW = (r[0].length + 2) * 8 + 24;
     const t = Math.max(3, Math.min(18, Math.floor(260 / r.length), Math.floor((Z.clientWidth - 34 - preW) / r[0].length)));
     const pre = Z.querySelector('pre');
@@ -2569,7 +2569,7 @@ async function pageBiblio(f) {
       const { k, pp } = toile(c2, Math.max(1, Math.min(cols, poser(q2, l).largeur)), H, t);
       k.fillStyle = v('--encre'); ecrire(k, q2, l, 0, 0, pp, (cx, x, y, s2, abs) => { cx.globalAlpha = abs ? .22 : 1; cx.fillRect(x, y, s2, s2); });
     });
-    // retour 28, point 32 : sur grand écran, tous les glyphes dans une boîte qui défile et finit au même niveau que la colonne de droite
+    // sur grand écran, tous les glyphes dans une boîte qui défile et finit au même niveau que la colonne de droite
     const large = innerWidth >= 1000, carte = P.querySelector('.bp-carte'), btnTous = P.querySelector('[data-a="tous"]');
     carteGlyphesBi(P.querySelector('.bp-carte-cv'), q2, carte.clientWidth - (large ? 12 : 0), tous || large, zoom, () => choisi);
     if (btnTous) btnTous.style.display = large ? 'none' : '';
@@ -2964,5 +2964,5 @@ window.__ouvrir = ouvrirTexte;
 
 // le rideau noir posé par le HTML s'ouvre quand l'outil est construit (une seconde au plus)
 arriverRideau(document.fonts.ready.then(() => { demarre = true; }));
-// retour 35 : les liens de l'éditeur vers l'accueil passent aussi par le rideau (le logo en haut à gauche)
+// les liens de l'éditeur vers l'accueil passent aussi par le rideau (le logo en haut à gauche)
 brancherLiens();

@@ -3,7 +3,7 @@
 (function () {
   let t = null;
   try { t = localStorage.getItem('hashfont.theme'); } catch (e) {}
-  // retour 35 : le thème de base est clair, toujours ; « auto » (suivre le système) et « dark » sont des choix explicites
+  // le thème de base est clair, toujours ; « auto » (suivre le système) et « dark » sont des choix explicites
   if (t !== 'auto' && t !== 'dark') t = 'light';
   if (t !== 'auto') document.documentElement.dataset.theme = t;
   const sombre = t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);

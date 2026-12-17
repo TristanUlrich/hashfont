@@ -255,7 +255,7 @@ tr.l-base td, tr.l-base th { border-bottom: 2px solid var(--encre); }
   td { transition: background-color 60ms linear; }
 }
 
-/* ---- Retour 2 : menus, icônes d'outils, phrase vivante, nouvelle police, direct ---- */
+/* ---- menus, icônes d'outils, phrase vivante, nouvelle police, direct ---- */
 .marque { width: 28px; height: 28px; display: grid; place-items: center; background: var(--encre); color: var(--fond); border-radius: 7px; flex: none; }
 .marque svg { width: 14px; height: 14px; }
 .menus { display: none; align-items: center; gap: 0; margin: 0 6px 0 4px; }
@@ -875,7 +875,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .vers-biblio:hover { background: var(--sombre-2); }
 @media (min-width: 1100px) { .specimen .vers-biblio { grid-column: 1; } }
 
-/* ---------- Retour 17 : la partie basse, claire, empilée, mieux séparée ----------
+/* ---------- la partie basse, claire, empilée, mieux séparée ----------
  * Elle suit le thème choisi (claire par défaut, sombre seulement en thème sombre) : on
  * redonne aux couleurs « sombres » de cette section les valeurs du thème courant. */
 .specimen {
@@ -1003,7 +1003,7 @@ body:not(.vue-biblio) .biblio { display: none; }
   .barre .bi-lien, .vue-biblio .ve-retour { display: none !important; }
 }
 
-/* Onglet Font (retour 17) : le nom écrit avec la police, la grille modifiable, les langues dépliables */
+/* Onglet Font : le nom écrit avec la police, la grille modifiable, les langues dépliables */
 .fo-tete { display: grid; gap: 8px; padding: 4px 0 16px; margin-bottom: 14px; border-bottom: 0; }
 .fo-tete canvas { display: block; max-width: 100%; image-rendering: pixelated; }
 .fo-tete p { margin: 0; font-size: 12px; color: var(--gris); font-variant-numeric: tabular-nums; }
@@ -1032,7 +1032,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .ck-pret .ck-oui svg { color: var(--ajout); }
 .ck-pret .ck-non svg { color: var(--gris-2); }
 
-/* Retour 19 : la barre reste en haut de la page, elle ne suit pas ; le choix Editor / Library
+/* la barre reste en haut de la page, elle ne suit pas ; le choix Editor / Library
    est dans le coin droit. */
 @media (min-width: 1100px) { .barre { position: relative; } }
 .vue-biblio .barre { position: relative; }
@@ -1043,7 +1043,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-barre .onglets-vue a[aria-current] { background: var(--blanc); color: var(--encre); box-shadow: 0 1px 2px var(--ombre); }
 @media (min-width: 1000px) { .bp-barre { margin: 0 -40px; } }
 
-/* Retour 19 : l'aperçu dans un encadré blanc, comme sur la page d'une police ; l'export dans sa
+/* l'aperçu dans un encadré blanc, comme sur la page d'une police ; l'export dans sa
    propre bande, séparée de l'aperçu ; tous les boutons de format pareils ; Source dans la grille. */
 .sp-carte { background: var(--blanc); border: 1px solid var(--trait); border-radius: 16px; padding: 20px 24px 24px; }
 .specimen .sp-carte .sp-tete .champ { background: var(--fond); }
@@ -1060,7 +1060,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .specimen .format button, .specimen .format button.second { background: var(--blanc); color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait); }
 .specimen .format button:hover { box-shadow: inset 0 0 0 1px var(--encre); background: var(--blanc); color: var(--encre); opacity: 1; }
 @media (max-width: 600px) { .sp-carte { padding: 14px 14px 18px; border-radius: 12px; } .specimen .cascade .t { grid-template-columns: 1fr; gap: 4px; } }
-/* Retour 19 : la page d'une police reprend ce que disait le site de la bibliothèque */
+/* la page d'une police reprend ce que disait le site de la bibliothèque */
 .bp-haut .bp-retour { gap: 6px; padding: 0 14px 0 10px; min-height: 38px; font-weight: 600; border: 1px solid var(--trait); background: var(--blanc); border-radius: 10px; color: var(--encre); }
 .bp-haut .bp-retour:hover { border-color: var(--encre); }
 .bp-desc { margin: 2px 0 4px; max-width: 72ch; color: var(--texte); font-size: 15px; line-height: 1.6; }
@@ -1110,7 +1110,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-contient[aria-pressed="true"] { background: var(--ajout-fond); color: var(--ajout); border-color: transparent; }
 .bi-contient[hidden] { display: none; }
 
-/* Les collections (retour 22) : une section à part au-dessus des filtres, chaque collection en pile de
+/* Les collections : une section à part au-dessus des filtres, chaque collection en pile de
    cartes ; la liste entière a son titre (« All fonts »). */
 .bi-pour { margin: 26px 0 0; }
 .bi-pour[hidden], .bi-tous[hidden] { display: none; }
@@ -1141,7 +1141,7 @@ body:not(.vue-biblio) .biblio { display: none; }
   .bi-pour-rang { grid-auto-columns: 72% !important; }
 }
 
-/* ---------- Retour 21 : la toile (coque B), la colonne de droite en cartes, un seul jeu d'arrondis ----------
+/* ---------- la toile (coque B), la colonne de droite en cartes, un seul jeu d'arrondis ----------
    Trois arrondis seulement : 14 px pour une carte, 10 px pour un contrôle ou un rail, 7 px pour ce qui
    est posé dans un rail (10 moins les 3 px du rail : les courbes restent parallèles). Aucune ombre :
    les zones se séparent par le fond. */
@@ -1206,7 +1206,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .gi-mesures dd i { font-style: normal; color: var(--gris-3); margin: 0 4px; font-weight: 400; }
 .gi-src { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .gi-src.trois { grid-template-columns: auto minmax(0, 1fr) auto; }
-/* la lettre en cours : neutre, un trait autour ; ses voisines sur gris. Pas de numéros de ligne ici (retour 22) */
+/* la lettre en cours : neutre, un trait autour ; ses voisines sur gris. Pas de numéros de ligne ici */
 .gi-src .code { border: 1px solid var(--trait-fort); background: var(--blanc); box-shadow: none; }
 .gi-src .code .gouttiere { display: none; }
 .gi-src .code .zone { padding-left: 4px; }
@@ -1255,23 +1255,23 @@ body:not(.vue-biblio) .biblio { display: none; }
 /* Contrôle par cible, sous les formats : une ligne par cible, discrète (session cibles, 7/12) */
 .format.deux { grid-template-columns: 1fr auto auto auto; }
 .format.deux button + button { margin-left: -6px; }
-/* Les cibles sous les trois colonnes, sur toute la largeur (retour 24 : trois formes à choisir) */
+/* Les cibles sous les trois colonnes, sur toute la largeur */
 .specimen .formats .ex-cibles { grid-column: 1 / -1; gap: 0; }
 .ex-cibles h4 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 8px; }
 .ex-cibles h4 small { font-size: 13px; font-weight: 500; color: var(--gris); }
 .ex-cible { font: inherit; text-align: left; color: var(--encre); }
 .ex-cib-detail { margin: 10px 2px 0; font-size: 13px; color: var(--gris); min-height: 20px; }
 .ex-cib-detail b { color: var(--encre); font-weight: 500; margin-right: 6px; }
-/* une pastille par machine : point bleu si elle passe, orange si quelque chose bloque (retour 24, B) */
+/* une pastille par machine : point bleu si elle passe, orange si quelque chose bloque */
 .ex-cib-l { display: flex; flex-wrap: wrap; gap: 6px; }
 .ex-cibles .ex-cible { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border: 0; border-radius: 8px; background: color-mix(in srgb, var(--ajout) 9%, var(--blanc)); cursor: pointer; transition: background-color .12s, box-shadow .12s; }
 .ex-cibles .ex-cible b { font-size: 14px; font-weight: 500; }
-/* retour 28, point 35 : plus de points de couleur ; ce qui passe est sur un fond teinté, ce qui ne passe pas reste gris et pâle */
+/* plus de points de couleur ; ce qui passe est sur un fond teinté, ce qui ne passe pas reste gris et pâle */
 .ex-cibles .ex-cible-non { background: var(--tete); }
 .ex-cibles .ex-cible-non b { color: var(--gris); font-weight: 400; }
 .ex-cibles .ex-cible:hover, .ex-cibles .ex-cible[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--encre); }
 
-/* Retour 24 : le rail des essais est toujours plein, sur sa propre ligne à toutes les largeurs (avec
+/* le rail des essais est toujours plein, sur sa propre ligne à toutes les largeurs (avec
    « Test with » devant sur grand écran), le champ en dessous. Ses choix se partagent l'espace ; sur
    un téléphone trop étroit pour huit choix, le rail défile au doigt. */
 .ap-tete { flex-wrap: wrap; }
@@ -1299,7 +1299,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 /* sur téléphone, la barre de la paire prend la place des échantillons : la bande des lettres la cacherait */
 @media (max-width: 599px) { .apercu.a-paire .ap-tete { display: none; } .ap-paire { padding-top: 0; } }
 .ap-p-x { margin-left: auto; }
-/* « Use it in » : le rail remplit sa ligne (même règle que « Test with », retour 23), grille de quatre sur téléphone */
+/* « Use it in » : le rail remplit sa ligne (même règle que « Test with »), grille de quatre sur téléphone */
 .ex-usage .preset, .bp-usage .preset { width: 100%; box-sizing: border-box; justify-self: stretch; }
 .ex-usage .preset button, .bp-usage .preset button { flex: 1 0 auto; white-space: nowrap; }
 @media (max-width: 599px) {
@@ -1316,7 +1316,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 
 #marque .tuile { view-transition-name: hf-marque; }
 /* la nouvelle page descend comme un rideau, l'ancienne recule (le même passage que l'accueil) */
-/* vague de pixels de haut en bas entre les pages (retour 26, point 59) */
+/* vague de pixels de haut en bas entre les pages */
 @property --hf-y{syntax:'<length>';inherits:false;initial-value:0px}@keyframes hf-vague{from{--hf-y:-192px}to{--hf-y:calc(100vh + 24px)}}@keyframes hf-recule{to{opacity:.6;transform:translateY(-10px)}}::view-transition-new(root){-webkit-mask-image:linear-gradient(#000,#000),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='384' height='192'><rect x='0' y='0' width='24' height='24'/><rect x='24' y='0' width='24' height='24'/><rect x='48' y='0' width='24' height='24'/><rect x='72' y='0' width='24' height='24'/><rect x='96' y='0' width='24' height='24'/><rect x='120' y='0' width='24' height='24'/><rect x='144' y='0' width='24' height='24'/><rect x='192' y='0' width='24' height='24'/><rect x='216' y='0' width='24' height='24'/><rect x='240' y='0' width='24' height='24'/><rect x='264' y='0' width='24' height='24'/><rect x='288' y='0' width='24' height='24'/><rect x='312' y='0' width='24' height='24'/><rect x='336' y='0' width='24' height='24'/><rect x='360' y='0' width='24' height='24'/><rect x='0' y='24' width='24' height='24'/><rect x='48' y='24' width='24' height='24'/><rect x='72' y='24' width='24' height='24'/><rect x='120' y='24' width='24' height='24'/><rect x='144' y='24' width='24' height='24'/><rect x='168' y='24' width='24' height='24'/><rect x='192' y='24' width='24' height='24'/><rect x='216' y='24' width='24' height='24'/><rect x='264' y='24' width='24' height='24'/><rect x='288' y='24' width='24' height='24'/><rect x='312' y='24' width='24' height='24'/><rect x='24' y='48' width='24' height='24'/><rect x='48' y='48' width='24' height='24'/><rect x='72' y='48' width='24' height='24'/><rect x='96' y='48' width='24' height='24'/><rect x='120' y='48' width='24' height='24'/><rect x='144' y='48' width='24' height='24'/><rect x='192' y='48' width='24' height='24'/><rect x='240' y='48' width='24' height='24'/><rect x='264' y='48' width='24' height='24'/><rect x='288' y='48' width='24' height='24'/><rect x='312' y='48' width='24' height='24'/><rect x='0' y='72' width='24' height='24'/><rect x='24' y='72' width='24' height='24'/><rect x='120' y='72' width='24' height='24'/><rect x='144' y='72' width='24' height='24'/><rect x='192' y='72' width='24' height='24'/><rect x='240' y='72' width='24' height='24'/><rect x='264' y='72' width='24' height='24'/><rect x='288' y='72' width='24' height='24'/><rect x='312' y='72' width='24' height='24'/><rect x='72' y='96' width='24' height='24'/><rect x='120' y='96' width='24' height='24'/><rect x='144' y='96' width='24' height='24'/><rect x='168' y='96' width='24' height='24'/><rect x='192' y='96' width='24' height='24'/><rect x='216' y='96' width='24' height='24'/><rect x='24' y='120' width='24' height='24'/><rect x='72' y='120' width='24' height='24'/><rect x='144' y='120' width='24' height='24'/><rect x='120' y='144' width='24' height='24'/><rect x='168' y='144' width='24' height='24'/><rect x='288' y='144' width='24' height='24'/><rect x='24' y='168' width='24' height='24'/></svg>");mask-image:linear-gradient(#000,#000),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='384' height='192'><rect x='0' y='0' width='24' height='24'/><rect x='24' y='0' width='24' height='24'/><rect x='48' y='0' width='24' height='24'/><rect x='72' y='0' width='24' height='24'/><rect x='96' y='0' width='24' height='24'/><rect x='120' y='0' width='24' height='24'/><rect x='144' y='0' width='24' height='24'/><rect x='192' y='0' width='24' height='24'/><rect x='216' y='0' width='24' height='24'/><rect x='240' y='0' width='24' height='24'/><rect x='264' y='0' width='24' height='24'/><rect x='288' y='0' width='24' height='24'/><rect x='312' y='0' width='24' height='24'/><rect x='336' y='0' width='24' height='24'/><rect x='360' y='0' width='24' height='24'/><rect x='0' y='24' width='24' height='24'/><rect x='48' y='24' width='24' height='24'/><rect x='72' y='24' width='24' height='24'/><rect x='120' y='24' width='24' height='24'/><rect x='144' y='24' width='24' height='24'/><rect x='168' y='24' width='24' height='24'/><rect x='192' y='24' width='24' height='24'/><rect x='216' y='24' width='24' height='24'/><rect x='264' y='24' width='24' height='24'/><rect x='288' y='24' width='24' height='24'/><rect x='312' y='24' width='24' height='24'/><rect x='24' y='48' width='24' height='24'/><rect x='48' y='48' width='24' height='24'/><rect x='72' y='48' width='24' height='24'/><rect x='96' y='48' width='24' height='24'/><rect x='120' y='48' width='24' height='24'/><rect x='144' y='48' width='24' height='24'/><rect x='192' y='48' width='24' height='24'/><rect x='240' y='48' width='24' height='24'/><rect x='264' y='48' width='24' height='24'/><rect x='288' y='48' width='24' height='24'/><rect x='312' y='48' width='24' height='24'/><rect x='0' y='72' width='24' height='24'/><rect x='24' y='72' width='24' height='24'/><rect x='120' y='72' width='24' height='24'/><rect x='144' y='72' width='24' height='24'/><rect x='192' y='72' width='24' height='24'/><rect x='240' y='72' width='24' height='24'/><rect x='264' y='72' width='24' height='24'/><rect x='288' y='72' width='24' height='24'/><rect x='312' y='72' width='24' height='24'/><rect x='72' y='96' width='24' height='24'/><rect x='120' y='96' width='24' height='24'/><rect x='144' y='96' width='24' height='24'/><rect x='168' y='96' width='24' height='24'/><rect x='192' y='96' width='24' height='24'/><rect x='216' y='96' width='24' height='24'/><rect x='24' y='120' width='24' height='24'/><rect x='72' y='120' width='24' height='24'/><rect x='144' y='120' width='24' height='24'/><rect x='120' y='144' width='24' height='24'/><rect x='168' y='144' width='24' height='24'/><rect x='288' y='144' width='24' height='24'/><rect x='24' y='168' width='24' height='24'/></svg>");-webkit-mask-size:100% max(0px, var(--hf-y)),384px 192px;mask-size:100% max(0px, var(--hf-y)),384px 192px;-webkit-mask-repeat:no-repeat,repeat-x;mask-repeat:no-repeat,repeat-x;-webkit-mask-position:0 0,0 var(--hf-y);mask-position:0 0,0 var(--hf-y);animation:hf-vague .5s cubic-bezier(.45,0,.25,1) both}::view-transition-old(root){animation:hf-recule .5s cubic-bezier(.45,0,.25,1) both}
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 
@@ -1330,7 +1330,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 @keyframes hf-marque-vague { 35% { transform: scale(.3); } }
 @media (prefers-reduced-motion: reduce) { .marque .tuile rect { animation: none !important; } }
 
-/* ---------- Retour 26 (11/12) : titres plus lisibles, plus de valeur collée à gauche avec du vide, barre d'outils qui fond des deux côtés ---------- */
+/* ---------- titres plus lisibles, plus de valeur collée à gauche avec du vide, barre d'outils qui fond des deux côtés ---------- */
 .groupe h3 { justify-content: flex-start; gap: 7px; font-size: 13px; font-weight: 600; color: var(--encre); margin: 18px 0 8px; }
 .groupe h3 span { font-size: 11px; font-weight: 500; color: var(--gris); background: var(--hors-b); padding: 1px 6px; border-radius: 5px; }
 .bi-pour-tete, .bi-tous { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 0 0 16px; align-items: center; }
@@ -1363,7 +1363,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .apercu .chips { display: flex !important; flex: 1 1 0 !important; min-width: 0; flex-wrap: nowrap !important; overflow-x: auto; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
 .apercu .chips.entier { -webkit-mask-image: none; mask-image: none; }
 
-/* ---------- Retour 26 (11/12) : la page d'une police ---------- */
+/* ---------- la page d'une police ---------- */
 /* le retour vit dans la barre, le titre remonte */
 .bp-barre { gap: 10px; justify-content: flex-start; }
 .bp-barre .bp-espace { flex: 1; }
@@ -1403,7 +1403,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-tete { justify-items: stretch; }
 .bp-tete-g { display: grid; gap: 12px; justify-items: start; min-width: 0; }
 @media (min-width: 1000px) { .bp-mini.bp-sosies { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-/* la barre de la bibliothèque : tout sur une ligne et à la même hauteur ; les filtres sur une ligne, le tri à droite (retour 26, 75 à 77) */
+/* la barre de la bibliothèque : tout sur une ligne et à la même hauteur ; les filtres sur une ligne, le tri à droite */
 @media (min-width: 1000px) {
   .bi-barre { flex-wrap: nowrap; }
   .bi-barre .bi-cherche, .bi-barre .bi-essai { flex: 1 1 0; min-width: 160px; }
@@ -1420,7 +1420,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-filtres { border-top: 0; padding-top: 0; }
 .bp-cols > *, .bp-cote, .bp-cote > section { min-width: 0; }
 
-/* ---------- Retour 26 (11/12) : la liste des glyphes (64) et la barre des lettres sur téléphone (25) ---------- */
+/* ---------- la liste des glyphes (64) et la barre des lettres sur téléphone (25) ---------- */
 /* la liste : des cases douces, la lettre choisie en bleu, le titre du groupe reste en haut pendant le défilement */
 .groupe h3 { position: sticky; top: 0; z-index: 1; margin: 0 -4px 6px; padding: 10px 4px 8px; background: var(--blanc); font-size: 13px; font-weight: 600; color: var(--encre); justify-content: flex-start; gap: 6px; }
 .groupe h3 span { background: none; padding: 0; font-size: 13px; font-weight: 500; color: var(--gris-3); }
@@ -1477,7 +1477,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-coll-c { align-content: start; }
 .bp-coll-c { grid-template-rows: 1fr auto auto; }
 
-/* Retour 26, point 78 : du mouvement aux changements d'état, jamais au repos */
+/* du mouvement aux changements d'état, jamais au repos */
 @keyframes hf-monte { from { opacity: 0; transform: translate(-50%, 10px); } }
 .toast:not([hidden]) { animation: hf-monte .22s cubic-bezier(.2, .8, .2, 1); }
 .bi-panier:not([hidden]) { animation: hf-monte .26s cubic-bezier(.2, .8, .2, 1); }
@@ -1505,7 +1505,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-pop.avec-ex button { justify-content: flex-start; }
 .bi-pop.avec-ex button > span { margin-left: auto; min-width: 2.5em; text-align: right; }
 .bi-pop.avec-ex .bi-pop-ex + span { margin-left: 0; }
-/* Retour 26, point 78 : la page de comparaison, les différences visibles d'un coup d'œil */
+/* la page de comparaison, les différences visibles d'un coup d'œil */
 .bc-h2 { margin: 34px 0 14px; font-size: 22px; font-weight: 600; letter-spacing: -.01em; }
 .bc-pres { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 10px; }
 .bc-col { margin: 0; display: grid; grid-template-rows: 1fr auto; gap: 10px; padding: 16px 12px 12px; background: var(--blanc); border: 1px solid var(--trait); border-radius: 14px; min-width: 0; }
@@ -1529,7 +1529,7 @@ body:not(.vue-biblio) .biblio { display: none; }
   .bc-r:nth-child(even) > span:first-child { background: var(--tete); }
 }
 
-/* ---------- Le bas de page commun (app/pied.js), comme sur l'accueil : retour 28, point 37 ---------- */
+/* ---------- Le bas de page commun (app/pied.js), comme sur l'accueil ---------- */
 .pied-hf { margin: 96px -16px -64px; background: #121317; color: #c9cad0; }
 .bi-page .pied-hf { margin-bottom: -72px; }
 @media (min-width: 1000px) { .pied-hf { margin: 120px -40px -88px; } .bi-page .pied-hf { margin-bottom: -96px; } }
@@ -1549,7 +1549,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .pied-hf .colonnes p { margin: 0; color: #8b8c94; max-width: 34ch; }
 @media (max-width: 760px) { .pied-hf .colonnes { grid-template-columns: 1fr 1fr; } .pied-hf .colonnes > div:first-child { grid-column: 1 / -1; } }
 
-/* retour 28, point 38 : plus de traits fins entre les blocs de contenu ; l'espace et les fonds teintés séparent */
+/* plus de traits fins entre les blocs de contenu ; l'espace et les fonds teintés séparent */
 .ck-pret { border: 0 !important; display: grid; gap: 4px; }
 .ck-pret > div { background: var(--tete); border-radius: 8px; }
 .bp-tab tbody tr:nth-child(odd) td { background: color-mix(in srgb, var(--tete) 70%, transparent); }
@@ -1568,7 +1568,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-rang-vs { opacity: 1 !important; }
 .bp-autres { margin-top: 48px !important; }
 
-/* retour 28, point 21 : les formats de l'outil comme ceux de l'accueil, sans valeur poussée à droite */
+/* les formats de l'outil comme ceux de l'accueil, sans valeur poussée à droite */
 .specimen .format.ex2 { grid-template-columns: 72px minmax(0, 1fr); align-items: start; gap: 14px; padding: 12px 14px; border: 0; background: var(--tete); border-radius: 12px; }
 .specimen .format.ex2 .ex2-b { display: grid; gap: 6px; }
 .specimen .format.ex2 button, .specimen .format.ex2 button.second { width: 100%; min-height: 34px; padding: 0 6px; background: var(--blanc); box-shadow: none; color: var(--ajout); font: 13.5px Necto, monospace; border-radius: 8px; }
@@ -1580,7 +1580,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .specimen .format.ex2 button, .specimen .format.ex2 button.second { background: var(--tete); margin: 0; }
 .bi-tous { margin-top: 40px; }
 
-/* retour 28, point 33 : la carte d'une liste dit pourquoi la police y entre (la règle mesurée), sous un exemple écrit dans la police */
+/* la carte d'une liste dit pourquoi la police y entre (la règle mesurée), sous un exemple écrit dans la police */
 .bp-coll { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)) !important; gap: 12px !important; }
 .bp-coll-c { grid-template-rows: auto auto 1fr !important; gap: 0 !important; padding: 18px 18px 16px !important; border: 0 !important; }
 .bp-coll-c:hover { transform: none; box-shadow: inset 0 0 0 1px var(--trait-fort); }
@@ -1592,12 +1592,12 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-aussi a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; border-radius: 8px; background: var(--blanc); color: var(--encre); text-decoration: none; font-size: 13.5px; }
 .bp-aussi a:hover { box-shadow: inset 0 0 0 1px var(--trait-fort); }
 
-/* retour 28, point 33 : la collection dit sa règle sous son nom, le nombre sur la même ligne */
+/* la collection dit sa règle sous son nom, le nombre sur la même ligne */
 .bi-pour-txt b { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .bi-pour-txt b .bi-pour-n { font-weight: 500; font-size: 12.5px; color: var(--gris); white-space: nowrap; }
 .bi-pour-r { margin-top: 4px; font-size: 12.5px; line-height: 1.4; color: var(--gris); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 
-/* retour 28, point 21 (outil) : nom et poids, l'usage, puis le téléchargement en bas de la tuile */
+/* nom et poids, l'usage, puis le téléchargement en bas de la tuile */
 .specimen .format.ex2, .specimen .format.ex2.deux { display: flex !important; flex-direction: column; align-items: stretch; gap: 4px; padding: 14px 14px 12px; }
 .specimen .format.ex2 .ex2-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .specimen .format.ex2 .ex2-t span { margin: 0; white-space: nowrap; }
@@ -1605,20 +1605,20 @@ body:not(.vue-biblio) .biblio { display: none; }
 .specimen .format.ex2 .ex2-b button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .specimen .format.ex2 .ex2-b svg { width: 15px; height: 15px; flex: none; }
 
-/* retour 28 : la valeur juste après le nom, jamais rejetée tout à droite (tuiles d'export, collections, listes) */
+/* la valeur juste après le nom, jamais rejetée tout à droite (tuiles d'export, collections, listes) */
 .specimen .format.ex2 .ex2-t, .bp-coll-c b, .bi-pour-txt b { justify-content: flex-start !important; }
 
-/* retour 29 : les exports en lignes serrées comme avant ; le bouton bleu clair, icône de téléchargement et extension */
+/* les exports en lignes serrées comme avant ; le bouton bleu clair, icône de téléchargement et extension */
 .format.ex3 button[data-ext] { display: inline-flex; align-items: center; gap: 5px; padding: 0 9px; background: var(--ajout-fond); color: var(--ajout); box-shadow: none; border: 0; font: 13px Necto, monospace; }
 .format.ex3 button[data-ext]:hover { background: var(--ajout); color: #fff; opacity: 1; }
 .format.ex3 button[data-ext] svg { width: 14px; height: 14px; flex: none; }
-/* retour 29 : « In your project » à la taille du titre Export ; la ligne « Godot · carreau » retirée, Copy en bas à droite du cadre */
+/* « In your project » à la taille du titre Export ; la ligne « Godot · carreau » retirée, Copy en bas à droite du cadre */
 .ex-usage h3 { font-size: 20px !important; font-weight: 600 !important; }
 .ex-code { position: relative; }
 .ex-code-tete { position: absolute; right: 8px; bottom: 8px; padding: 0; background: none; z-index: 1; }
 .ex-code-tete b, .ex-code-tete span:not(.btn span) { display: none; }
 
-/* retour 29, points 24, 25, 27 : retour aux tableaux et à la liste d'avant, sans les défauts du retour 28 :
+/* retour aux tableaux et à la liste d'avant, sans les défauts d'avant :
    la valeur juste à côté de son nom (pas de vide au milieu), pas de barre épaisse ni de trait, le style ouvert en bleu clair */
 .bp-mesures dd { text-align: left !important; }
 .bp-mesures dt { padding-right: 18px !important; }
@@ -1636,7 +1636,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-z { grid-template-columns: 1fr 1fr; }
 .bp-z canvas { justify-self: center; }
 
-/* retour 34 : collections, variante A de la planche retour-33 (feuilles qui montent, tout centré) */
+/* collections, variante A de la planche retour-33 (feuilles qui montent, tout centré) */
 .bi-pour-rang { grid-auto-columns: 300px !important; gap: 18px !important; padding-top: 4px !important; }
 .bi-pour-c { display: flex !important; flex-direction: column; padding: 57px 0 0 !important; background: none !important; border: 0 !important; text-align: center !important; }
 .bi-pour-f { position: absolute; left: calc(var(--k) * 12px); right: calc(var(--k) * 12px); top: calc(57px - var(--k) * 19px); height: 90px; padding-top: 5px; display: flex; justify-content: center; border-radius: var(--r-carte); border: 1px solid var(--trait); background: var(--blanc); z-index: calc(10 - var(--k)); overflow: hidden; }

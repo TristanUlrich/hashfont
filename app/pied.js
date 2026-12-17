@@ -1,4 +1,4 @@
-// Le bas de page de hashfont, le même sur l'accueil, dans la bibliothèque et sur chaque page de police (retour 28, point 37) :
+// Le bas de page de hashfont, le même sur l'accueil, dans la bibliothèque et sur chaque page de police :
 // « hashfont » écrit dans une police de la bibliothèque, qui change seul toutes les quelques secondes et au clic,
 // puis les liens. racine : chemin vers la racine du site ('' sur l'accueil, '../' dans app/).
 import { morphe } from './morphe.js';

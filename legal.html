@@ -16,7 +16,7 @@
 @font-face{font-family:Necto;src:url(app/polices/NectoMono-Regular.woff2) format('woff2');font-display:swap}
 /* Passage entre les pages : la nouvelle descend comme un rideau, l'ancienne recule ; la marque reste en place */
 
-/* vague de pixels de haut en bas entre les pages (retour 26, point 59) */
+/* vague de pixels de haut en bas entre les pages */
 @property --hf-y{syntax:'<length>';inherits:false;initial-value:0px}@keyframes hf-vague{from{--hf-y:-192px}to{--hf-y:calc(100vh + 24px)}}@keyframes hf-recule{to{opacity:.6;transform:translateY(-10px)}}::view-transition-new(root){-webkit-mask-image:linear-gradient(#000,#000),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='384' height='192'><rect x='0' y='0' width='24' height='24'/><rect x='24' y='0' width='24' height='24'/><rect x='48' y='0' width='24' height='24'/><rect x='72' y='0' width='24' height='24'/><rect x='96' y='0' width='24' height='24'/><rect x='120' y='0' width='24' height='24'/><rect x='144' y='0' width='24' height='24'/><rect x='192' y='0' width='24' height='24'/><rect x='216' y='0' width='24' height='24'/><rect x='240' y='0' width='24' height='24'/><rect x='264' y='0' width='24' height='24'/><rect x='288' y='0' width='24' height='24'/><rect x='312' y='0' width='24' height='24'/><rect x='336' y='0' width='24' height='24'/><rect x='360' y='0' width='24' height='24'/><rect x='0' y='24' width='24' height='24'/><rect x='48' y='24' width='24' height='24'/><rect x='72' y='24' width='24' height='24'/><rect x='120' y='24' width='24' height='24'/><rect x='144' y='24' width='24' height='24'/><rect x='168' y='24' width='24' height='24'/><rect x='192' y='24' width='24' height='24'/><rect x='216' y='24' width='24' height='24'/><rect x='264' y='24' width='24' height='24'/><rect x='288' y='24' width='24' height='24'/><rect x='312' y='24' width='24' height='24'/><rect x='24' y='48' width='24' height='24'/><rect x='48' y='48' width='24' height='24'/><rect x='72' y='48' width='24' height='24'/><rect x='96' y='48' width='24' height='24'/><rect x='120' y='48' width='24' height='24'/><rect x='144' y='48' width='24' height='24'/><rect x='192' y='48' width='24' height='24'/><rect x='240' y='48' width='24' height='24'/><rect x='264' y='48' width='24' height='24'/><rect x='288' y='48' width='24' height='24'/><rect x='312' y='48' width='24' height='24'/><rect x='0' y='72' width='24' height='24'/><rect x='24' y='72' width='24' height='24'/><rect x='120' y='72' width='24' height='24'/><rect x='144' y='72' width='24' height='24'/><rect x='192' y='72' width='24' height='24'/><rect x='240' y='72' width='24' height='24'/><rect x='264' y='72' width='24' height='24'/><rect x='288' y='72' width='24' height='24'/><rect x='312' y='72' width='24' height='24'/><rect x='72' y='96' width='24' height='24'/><rect x='120' y='96' width='24' height='24'/><rect x='144' y='96' width='24' height='24'/><rect x='168' y='96' width='24' height='24'/><rect x='192' y='96' width='24' height='24'/><rect x='216' y='96' width='24' height='24'/><rect x='24' y='120' width='24' height='24'/><rect x='72' y='120' width='24' height='24'/><rect x='144' y='120' width='24' height='24'/><rect x='120' y='144' width='24' height='24'/><rect x='168' y='144' width='24' height='24'/><rect x='288' y='144' width='24' height='24'/><rect x='24' y='168' width='24' height='24'/></svg>");mask-image:linear-gradient(#000,#000),url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='384' height='192'><rect x='0' y='0' width='24' height='24'/><rect x='24' y='0' width='24' height='24'/><rect x='48' y='0' width='24' height='24'/><rect x='72' y='0' width='24' height='24'/><rect x='96' y='0' width='24' height='24'/><rect x='120' y='0' width='24' height='24'/><rect x='144' y='0' width='24' height='24'/><rect x='192' y='0' width='24' height='24'/><rect x='216' y='0' width='24' height='24'/><rect x='240' y='0' width='24' height='24'/><rect x='264' y='0' width='24' height='24'/><rect x='288' y='0' width='24' height='24'/><rect x='312' y='0' width='24' height='24'/><rect x='336' y='0' width='24' height='24'/><rect x='360' y='0' width='24' height='24'/><rect x='0' y='24' width='24' height='24'/><rect x='48' y='24' width='24' height='24'/><rect x='72' y='24' width='24' height='24'/><rect x='120' y='24' width='24' height='24'/><rect x='144' y='24' width='24' height='24'/><rect x='168' y='24' width='24' height='24'/><rect x='192' y='24' width='24' height='24'/><rect x='216' y='24' width='24' height='24'/><rect x='264' y='24' width='24' height='24'/><rect x='288' y='24' width='24' height='24'/><rect x='312' y='24' width='24' height='24'/><rect x='24' y='48' width='24' height='24'/><rect x='48' y='48' width='24' height='24'/><rect x='72' y='48' width='24' height='24'/><rect x='96' y='48' width='24' height='24'/><rect x='120' y='48' width='24' height='24'/><rect x='144' y='48' width='24' height='24'/><rect x='192' y='48' width='24' height='24'/><rect x='240' y='48' width='24' height='24'/><rect x='264' y='48' width='24' height='24'/><rect x='288' y='48' width='24' height='24'/><rect x='312' y='48' width='24' height='24'/><rect x='0' y='72' width='24' height='24'/><rect x='24' y='72' width='24' height='24'/><rect x='120' y='72' width='24' height='24'/><rect x='144' y='72' width='24' height='24'/><rect x='192' y='72' width='24' height='24'/><rect x='240' y='72' width='24' height='24'/><rect x='264' y='72' width='24' height='24'/><rect x='288' y='72' width='24' height='24'/><rect x='312' y='72' width='24' height='24'/><rect x='72' y='96' width='24' height='24'/><rect x='120' y='96' width='24' height='24'/><rect x='144' y='96' width='24' height='24'/><rect x='168' y='96' width='24' height='24'/><rect x='192' y='96' width='24' height='24'/><rect x='216' y='96' width='24' height='24'/><rect x='24' y='120' width='24' height='24'/><rect x='72' y='120' width='24' height='24'/><rect x='144' y='120' width='24' height='24'/><rect x='120' y='144' width='24' height='24'/><rect x='168' y='144' width='24' height='24'/><rect x='288' y='144' width='24' height='24'/><rect x='24' y='168' width='24' height='24'/></svg>");-webkit-mask-size:100% max(0px, var(--hf-y)),384px 192px;mask-size:100% max(0px, var(--hf-y)),384px 192px;-webkit-mask-repeat:no-repeat,repeat-x;mask-repeat:no-repeat,repeat-x;-webkit-mask-position:0 0,0 var(--hf-y);mask-position:0 0,0 var(--hf-y);animation:hf-vague .5s cubic-bezier(.45,0,.25,1) both}::view-transition-old(root){animation:hf-recule .5s cubic-bezier(.45,0,.25,1) both}
 @media (prefers-reduced-motion:reduce){@view-transition{navigation:none}}
 :root{--fond:#f3f3f0;--blanc:#fff;--encre:#17181c;--texte:#393b42;--gris:#6c6e76;--pale:#9a9ca3;--trait:#e4e4df;--tete:#f7f7f4;--ajout:#1f5bff;--ajout-fond:#e8eeff;--retrait:#ff6a13;--nuit:#121317;--nuit-2:#1c1d22;--nuit-t:#c9cad0}
@@ -292,7 +292,7 @@ details code{font-size:.9em;background:var(--tete);border-radius:5px;padding:1px
 .colonnes p{margin:0;color:#8b8c94;max-width:34ch}
 @media (max-width:760px){.colonnes{grid-template-columns:1fr 1fr}.colonnes>div:first-child{grid-column:1/-1}}
 
-/* ================= Retour 26 (11/12) : les parties de l'accueil refaites ================= */
+/* ================= les parties de l'accueil refaites ================= */
 /* les têtes : le titre mène quelque part, le texte ne dépasse pas sa hauteur */
 .tete{grid-template-columns:auto minmax(0,1fr);align-items:end;gap:14px 64px;margin-bottom:30px}
 .tete h2{white-space:nowrap}
@@ -487,7 +487,7 @@ details p code{font-size:.88em}
 .colonnes{grid-template-columns:2fr repeat(4,1fr);margin-top:56px;border-top:0;padding-top:0}
 @media (max-width:760px){.colonnes{grid-template-columns:1fr 1fr}.fin-haut{padding:20px}}
 
-/* retour 27 : des textes plus larges, plus gros, qui ne se coupent plus ; une pause écrite entre les chiffres et le mur */
+/* des textes plus larges, plus gros, qui ne se coupent plus ; une pause écrite entre les chiffres et le mur */
 .tete p{font-size:19px;line-height:1.5;max-width:74ch;display:block;-webkit-line-clamp:unset;overflow:visible}
 .bloc>p{max-width:82ch}
 .bloc-tete{align-items:baseline}.bloc-tete h3{font-size:30px;letter-spacing:-.02em;line-height:1.1}
@@ -495,7 +495,7 @@ details p code{font-size:.88em}
 .bi-pause{max-width:62ch;margin:110px auto 96px;text-align:center;font-size:clamp(19px,1.6vw,22px);line-height:1.6;color:var(--texte);text-wrap:pretty}
 @media (max-width:700px){.tete p{font-size:17px}.bi-pause{margin:64px auto 56px;text-align:left}}
 
-/* retour 27 : le tableau, chaque point fort a un titre et une phrase ; plus de carrés devant les réponses */
+/* le tableau, chaque point fort a un titre et une phrase ; plus de carrés devant les réponses */
 .tab td:first-child{min-width:340px;max-width:440px}
 .tab td:first-child a{display:grid!important;gap:3px;padding:2px 0}
 .tab td:first-child a b{font-size:17px;font-weight:500;color:var(--encre);display:inline-flex;align-items:center;gap:8px}
@@ -509,7 +509,7 @@ details p code{font-size:.88em}
 .tab:not(.vu) td.nous b{opacity:0}.tab td.nous b{transition:opacity .4s calc(var(--i,0) * 90ms + 200ms)}
 @media (max-width:700px){.tab td:first-child{min-width:0;max-width:none}.tab td{padding:8px 16px}.tab td:first-child{padding-top:18px}}
 
-/* retour 27 : les raccourcis, une ligne par touche avec ce qu'elle fait, sans cases vides */
+/* les raccourcis, une ligne par touche avec ce qu'elle fait, sans cases vides */
 .raccourcis-l{list-style:none;margin:4px 0 0;padding:0;display:grid}
 .raccourcis-l li{display:grid;grid-template-columns:50px 1fr;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--trait)}
 .raccourcis-l li:first-child{border-top:0}
@@ -518,7 +518,7 @@ details p code{font-size:.88em}
 .raccourcis-l .rc-t{font-size:14px;line-height:1.45;color:var(--gris)}
 .raccourcis-l .rc-t b{display:block;font-weight:500;color:var(--encre);font-size:15px}
 
-/* retour 27 : les douze contrôles en clair, rangés par gravité, chacun avec ce qu'il attrape */
+/* les douze contrôles en clair, rangés par gravité, chacun avec ce qu'il attrape */
 .verif-g{display:grid;gap:16px}
 .verif-g h4{margin:0 0 6px;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:baseline}
 .verif-g h4 span{font-weight:400;color:var(--pale);font-size:13px}
@@ -527,11 +527,11 @@ details p code{font-size:.88em}
 .verif-g li{font-size:13.5px;line-height:1.4;color:var(--gris);padding:5px 0;border-top:1px solid var(--trait)}
 .verif-g li b{font-weight:500;color:var(--encre);margin-right:6px}
 
-/* retour 27 : le téléphone plus grand, sans bandes grises autour */
+/* le téléphone plus grand, sans bandes grises autour */
 .tel{background:none;padding:6px 0 0;flex:1;align-items:flex-end}
 .tel video{max-width:100%;max-height:560px}
 
-/* retour 27, point 30 : les licences en clair, ce qu'on garde, puis les vraies licences ; sans barre ni chiffres en boîte */
+/* les licences en clair, ce qu'on garde, puis les vraies licences ; sans barre ni chiffres en boîte */
 .lic-l{margin-top:auto;display:grid}
 .lic-r{padding:14px 0;border-top:1px solid var(--trait)}
 .lic-r h4{margin:0;font-size:16px;font-weight:500;color:var(--encre);display:flex;justify-content:space-between;gap:12px;align-items:baseline}
@@ -541,7 +541,7 @@ details p code{font-size:.88em}
 .lic-ex{margin:6px 0 0;padding-top:14px;border-top:1px solid var(--trait);display:grid;gap:6px;font-size:13px;color:var(--gris)}
 .lic-ex code{font:13px Necto,monospace;color:var(--encre);background:var(--tete);padding:8px 10px;border-radius:8px}
 
-/* retour 27, point 42 : l'import, une liste claire à gauche et une vraie lettre avant et après à droite */
+/* l'import, une liste claire à gauche et une vraie lettre avant et après à droite */
 .imp-g{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:40px;align-items:start;margin-bottom:22px}
 .imp-l{list-style:none;margin:0;padding:0}
 .imp-l li{display:grid;grid-template-columns:130px 1fr;gap:16px;padding:14px 0;border-top:1px solid var(--trait)}
@@ -560,12 +560,12 @@ details p code{font-size:.88em}
 .imp-av i.p{background:var(--encre)}
 @media (max-width:860px){.imp-g{grid-template-columns:1fr;gap:24px}.imp-l li{grid-template-columns:1fr;gap:4px}}
 
-/* retour 27, point 44 : les formats seuls, sans la scène de l'outil (police, tailles, boutons) */
+/* les formats seuls, sans la scène de l'outil (police, tailles, boutons) */
 .format-c{align-items:flex-start;padding:13px 14px}
 .format-c small{white-space:normal;overflow:visible;line-height:1.4;margin-top:2px}
 .format-c .ext-f{font:13px Necto,monospace;color:var(--ajout);white-space:nowrap;padding-top:2px}
 
-/* retour 27, points 46 à 48 : plus de place au texte, le bloc noir à la taille de ce qu'il montre, l'image du rendu sous sa commande */
+/* plus de place au texte, le bloc noir à la taille de ce qu'il montre, l'image du rendu sous sa commande */
 .cmd{grid-template-columns:minmax(0,1fr) auto;gap:40px}
 .cmd .term.noir{width:max-content;max-width:min(620px,52vw);overflow-x:auto}
 .cmd .cmd-t{display:block;font-size:17px;font-weight:500;color:var(--encre);margin-top:4px}
@@ -575,7 +575,7 @@ details p code{font-size:.88em}
 .cmd .avec-img .rendu img{width:260px}
 @media (max-width:860px){.cmd{grid-template-columns:1fr;gap:14px}.cmd .term.noir{width:auto;max-width:100%}}
 
-/* retour 27, points 53 à 55 : Editor et Library en avant sans grandir, deux parties de plus, moins de vide dans le logo */
+/* Editor et Library en avant sans grandir, deux parties de plus, moins de vide dans le logo */
 .moi{gap:8px;margin-right:14px}
 .liens{align-items:center}
 .liens a{color:var(--gris);font-weight:450;padding:8px 10px}
@@ -585,10 +585,10 @@ details p code{font-size:.88em}
 @media (max-width:1240px){.liens a[href$="CHANGELOG.md"]{display:none}}
 @media (max-width:1140px){.liens a[href$="#questions"]{display:none}}
 
-/* retour 27, point 52 : la carte finale retirée, les colonnes prennent sa place */
+/* la carte finale retirée, les colonnes prennent sa place */
 .fin .colonnes{margin-top:90px}
 
-/* retour 27, point 39 : le vrai skill, entier, qu'on fait défiler dans la carte */
+/* le vrai skill, entier, qu'on fait défiler dans la carte */
 .doc-tete{display:flex;justify-content:space-between;gap:10px}
 .doc-tete span{color:var(--pale)}
 .doc pre.doc-defile{flex:none;height:420px;overflow:auto;overscroll-behavior:contain;white-space:pre-wrap;font-size:12.5px;line-height:1.55;outline:0;-webkit-mask-image:linear-gradient(#000 88%,transparent);mask-image:linear-gradient(#000 88%,transparent)}
@@ -596,7 +596,7 @@ details p code{font-size:.88em}
 .bloc .boutons{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:700px){.doc pre.doc-defile{height:360px}}
 
-/* retour 27, point 33 : le format expliqué par une vidéo, plus de gros fichier annoté */
+/* le format expliqué par une vidéo, plus de gros fichier annoté */
 .fv-cles{list-style:none;margin:18px 0 0;padding:0}
 .fv-cles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.fv-cles>div{background:var(--tete);border-radius:12px;padding:14px 16px 16px;font-size:14px;line-height:1.5;color:var(--gris)}.fv-cles b{display:block;font-weight:500;color:var(--encre);font-size:15px;margin-bottom:4px}.fv-cles code{font-size:12.5px;background:#fff;padding:1px 5px;border-radius:5px;color:var(--encre)}
 @media (max-width:700px){.fv-cles{grid-template-columns:1fr}}
@@ -605,7 +605,7 @@ details p code{font-size:.88em}
 .bloc-remplit .media{flex:1 1 auto;min-height:260px;margin-top:6px}
 .bloc-remplit .media video{position:absolute;inset:0;height:100%!important;object-fit:cover;object-position:0 0}
 
-/* ---------- retour 28 : le tableau comme sommaire. Les critères et la colonne hashfont d'abord, les autres outils en retrait ; des bandes au lieu de traits ---------- */
+/* ---------- le tableau comme sommaire. Les critères et la colonne hashfont d'abord, les autres outils en retrait ; des bandes au lieu de traits ---------- */
 .tab{background:none;border:0;border-radius:0;overflow-x:auto}
 .tab table{border-spacing:0 8px;margin:-8px 0}
 .tab td,.tab th{border-bottom:0}
@@ -638,7 +638,7 @@ details p code{font-size:.88em}
 .tab td:first-child a span{max-width:none}
 }
 
-/* ---------- retour 28, points 10 et 11 : Checks et les leçons empilées à gauche, le téléphone plus haut et plus étroit ---------- */
+/* ---------- Checks et les leçons empilées à gauche, le téléphone plus haut et plus étroit ---------- */
 .pile{display:grid;gap:12px;align-content:start}
 .pile>.bloc{grid-column:auto}
 @media (max-width:980px){.pile{grid-column:1/-1}.tel-b{grid-column:1/-1}}
@@ -658,7 +658,7 @@ details p code{font-size:.88em}
 .tel-b .tel video{max-width:100%;max-height:none;width:100%;height:auto;border-radius:30px}
 @media (max-width:980px){.tel-b .tel video{width:auto;max-width:300px}}
 
-/* retour 28, point 24 : touches plus grosses, centrées sur leur ligne, des bandes au lieu de traits */
+/* touches plus grosses, centrées sur leur ligne, des bandes au lieu de traits */
 .raccourcis-l{gap:6px;margin-top:10px}
 .raccourcis-l li,.raccourcis-l li:first-child{grid-template-columns:72px 1fr;align-items:center;border-top:0;padding:10px 14px 10px 10px;background:var(--tete);border-radius:12px}
 .raccourcis-l .rc-k{justify-content:center}
@@ -668,7 +668,7 @@ details p code{font-size:.88em}
 .lecons-b{display:flex;flex-direction:column}.lecons-b .lec-g{margin-top:auto;padding-top:18px}
 .tel-b .tel video{max-width:330px}
 
-/* retour 28, point 15 : une tuile d'écriture = le mot en grand, puis deux lignes qui se lisent comme une phrase */
+/* une tuile d'écriture = le mot en grand, puis deux lignes qui se lisent comme une phrase */
 .ecr{padding:22px 18px 18px;gap:16px}
 .ecr .dessin{height:64px}
 .ecr .bas{display:block;font-size:16px;line-height:1.35}
@@ -679,7 +679,7 @@ details p code{font-size:.88em}
 .doc pre.doc-defile{flex:1 1 0;height:auto;min-height:420px}
 @media (max-width:700px){.doc pre.doc-defile{flex:none;height:380px;min-height:0}}
 
-/* retour 28, point 19 : l'import en tuiles, l'exemple BDF à gauche, sans liste à traits ni vide */
+/* l'import en tuiles, l'exemple BDF à gauche, sans liste à traits ni vide */
 .imp2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .imp2-av{grid-row:span 2;display:flex;align-items:center;justify-content:center}
 .imp2-av .imp-av{margin:0;width:100%}
@@ -693,7 +693,7 @@ details p code{font-size:.88em}
 @media (max-width:980px){.imp2{grid-template-columns:1fr 1fr}.imp2-av{grid-row:auto;grid-column:1/-1}.imp2-t{grid-column:1/-1}}
 @media (max-width:640px){.imp2{grid-template-columns:1fr}}
 
-/* retour 28, points 20 et 21 : les formats en trois colonnes qui disent quand s'en servir ; l'extension en tête de chaque format */
+/* les formats en trois colonnes qui disent quand s'en servir ; l'extension en tête de chaque format */
 .fx-bloc{background:none!important;border:0!important;padding:0!important}
 .formats{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .fx-g{background:var(--blanc);border:1px solid var(--trait);border-radius:20px;padding:24px 22px 22px;display:flex;flex-direction:column;gap:8px}
@@ -710,7 +710,7 @@ details p code{font-size:.88em}
 @media (min-width:981px){.aide-u{white-space:nowrap}}
 .fx{grid-template-columns:76px minmax(0,1fr)}
 
-/* retour 28, point 23 : chaque chiffre a la même structure (nombre, ce qu'il compte, une précision), plus d'air sous le titre */
+/* chaque chiffre a la même structure (nombre, ce qu'il compte, une précision), plus d'air sous le titre */
 .chiffres{margin-top:34px}
 .chiffres>div{padding:30px 16px 28px;gap:2px}
 .chiffres span{font-size:15.5px;color:var(--texte);white-space:nowrap}
@@ -718,7 +718,7 @@ details p code{font-size:.88em}
 .chiffres .fort small{color:#6f8fff}
 @media (max-width:860px){.chiffres span,.chiffres small{white-space:normal}}
 
-/* retour 28, point 25 : les licences comme trois règles en clair, le nombre de polices dans la phrase, sans traits */
+/* les licences comme trois règles en clair, le nombre de polices dans la phrase, sans traits */
 .lic-b{display:flex;flex-direction:column}
 .lic2{display:grid;gap:8px;margin-top:6px}
 .lic2>div{background:var(--tete);border-radius:12px;padding:16px 18px}
@@ -743,14 +743,14 @@ details p code{font-size:.88em}
 .ecr small{font-size:13px;line-height:1.4}
 @media (max-width:980px){.ecritures{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 
-/* retour 28, point 21 : chaque format montre ce qu'il y a vraiment dans le fichier */
+/* chaque format montre ce qu'il y a vraiment dans le fichier */
 .fx.fx2{min-width:0;align-items:stretch;display:flex;flex-direction:column;gap:4px;padding:16px 16px 14px}
 .fx2 .fx-t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .fx2 .fx-t small{margin:0;font:12.5px Necto,monospace;color:var(--gris);white-space:nowrap}
 .fx2 pre{align-self:stretch;min-width:0;max-width:100%;text-overflow:ellipsis;margin:8px 0 0;padding:10px 12px;background:var(--blanc);border-radius:8px;font:12px/1.5 Necto,monospace;color:var(--texte);white-space:pre;overflow:hidden}
 
 .imp2-f h3 code{font:13px Necto,monospace;color:var(--gris);margin-left:6px;font-weight:400}
-/* retour 28 : le poids juste après le nom, pas rejeté à droite ; l'extrait sans cadre de plus */
+/* le poids juste après le nom, pas rejeté à droite ; l'extrait sans cadre de plus */
 .fx2 .fx-t{justify-content:flex-start!important}
 .fx2 pre{background:none!important;padding:6px 0 0!important;color:var(--gris)!important}
 
@@ -759,27 +759,27 @@ details p code{font-size:.88em}
 .raccourcis-l li,.raccourcis-l li:first-child{padding:7px 14px 7px 10px!important}
 .raccourcis-l .rc-t{font-size:13.5px;line-height:1.4}
 
-/* retour 29 : le texte d'une tête de section centré sur la ligne du titre ; pas de mot seul sur sa ligne */
+/* le texte d'une tête de section centré sur la ligne du titre ; pas de mot seul sur sa ligne */
 .tete{align-items:center!important}
 .tete p{text-wrap:balance}
 .bloc p,.bloc li,.note-banc{text-wrap:pretty}
-/* retour 29 : fondu du bas du skill plus court, il ne laisse plus de bande blanche */
+/* fondu du bas du skill plus court, il ne laisse plus de bande blanche */
 .doc pre.doc-defile{-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent)!important;mask-image:linear-gradient(#000 calc(100% - 26px),transparent)!important}
-/* retour 29 : le texte d'une étape commence à l'aplomb du chiffre */
+/* le texte d'une étape commence à l'aplomb du chiffre */
 .etapes li::before{grid-row:auto!important}
 .etapes li>span,.etapes q,.etapes li>code{grid-column:1/-1!important}
 .etapes li>code{margin-top:2px}
-/* retour 29 : mise en avant au défilement (app/accueil.js) ; une carte pas encore lue reste en retrait */
+/* mise en avant au défilement (app/accueil.js) ; une carte pas encore lue reste en retrait */
 .lumiere .partie .bloc{transition:opacity .6s cubic-bezier(.33,0,.2,1)}
 .lumiere .partie .bloc.lu{transition:opacity .45s cubic-bezier(.22,1,.36,1)}
 .lumiere .partie .bloc:not(.lu){opacity:.3}
-/* retour 29 : la ligne « Godot · carreau » retirée, Copy en bas à droite du cadre de code */
+/* la ligne « Godot · carreau » retirée, Copy en bas à droite du cadre de code */
 .cadre-code{position:relative}
 .cadre-tete{position:absolute;right:8px;bottom:8px;padding:0!important;background:none!important;border:0!important;z-index:1}
 .cadre-tete b,.cadre-tete>span{display:none}
-/* retour 29 : l'exemple suit le texte à la même distance dans les trois cartes ; son fond descend jusqu'en bas de la carte */
+/* l'exemple suit le texte à la même distance dans les trois cartes ; son fond descend jusqu'en bas de la carte */
 #format .bloc>.diff{margin-top:20px!important;flex:1 1 auto}
-/* retour 29 : carte Format refaite ; titre et phrase sur toute la largeur, la vidéo à gauche, les quatre points
+/* carte Format refaite ; titre et phrase sur toute la largeur, la vidéo à gauche, les quatre points
    en liste à côté (sans cartes), à la hauteur de la vidéo */
 .bloc.large.fv{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:0 36px;align-items:center}
 .bloc.large.fv>div:first-child{display:contents}
@@ -791,7 +791,7 @@ details p code{font-size:.88em}
 .bloc.large.fv .fv-cles b{font-size:15.5px;margin-bottom:3px}
 .bloc.large.fv .fv-cles code{background:var(--tete)}
 @media (max-width:860px){.bloc.large.fv{grid-template-columns:1fr}.bloc.large.fv .media,.bloc.large.fv .fv-cles{grid-column:1;grid-row:auto}.bloc.large.fv .fv-cles{margin-top:22px}}
-/* retour 29 : Checks, trois vrais problèmes (carreau.txt abîmé exprès, sortie de « hashfont check »), un par niveau */
+/* Checks, trois vrais problèmes (carreau.txt abîmé exprès, sortie de « hashfont check »), un par niveau */
 .verif-l{list-style:none;margin:16px 0 0;padding:6px 18px;background:var(--tete);border-radius:12px}
 .verif-l li{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:16px;align-items:center;padding:12px 0}
 .verif-l li+li{border-top:0}
@@ -804,7 +804,7 @@ details p code{font-size:.88em}
 .verif-l li>p{grid-column:2/-1;margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--texte);align-self:start}
 .verif-q{margin:12px 0 0!important;font-size:14px;color:var(--gris)}
 @media (max-width:520px){.verif-l li{grid-template-columns:auto 1fr;column-gap:12px}.verif-l code{grid-column:2}.verif-l li>span{grid-column:2}.verif-l .mini{grid-row:1/4}.verif-l li>p{grid-column:2}}
-/* retour 29 : les leçons en lignes, le nom du groupe à gauche, ses leçons à la suite ; plus de hautes colonnes */
+/* les leçons en lignes, le nom du groupe à gauche, ses leçons à la suite ; plus de hautes colonnes */
 .lec-g{grid-template-columns:1fr!important;gap:0!important}
 .lec-g>div{display:grid;grid-template-columns:180px minmax(0,1fr);gap:16px;background:none;border-radius:0;padding:12px 0;border-top:1px solid transparent}
 .lec-g>div{padding:9px 0!important}
@@ -813,10 +813,10 @@ details p code{font-size:.88em}
 .lec-g li{font-size:14.5px}
 .lec-g li:not(:last-child)::after{content:'·';margin:0 9px;color:var(--pale)}
 @media (max-width:700px){.lec-g>div{grid-template-columns:1fr;gap:4px}}
-/* retour 29 : le nom de l'écriture se lit en premier */
+/* le nom de l'écriture se lit en premier */
 .ecr .bas b{font-size:19px!important;font-weight:600!important;letter-spacing:-.01em;line-height:1.2}
 .ecr .bas span{font-size:13.5px}
-/* retour 29 : plus de pavés noirs ; le code en clair, sur le fond pâle des cartes, avec ses couleurs */
+/* plus de pavés noirs ; le code en clair, sur le fond pâle des cartes, avec ses couleurs */
 .term.noir,.imp2-t .term{background:var(--tete)!important;color:var(--texte)}
 .imp2-t{background:var(--blanc)!important;border-color:var(--trait)!important}
 .term.noir .c,.imp2-t .term .c{color:var(--encre)}
@@ -827,7 +827,7 @@ details p code{font-size:.88em}
 .pied-partie .terminal{background:var(--blanc);border:1px solid var(--trait);color:var(--encre)}
 .pied-partie .terminal i{color:var(--ajout)}
 .pied-partie .terminal .copier{background:var(--tete);color:var(--gris)}
-/* retour 29 : Command line comme une page de manuel ; une seule carte, une commande par rangée */
+/* Command line comme une page de manuel ; une seule carte, une commande par rangée */
 .commandes{background:var(--blanc);border:1px solid var(--trait);border-radius:20px;padding:6px 30px;display:block!important}
 .commandes .cmd{background:none;border:0;border-radius:0;padding:26px 0;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)!important;gap:40px}
 .commandes .cmd .avec-img .rendu img{width:100%!important;max-width:540px}
@@ -835,7 +835,7 @@ details p code{font-size:.88em}
 .cmd .avec-img{align-items:stretch!important}
 .cmd .avec-img .rendu{width:auto;display:flex;justify-content:flex-start;padding:14px 18px!important;background:var(--tete)!important;border-radius:12px}
 @media (max-width:860px){.commandes{padding:0 18px}.commandes .cmd{grid-template-columns:1fr!important;gap:14px}}
-/* retour 29 : Import en une seule carte ; la conversion du a de Cozette en grand et en couleur, les formats en liste */
+/* Import en une seule carte ; la conversion du a de Cozette en grand et en couleur, les formats en liste */
 .imp3{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:stretch;padding:30px}
 .imp3 .imp-av{background:var(--tete);border-radius:14px;padding:26px 28px;display:flex;flex-direction:column;justify-content:center}
 .imp3 .imp-av figcaption{font-size:14.5px;color:var(--texte);margin-bottom:18px}
@@ -855,7 +855,7 @@ details p code{font-size:.88em}
 .imp3 .term.noir{margin:0;padding:14px 18px;white-space:pre-wrap}
 @media (max-width:900px){.imp3{grid-template-columns:1fr;padding:20px;gap:26px}}
 @media (max-width:420px){.imp3 .imp-av{padding:18px}.imp3 .imp-av li{grid-template-columns:30px auto 1fr;gap:12px}.imp3 .imp-av span{grid-template-columns:repeat(6,13px)}.imp3 .imp-av i{width:13px;height:13px}.imp3 .imp-av code{font-size:12.5px}}
-/* retour 29 : Export en sélecteur ; les formats en liste à gauche, celui qu'on survole ou touche en grand à droite */
+/* Export en sélecteur ; les formats en liste à gauche, celui qu'on survole ou touche en grand à droite */
 #formats{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:start}
 .fx3-l{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 14px}
 .fx3-g{display:grid;gap:2px;align-content:start}
@@ -883,14 +883,14 @@ details p code{font-size:.88em}
 @media (max-width:900px){.imp3 .imp-av li.imp-h span{width:118px}}
 @media (max-width:420px){.imp3 .imp-av li.imp-h span{width:88px}}
 
-/* retour 30 : haut de page A, les trois actions sur une rangée */
+/* haut de page A, les trois actions sur une rangée */
 .haut .actions{gap:8px}
 .haut .actions .btn{min-height:44px;font-size:15.5px;padding:0 18px}
 .haut .actions .terminal{min-height:44px;padding:0 5px 0 14px;gap:10px;background:var(--blanc);border:1px solid var(--trait);color:var(--encre);font-size:14.5px}
 .haut .actions .terminal i{color:var(--pale)}
 .haut .actions .terminal .copier{background:var(--tete);color:var(--gris);width:34px;height:34px}
 #compare .tete{margin-bottom:12px!important}
-/* retour 31 : Checks (la police entière), leçons (sommaire), chiffres (une phrase) */
+/* Checks (la police entière), leçons (sommaire), chiffres (une phrase) */
 .ck4-m{margin-top:18px;background:var(--tete);border-radius:14px;padding:20px 18px;display:grid;grid-template-columns:repeat(21,minmax(0,1fr));gap:10px 6px;justify-items:center}
 .ck4-c{display:flex;align-items:flex-end;justify-content:center;height:30px}
 .ck4-c svg{display:block}
@@ -915,7 +915,7 @@ details p code{font-size:.88em}
 .chiffres.p2 p b{font-weight:500;color:var(--encre);font-variant-numeric:tabular-nums}
 .chiffres.p2 p b.g{color:var(--ajout)}
 
-/* retour 33 : Writing systems, le nom devant le mot (idée 4 de la planche retour-32) */
+/* Writing systems, le nom devant le mot (idée 4 de la planche retour-32) */
 .ecritures{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
 .ecritures .ecr{position:relative;height:184px;padding:0 24px 22px!important;border-radius:18px;background:var(--tete);overflow:hidden;display:flex!important;flex-direction:column!important;justify-content:flex-end;gap:6px!important}
 .ecritures .ecr canvas{position:absolute;top:18px;left:24px;max-width:none!important;height:auto!important;opacity:.11;image-rendering:pixelated;transition:opacity .25s}
@@ -925,7 +925,7 @@ details p code{font-size:.88em}
 @media (max-width:980px){.ecritures{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (max-width:700px){.ecritures{gap:10px!important}.ecritures .ecr{height:132px;padding:0 16px 14px!important;border-radius:14px}.ecritures .ecr canvas{top:14px;left:16px}.ecritures .ecr.rtl canvas{right:16px}.ecritures .ecr b{font-size:25px}.ecritures .ecr span{font-size:13.5px}}
 
-/* retour 34 : Export, la proposition 2 de la planche retour-33 et le bleu de la 3 */
+/* Export, la proposition 2 de la planche retour-33 et le bleu de la 3 */
 .ex-q{margin:0;font:500 clamp(24px,3vw,44px)/1.18 Ronzino;letter-spacing:-.025em;color:var(--pale);text-wrap:pretty}
 .ex-q button{all:unset;cursor:pointer;white-space:nowrap;border-radius:6px;transition:color .15s}
 .ex-q button:hover{color:var(--encre)}
@@ -944,23 +944,23 @@ details p code{font-size:.88em}
 .ex-t p{margin:12px 0 0;font-size:18px;line-height:1.5;color:var(--texte)}
 .ex-t code{background:none;padding:0;white-space:nowrap;font-size:.92em}
 @media (max-width:860px){.ex-b{margin-top:32px;padding:14px!important}.ex-t{grid-template-columns:minmax(0,1fr);padding:28px 6px 10px}.ex-t h4{font-size:22px}.ex-t p{font-size:17px}.ex-ch{padding:12px 12px 0 16px}.ex-ch h3{font-size:21px}.ex-c pre{font-size:13px;padding:12px 16px 18px}}
-/* retour 35 : Side by side sans défilement vertical propre ; Library centrée (titre, grande phrase, petit texte, paragraphe) */
+/* Side by side sans défilement vertical propre ; Library centrée (titre, grande phrase, petit texte, paragraphe) */
 .tab{overflow-y:hidden}
 #library .bi-tete{display:block;text-align:center;margin-bottom:40px}
 #library .chiffres.p2{margin:0 auto;padding:0;text-align:center;max-width:1000px}
 #library .bi-sous{max-width:60ch;margin:40px auto 0;text-align:center;font-size:19px;line-height:1.5;color:var(--texte);text-wrap:pretty}
 @media (max-width:700px){#library .bi-tete{margin-bottom:24px}#library .bi-sous{font-size:17px;margin-top:28px}}
-/* retour 35 : les cartes tiennent dans l'écran pour avoir leur moment ; le skill et la sortie du check défilent dedans */
+/* les cartes tiennent dans l'écran pour avoir leur moment ; le skill et la sortie du check défilent dedans */
 .doc pre.doc-defile{height:min(300px,calc(100vh - 560px));min-height:220px}
 #agents .term-defile{max-height:min(300px,calc(100vh - 560px));min-height:220px;overflow:auto;overscroll-behavior:contain;outline:0;-webkit-mask-image:linear-gradient(#000 85%,transparent);mask-image:linear-gradient(#000 85%,transparent)}
 .tel-b .tel video{width:auto;max-height:min(600px,calc(100vh - 380px));min-height:420px}
 
 @media (max-width:700px){.doc pre.doc-defile,#agents .term-defile{height:auto;max-height:320px}.doc pre.doc-defile{height:320px}}
-/* retour 35 : Command line, une carte par commande ; chacune s'allume à son tour au défilement */
+/* Command line, une carte par commande ; chacune s'allume à son tour au défilement */
 .commandes{display:grid!important;gap:12px;background:none!important;border:0!important;border-radius:0!important;padding:0!important}
 .commandes .cmd.bloc{display:grid;background:var(--blanc);border:1px solid var(--trait);border-radius:20px;padding:28px 30px}
 @media (max-width:860px){.commandes .cmd.bloc{padding:20px 18px}}
-/* retour 36 : Library = titre, sous-texte, la grande phrase sur deux lignes, l'autre sous-texte ; plus large, moins haut */
+/* Library = titre, sous-texte, la grande phrase sur deux lignes, l'autre sous-texte ; plus large, moins haut */
 #library .bi-tete{margin-bottom:22px}
 #library .bi-sous{max-width:980px;margin:0 auto 44px;font-size:clamp(19px,1.6vw,22px);line-height:1.5}
 #library .chiffres.p2{max-width:1192px}

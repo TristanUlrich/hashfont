@@ -1,4 +1,4 @@
-// Le logo de hashfont, le même partout (accueil, éditeur, bibliothèque) : retour 28, points 26 à 28.
+// Le logo de hashfont, le même partout (accueil, éditeur, bibliothèque).
 // Il s'écrit d'abord dans sa police d'origine (Px437 Compaq Port3), puis change seul de police, sans qu'on le touche,
 // à un rythme irrégulier de quelques secondes, en revenant de temps en temps à l'original.
 // Rien ne tourne quand il n'est pas à l'écran, quand l'onglet est caché ou si le système demande moins de mouvement.

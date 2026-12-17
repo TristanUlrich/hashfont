@@ -1,4 +1,4 @@
-// Le dessin du rideau (retour 38), le même pour le fil à part (rideau-travail.js) et pour la page quand ce fil n'existe pas.
+// Le dessin du rideau, le même pour le fil à part (rideau-travail.js) et pour la page quand ce fil n'existe pas.
 // Il ne connaît que sa toile : des cases noires de 24 px qui se ferment ou s'ouvrent en vague, et le logo au centre.
 // Une « scène » dit quoi dessiner ; une fois finie, fin() est appelée et la dernière image reste à l'écran.
 const NUIT = '#121317', C = 24, LP = 3;

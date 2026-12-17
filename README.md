@@ -421,9 +421,9 @@ format for bitmap fonts.
 
 ## Known limits
 
-- A WOFF2 made in the editor is valid but not compressed, because browsers cannot write Brotli
-  yet: it is about the size of the TTF. `hashfont build` and the library's downloads are
-  compressed (about ten times smaller).
+- The editor compresses its WOFF2 in Firefox and Safari. Chrome and Edge cannot write Brotli
+  yet: there the WOFF2 is valid but about the size of the TTF. `hashfont build` and the
+  library's downloads are always compressed (about ten times smaller).
 - Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
   software reads only `GPOS`.
 - One-color fonts only: no color, no vector outlines other than the pixel squares.

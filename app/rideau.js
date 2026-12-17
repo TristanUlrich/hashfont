@@ -1,4 +1,4 @@
-// Le rideau (retours 27 et 28) : le même passage partout, en pixels.
+// Le rideau : le même passage partout, en pixels.
 // Au départ vers une autre page, une vague de cases noires couvre l'écran de haut en bas et le logo s'écrit au centre.
 // La page suivante démarre sur ce même noir, logo compris, le temps de se construire (une seconde au plus),
 // puis le noir repart en pixels. À la toute première visite, le logo s'écrit d'abord dans le noir : il y a donc
@@ -8,7 +8,7 @@
 import { MARQUE } from './marque-pixel.js';
 import { moteur } from './rideau-moteur.js';
 
-// retour 38 : la vague est dessinée par un fil à part (rideau-travail.js) sur une toile qui lui appartient, pour qu'aucun
+// la vague est dessinée par un fil à part (rideau-travail.js) sur une toile qui lui appartient, pour qu'aucun
 // calcul de la page (ouvrir une police, construire la bibliothèque) ne la fige ; sans ce fil, la page la dessine elle-même
 const NUIT = '#121317', CLE = 'hf-passage';
 const calme = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -63,7 +63,7 @@ export function fermer(fait, { rouvrir = false } = {}) {
   });
 }
 // À l'arrivée : ouvrir dès que prete se résout, jamais avant que le logo soit écrit, jamais après une seconde
-// retour 35 : l'ouverture attend que la page ait fini de se construire (quinze images de suite à moins de 25 ms, un quart de seconde),
+// l'ouverture attend que la page ait fini de se construire (quinze images de suite à moins de 25 ms, un quart de seconde),
 // sinon elle saccade pendant les gros calculs du départ ; jamais plus de 2,4 s après l'arrivée
 function auCalme(fait, limite = 1200) {
   let n = 0, avant = 0;
@@ -97,7 +97,7 @@ export function brancherLiens(racine = document) {
   if (r && !calme() && getComputedStyle(r).display !== 'none') {
     let suite = false; try { suite = sessionStorage.getItem(CLE) === '1'; sessionStorage.removeItem(CLE); } catch {}
     preparer(); el.style.backgroundColor = NUIT;
-    // retour 39 : le logo est déjà dans le noir dès la première image (rideau-tot.js) ; on ne le réécrit plus, le noir dure moins
+    // le logo est déjà dans le noir dès la première image (rideau-tot.js) ; on ne le réécrit plus, le noir dure moins
     jouer('plein'); pretLogo = performance.now() + (suite ? 120 : 300);
   }
 }

@@ -1,4 +1,4 @@
-// Le fil à part du rideau (retour 38) : il dessine la vague sur sa propre toile, sans attendre la page.
+// Le fil à part du rideau : il dessine la vague sur sa propre toile, sans attendre la page.
 // Même quand la page calcule (ouvrir une police, construire la bibliothèque), le rideau reste à 60 images par seconde.
 import { moteur } from './rideau-moteur.js';
 

@@ -87,7 +87,7 @@ export function css(p, fichier) {
 }
 
 /* Trois sorties pour des cibles précises, chacune écrite d'après sa spécification lue à la
- * source le 7/12/2026 (liens dans docs/VEILLE-20.md, partie 2) :
+ * source le 7/12/2026 :
  * - minecraft() : pack de ressources Java, fournisseur « bitmap » (minecraft.wiki, Font definition) ;
  * - playdate() : .fnt texte UTF-8 et sa table PNG 1 bit (cranksters/playdate-reverse-engineering,
  *   recoupé avec l'exportateur Playdate de Bits'N'Picas) ;

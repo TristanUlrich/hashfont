@@ -9,11 +9,11 @@ import { htmlPied, animerPied } from './pied.js';
 import { morphe } from './morphe.js';
 import { arriver, brancherLiens } from './rideau.js';
 arriver(document.fonts.ready); brancherLiens();
-// retour 39 : sur l'accueil, le logo remonte en haut de la page au lieu de la recharger (le rechargement montrait la page changer)
+// sur l'accueil, le logo remonte en haut de la page au lieu de la recharger (le rechargement montrait la page changer)
 document.querySelector('a.moi')?.addEventListener('click', (e) => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); scrollTo({ top: 0, behavior: calme ? 'auto' : 'smooth' }); });
 
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
-// retours 38 et 39 : tout ce qui suit le haut de page apparaît une fois, élément par élément, en entrant à l'écran.
+// tout ce qui suit le haut de page apparaît une fois, élément par élément, en entrant à l'écran.
 // Les titres, les textes, chaque élément d'une carte, chaque ligne d'une liste et chaque question montent en fondu,
 // l'un après l'autre de haut en bas ; les cartes elles-mêmes montent seulement (leur opacité appartient à la mise en avant).
 // Une fois l'apparition finie, l'élément perd ses classes et retrouve ses styles : rien ne reste figé, rien ne bouge ensuite.
@@ -71,7 +71,7 @@ let POLICES = null;
 const chargerPolices = () => (POLICES ||= fetch('app/accueil-polices.json').then((r) => r.json()));
 const carreau = lire(await (await fetch('fonts/carreau.txt')).text());
 
-/* ---------- Le mot (retour 27) : le logo s'écrit en « # » puis se remplit, puis passe d'une police de la bibliothèque à l'autre ---------- */
+/* ---------- Le mot : le logo s'écrit en « # » puis se remplit, puis passe d'une police de la bibliothèque à l'autre ---------- */
 {
   const cv = $('mot'), leg = $('motLegende');
   const boite = () => { const w = Math.min(1040, innerWidth - 40); return [w, Math.round(Math.min(176, w * 0.17))]; };
@@ -116,7 +116,7 @@ function boutonPause(v, parent) {
     v.src = l[0];
     if (l.length > 1) { let i = 0; v.loop = false; v.addEventListener('ended', () => { i = (i + 1) % l.length; v.src = l[i]; v.poster = l[i].replace(/\.mp4$/, '.jpg'); if (!v.dataset.arret) v.play().catch(() => {}); }); }
   } }), { rootMargin: '600px 0px' });
-  // une vidéo ne joue que si elle est à l'écran et que sa carte est allumée (retour 32)
+  // une vidéo ne joue que si elle est à l'écran et que sa carte est allumée
   const regler = (v) => { if (v.dataset.arret) return; if (v._vu && !eteint(v)) v.play().catch(() => {}); else v.pause(); };
   const vu = new IntersectionObserver((es) => es.forEach((e) => { e.target._vu = e.isIntersecting; regler(e.target); }), { threshold: 0.4 });
   document.addEventListener('lumiere', () => document.querySelectorAll('.bloc video').forEach(regler));
@@ -127,7 +127,7 @@ function boutonPause(v, parent) {
   });
 }
 
-/* ---------- La démo à onglets : quatre parties, trois clips chacune (retour 27, point 2) ; le suivant quand un clip finit ---------- */
+/* ---------- La démo à onglets : quatre parties, trois clips chacune ; le suivant quand un clip finit ---------- */
 {
   const F = [
     { nom: 'Editor', l: 'app/', o: 'Open the editor', c: [
@@ -203,7 +203,7 @@ function boutonPause(v, parent) {
   const b = ['......', '##....', '##....', '#####.', '##..##', '##..##', '##..#', '##..##', '#####.'];
   const m = $('miniB');
   if (m) { m.style.gridTemplateColumns = 'repeat(6, 20px)'; m.innerHTML = b.map((r, y) => [...r.padEnd(6, 'x')].map((c) => `<span class="${c === '#' ? 'p' : c === 'x' ? 'x' : y === 6 ? 'fx' : ''}"></span>`).join('')).join(''); }
-  // retour 29 : les petites lettres de la carte Checks, dessinées depuis data-r (x = le pixel qui manque)
+  // les petites lettres de la carte Checks, dessinées depuis data-r (x = le pixel qui manque)
   document.querySelectorAll('.verif-l .mini[data-r]').forEach((d) => { const R = d.dataset.r.split('|'); d.style.gridTemplateColumns = `repeat(${R[0].length}, 7px)`; d.innerHTML = R.map((r) => [...r].map((c) => `<span class="${c === '#' ? 'p' : c === 'x' ? 'x' : ''}"></span>`).join('')).join(''); });
 }
 
@@ -213,7 +213,7 @@ function boutonPause(v, parent) {
   new IntersectionObserver(async (es, ob) => {
     if (!es.some((e) => e.isIntersecting)) return; ob.disconnect();
     const E = (await fetch('app/accueil-ecritures.json').then((r) => r.json())).sort((a, b) => b.total - a.total);
-    // retour 33 : l'idée 4 de la planche retour-32 ; le nom de l'écriture en grand devant, son mot dessiné en très
+    // l'idée 4 de la planche retour-32 ; le nom de l'écriture en grand devant, son mot dessiné en très
     // grand derrière, pâle, qui part du bord où l'écriture commence et sort de la carte
     const DROITE = ['Hebrew', 'Arabic'];
     const dessiner = (cv, rangs, haut, larg) => {
@@ -239,7 +239,7 @@ function boutonPause(v, parent) {
   }, { rootMargin: '400px 0px' }).observe(box);
 }
 
-/* ---------- Export (retour 34) : une phrase qui choisit la destination, ses vraies lignes à coller (relues dans
+/* ---------- Export : une phrase qui choisit la destination, ses vraies lignes à coller (relues dans
    l'éditeur par outils/accueil-export.cjs, sur la police d'exemple renommée myfont) et, en bleu, ce qui vient de la police ---------- */
 {
   const DEST = [['a website', 'Web'], ['Godot'], ['Phaser'], ['LÖVE'], ['libGDX'], ['Minecraft'], ['Playdate'], ['Arduino'], ['U8g2'], ['ESPHome'], ['LVGL'], ['a TI-84', 'TI-84']];
@@ -300,7 +300,7 @@ function boutonPause(v, parent) {
       mur.append(ligne);
     }
     const parSlug = Object.fromEntries(P.map((p) => [p.s, p]));
-    // retour 35 : sous la souris, les lignes ralentissent jusqu'à l'arrêt en 0,4 s au lieu de s'arrêter net, et repartent de même ;
+    // sous la souris, les lignes ralentissent jusqu'à l'arrêt en 0,4 s au lieu de s'arrêter net, et repartent de même ;
     // le calcul ne tourne que pendant ce freinage
     let murV = 1, murC = 1, murF = 0;
     const murFreiner = (v) => {
@@ -342,7 +342,7 @@ function boutonPause(v, parent) {
 /* ---------- La fin : le bas de page commun à tout hashfont (app/pied.js) ---------- */
 { const f = $('pied'); f.innerHTML = htmlPied('', f.dataset.version); animerPied(f, { polices: chargerPolices() }); }
 
-/* ---------- Le tableau : « hashfont » en pixels, en bleu, en tête de sa colonne (retour 28, point 7) ---------- */
+/* ---------- Le tableau : « hashfont » en pixels, en bleu, en tête de sa colonne ---------- */
 {
   const cv = $('bancLogo');
   if (cv) {
@@ -360,7 +360,7 @@ function boutonPause(v, parent) {
 }
 
 /* ---------- Le logo de la barre : caché tant que le grand mot du haut se voit ; ensuite, le même logo vivant
-   que dans l'éditeur et la bibliothèque, qui change seul de police (retour 28, point 26) ---------- */
+   que dans l'éditeur et la bibliothèque, qui change seul de police ---------- */
 {
   const cv = $('logoMot');
   if (cv) {
@@ -377,7 +377,7 @@ function boutonPause(v, parent) {
 
 
 /* ---------- Liens de la barre vers une partie : la page grandit pendant le défilement (vidéos, listes chargées en route),
-   donc on recale sur la partie tant qu'elle n'est pas en haut (retour 27, liens Command line et Questions) ---------- */
+   donc on recale sur la partie tant qu'elle n'est pas en haut ---------- */
 {
   const allerVers = (cible, essais = 4) => {
     const fin = () => {
@@ -402,7 +402,7 @@ function boutonPause(v, parent) {
   });
 }
 
-/* ---------- Mise en avant au défilement (retour 39) : une seule carte pleine à la fois, chacune a son moment.
+/* ---------- Mise en avant au défilement : une seule carte pleine à la fois, chacune a son moment.
    Une rangée de cartes côte à côte devient une scène : elle s'arrête à l'écran (position sticky, gérée par le
    navigateur, sans calcul pendant le défilement) le temps que chaque carte s'allume à son tour, puis repart.
    Une scène plus haute que l'écran (le téléphone à côté de Checks et des leçons) s'arrête deux fois : en haut, puis

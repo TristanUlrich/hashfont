@@ -1,5 +1,5 @@
 // Le logo de hashfont : le mot « hashfont » dessiné en Px437 Compaq Port3 (bibliothèque, VileR, CC BY-SA 4.0),
-// 63 pixels sur 11. Retour 26 de Tristan : c'est le logo final, partout, animé.
+// 63 pixels sur 11. Le logo final, partout, animé.
 // Une seule toile par logo ; l'animation ne tourne que pendant un mouvement (entrée, survol, éclat de temps en temps),
 // jamais quand l'onglet est caché, jamais si le système demande moins de mouvement.
 export const MARQUE = [

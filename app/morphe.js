@@ -1,4 +1,4 @@
-// Le mot qui change de police (retour 27) : un seul moteur pour le haut de l'accueil, la fin de page et le logo de l'outil.
+// Le mot qui change de police : un seul moteur pour le haut de l'accueil, la fin de page et le logo de l'outil.
 // D'une police à l'autre, chaque pixel qui a un voisin dans l'ancienne forme glisse et change de taille (encre),
 // ceux qui n'existent plus tombent en orange, ceux qui naissent entrent en bleu avec un petit ressort.
 // L'onde va de gauche à droite. Rien ne tourne entre deux changements.
@@ -50,7 +50,7 @@ export function morphe(cv, { boite, encre = '#17181c', ajout = '#1f5bff', retrai
         k.fillStyle = encreF; carre(x, y, s);
       } else if (genre === 0) {           // elle part : passe à l'orange, tombe avec la pesanteur en dérivant, et s'éteint
         if (r >= FIN) continue;
-        // retour 39 : avec de la place dessous, elles tombent sur la page (pesanteur à l'échelle du mot, pas de la case) et s'éteignent doucement
+        // avec de la place dessous, elles tombent sur la page (pesanteur à l'échelle du mot, pas de la case) et s'éteignent doucement
         const v = Math.max(0, r), chute = B ? v * v * H * 0.4 : v * v * a.s * 5.5, s = a.s * (1 - 0.35 * Math.min(1, v));
         k.globalAlpha = v < 0.15 ? 1 : Math.max(0, 1 - (v - 0.15) / (FIN - 0.3));
         k.fillStyle = v <= 0 ? encreF : v < 0.12 ? melange(encreF, retrait, v / 0.12) : retrait;
