@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml"><img src="https://github.com/TristanUlrich/hashfont/actions/workflows/check.yml/badge.svg" alt="check"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-17181c" alt="MIT license"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT%20%2B%20OFL-17181c" alt="MIT license for the code, OFL for the Carreau font"></a>
   <a href="https://www.npmjs.com/package/hashfont"><img src="https://img.shields.io/npm/v/hashfont?color=17181c&label=npm" alt="npm version"></a>
   <img src="https://img.shields.io/badge/dependencies-0-17181c" alt="no dependencies">
 </p>
