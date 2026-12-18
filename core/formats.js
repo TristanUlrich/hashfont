@@ -81,6 +81,7 @@ export function css(p, fichier) {
   font-size: ${H * 2}px;
   line-height: 1;
   -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
   font-smooth: never;
 }
 `;

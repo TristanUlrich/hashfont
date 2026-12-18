@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.15.2 (December 2026)
+
+- Pixel fonts stay sharp in Firefox on a Mac: the CSS export, the Web snippet and the docs add
+  `-moz-osx-font-smoothing: grayscale`. Without it Firefox drew colored edges around each letter.
+- Tested in Chromium and Firefox: the home page, the editor, drawing, the library, the editor's
+  WOFF2 and the sharpness of exported fonts at 1x, 2x and 3x (`outils/essai-navigateurs.mjs`).
+
 ## 0.15.1 (December 2026)
 
 - Texts brought up to date for npm and GitHub: description, README (Minecraft, Playdate, the MCP

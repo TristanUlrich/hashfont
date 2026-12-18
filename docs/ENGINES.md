@@ -124,7 +124,7 @@ npx lv_font_conv --font myfont.ttf --size 16 --bpp 1 --no-compress --format lvgl
   src: url("myfont.woff2") format("woff2");
   font-display: swap;
 }
-.pixel { font-family: "My Font", monospace; font-size: 32px; -webkit-font-smoothing: none; }
+.pixel { font-family: "My Font", monospace; font-size: 32px; -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale; }
 ```
 
 ## Minecraft (Java Edition)

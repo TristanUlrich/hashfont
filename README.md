@@ -330,7 +330,7 @@ On a website, paste the CSS export:
   src: url("limes-16.woff2") format("woff2");
   font-display: swap;
 }
-.limes { font-family: "Limes", monospace; font-size: 32px; -webkit-font-smoothing: none; }
+.limes { font-family: "Limes", monospace; font-size: 32px; -webkit-font-smoothing: none; -moz-osx-font-smoothing: grayscale; }
 ```
 
 I checked each of these by drawing text back from the exported files, and the BMFont export

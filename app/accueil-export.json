@@ -22,7 +22,7 @@
     {
      "nom": "CSS",
      "quoi": "@font-face, ready to paste",
-     "taille": "360 B",
+     "taille": "398 B",
      "ext": [
       ".css"
      ]
@@ -197,7 +197,7 @@
   },
   {
    "nom": "Web",
-   "code": "/* carreau.woff2 next to your CSS */\n@font-face {\n  font-family: \"Carreau\";\n  src: url(\"carreau.woff2\") format(\"woff2\");\n  font-display: swap;\n}\n.pixel {\n  font-family: \"Carreau\", monospace;\n  font-size: 26px;   /* whole multiples of 13 stay sharp */\n  -webkit-font-smoothing: none;\n}"
+   "code": "/* carreau.woff2 next to your CSS */\n@font-face {\n  font-family: \"Carreau\";\n  src: url(\"carreau.woff2\") format(\"woff2\");\n  font-display: swap;\n}\n.pixel {\n  font-family: \"Carreau\", monospace;\n  font-size: 26px;   /* whole multiples of 13 stay sharp */\n  -webkit-font-smoothing: none;\n  -moz-osx-font-smoothing: grayscale;\n}"
   }
  ],
  "aide": "The lines use this font's file names. Keep the size at 13, 26 or 39 px, a whole multiple of its 13 px, so every pixel stays sharp."
