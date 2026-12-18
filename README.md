@@ -422,8 +422,8 @@ format for bitmap fonts.
 
 ## Known limits
 
-- The editor compresses its WOFF2 in Firefox and Safari. Chrome and Edge cannot write Brotli
-  yet: there the WOFF2 is valid but about the size of the TTF. `hashfont build` and the
+- The editor compresses its WOFF2 in Firefox and in Safari 18.4 or later. Chrome, Edge and older
+  Safari cannot write Brotli yet: there the WOFF2 is valid but about the size of the TTF. `hashfont build` and the
   library's downloads are always compressed (about ten times smaller).
 - Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
   software reads only `GPOS`.
