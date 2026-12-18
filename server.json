@@ -8,13 +8,13 @@
     "url": "https://github.com/TristanUlrich/hashfont",
     "source": "github"
   },
-  "version": "0.15.0",
+  "version": "0.15.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "hashfont",
-      "version": "0.15.0",
+      "version": "0.15.1",
       "transport": { "type": "stdio" },
       "packageArguments": [
         { "type": "positional", "value": "mcp" },

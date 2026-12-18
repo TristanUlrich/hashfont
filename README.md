@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/public/banner.png" alt="hashfont: a pixel font editor and an open library of free pixel fonts, each glyph written as # and . in plain text" width="100%"></p>
+<p align="center"><img src="docs/public/banner.png" alt="hashfont: pixel font editor and 584 free fonts, 11 export formats, made for AI agents" width="100%"></p>
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
@@ -18,10 +18,11 @@
 **hashfont** is a free, open source pixel font editor that runs in the browser, with a library
 of 584 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard, Ark
 Pixel or PICO-8 and change it. Then export TTF, WOFF2, BMFont (for Godot, Phaser and LÖVE),
-a header for Arduino screens, BDF and more.
+a header for Arduino screens, a Minecraft resource pack, a Playdate font, BDF and more.
 
 Every font is a text file where each glyph is a block of `#` and `.`. You can read it, review
-it in git, and let an AI agent edit it while the editor redraws it live. I made it for game
+it in git, and let an AI agent edit it while the editor redraws it live, with the file alone or
+through the MCP server. I made it for game
 developers, people who build terminals and embedded screens, and type designers who like
 pixels.
 
@@ -427,6 +428,8 @@ format for bitmap fonts.
 - Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
   software reads only `GPOS`.
 - One-color fonts only: no color, no vector outlines other than the pixel squares.
+- Kerning is set pair by pair: no kerning classes yet. Accents are composed into ready-made
+  letters (é, ñ, ǎ), not placed by the renderer as combining marks.
 - Fonts above 5 MB of text (Chinese, Korean, Unifont) take a second or two to open, and
   editing or exporting them is slow: building Unifont's TTF can take a minute or two.
 
@@ -459,8 +462,9 @@ license when you change them.
 
 ## Roadmap
 
-- Compressed WOFF2 from the editor, and kerning in the GPOS table for software that ignores `kern`
-- Kerning by dragging
+- Compressed WOFF2 from the editor in Chrome and Edge, and kerning in the GPOS table for software
+  that ignores `kern`
+- Kerning classes and kerning by dragging
 - The odd sizes of UW ttyp0, and more fonts in the library
 
 ## Contributing

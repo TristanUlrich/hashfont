@@ -42,6 +42,8 @@ The full specification is in `docs/FORMAT.md` of the hashfont package.
 
 ## How to work
 
+If the hashfont MCP server is connected (tools such as `write_glyphs`, `render`, `check_font`), use its tools: they write safely, show you the result as an image and undo with `restore_version`. Otherwise work on the file with the commands below. Setup: `claude mcp add hashfont -- npx -y hashfont mcp` (other agents in `docs/MCP.md`).
+
 1. **Show the person the editor first**, so they can watch and draw alongside you:
 
    ```

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.1 (December 2026)
+
+- Texts brought up to date for npm and GitHub: description, README (Minecraft, Playdate, the MCP
+  server, limits and roadmap), the agent skill points to the MCP tools when they are connected.
+- WOFF2 limits stated per browser: Firefox and Safari compress it in the editor, Chrome and Edge
+  cannot yet.
+- The legal notice and the 404 page share the look of the home page.
+- The publish workflow waits for npm before registering with the MCP Registry.
+
 ## 0.15.0 (December 2026)
 
 - MCP server: `hashfont mcp` gives AI agents 20 tools to create, draw, transform, compose, kern,

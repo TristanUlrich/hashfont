@@ -17,7 +17,7 @@ A pixel font is sharp only at whole multiples of its height: a 16 px font at 16,
 | U8g2 | BDF, converted with `bdfconv` | |
 | ESPHome | BDF | |
 | LVGL | TTF, converted with `lv_font_conv` | |
-| Web | WOFF2 + CSS | loaded in Chrome on 166 library pages |
+| Web | WOFF2 + CSS | checked in Chrome: sharp at 1x, 2x and 3x |
 | Minecraft (Java Edition) | Resource pack `.zip` | pack read back, every glyph compared pixel by pixel with the source |
 | Playdate | `.fnt` + table PNG | read back, glyph table compared with the source |
 | TI-84 Plus CE | Windows `.FNT` for convfont | header and glyphs read back; passed through convfont when it is installed |
