@@ -2,6 +2,7 @@
  * écrits octet par octet, sans bibliothèque. Chaque groupe de pixels devient un
  * contour (le bord de la tache), pas une pile de carrés : pas de couture visible
  * entre deux pixels voisins quand le navigateur lisse l'image. */
+import { brotli } from './brotli.js';
 import { grille, hauteur } from './format.js';
 
 const U = 128; // unités de police par pixel
@@ -220,32 +221,14 @@ export function ttf(p) {
   return { octets: out, tables, tags, glyphes: items.length };
 }
 
-/* WOFF2 : la version web. Le format demande un flux Brotli ; on l'écrit en blocs
- * « non compressés », que tout décodeur Brotli accepte. Le fichier reste petit
- * parce qu'une police pixel l'est. */
-function brotliBrut(data) {
-  const o = [];
-  let acc = 0, nb = 0;
-  const bits = (v, n) => { for (let i = 0; i < n; i++) { acc |= ((v >> i) & 1) << nb; nb++; if (nb === 8) { o.push(acc); acc = 0; nb = 0; } } };
-  const aligner = () => { if (nb) { o.push(acc); acc = 0; nb = 0; } };
-  bits(0, 1); // WBITS = 16
-  for (let i = 0; i < data.length; i += 65536) {
-    const part = data.subarray(i, i + 65536);
-    const m = part.length - 1;
-    const nib = m < 1 << 16 ? 4 : m < 1 << 20 ? 5 : 6;
-    bits(0, 1); bits(nib - 4, 2); bits(m, nib * 4); bits(1, 1);
-    aligner();
-    for (const b of part) o.push(b);
-  }
-  bits(1, 1); bits(1, 1); aligner(); // dernier bloc, vide
-  return Uint8Array.from(o);
-}
+/* WOFF2 : la version web. Le format demande un flux Brotli : celui du navigateur ou de zlib
+ * quand il existe (mieux serré), sinon le nôtre (core/brotli.js). */
 
 const CONNUES = ['cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT', 'EBLC', 'gasp', 'hdmx', 'kern'];
 const b128 = (v) => { const o = []; do { o.unshift(v & 127); v >>>= 7; } while (v); return o.map((b, i) => (i < o.length - 1 ? b | 128 : b)); };
 
-// `compresser` (optional) turns the table stream into a real Brotli stream: zlib in Node, the
-// browser's CompressionStream where it knows Brotli. Without it the stream is stored, still valid.
+// `compresser` (optional) turns the table stream into a Brotli stream: zlib in Node, the browser's
+// CompressionStream where it knows Brotli. Without it, or when it fails, core/brotli.js does it.
 export async function woff2(t, compresser) {
   const dir = new Ecrit();
   const morceaux = [];
@@ -261,7 +244,7 @@ export async function woff2(t, compresser) {
   let o = 0; for (const m of morceaux) { brut.set(m, o); o += m.length; }
   let flux = null;
   if (compresser) { try { flux = await compresser(brut); } catch { flux = null; } }
-  if (!flux || !flux.length) flux = brotliBrut(brut);
+  if (!flux || !flux.length) flux = brotli(brut);
   const total = Math.ceil((48 + dir.length + flux.length) / 4) * 4;
   const h = new Ecrit().tag('wOF2').u32(0x00010000).u32(total).u16(t.tags.length).u16(0).u32(t.octets.length).u32(flux.length)
     .u16(1).u16(0).u32(0).u32(0).u32(0).u32(0).u32(0);

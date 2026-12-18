@@ -34,3 +34,13 @@ jobs:
         run: |
           pip install fonttools==4.55.3 brotli==1.1.0
           python -c "from fontTools.ttLib import TTFont; [TTFont(f) for f in ('dist/carreau.ttf','dist/carreau.woff2')]; print('fontTools reads both files')"
+      - name: The editor's own Brotli, read back by zlib and fontTools
+        run: |
+          node --input-type=module -e "
+          import { readFileSync, writeFileSync } from 'node:fs'; import { brotliDecompressSync } from 'node:zlib';
+          import { lire } from './core/format.js'; import { exporter } from './core/export.js'; import { brotli } from './core/brotli.js';
+          const e = await exporter(lire(readFileSync('fonts/carreau.txt', 'utf8')));
+          writeFileSync('dist/carreau-editor.woff2', e.woff2);
+          for (const n of [0, 1, 300000]) { const d = new Uint8Array(n).map((_, i) => (i * 7919) % 251); if (Buffer.compare(brotliDecompressSync(brotli(d)), Buffer.from(d))) throw new Error('brotli ' + n); }
+          console.log('editor WOFF2', e.woff2.length, 'bytes')"
+          python -c "from fontTools.ttLib import TTFont; TTFont('dist/carreau-editor.woff2')['glyf']; print('fontTools reads the editor WOFF2')"

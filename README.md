@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/public/banner.png" alt="hashfont: pixel font editor and 584 free fonts, 11 export formats, made for AI agents" width="100%"></p>
+<p align="center"><img src="docs/public/banner.png" alt="hashfont: pixel font editor and 584 free fonts, with the names of the library fonts in the background" width="100%"></p>
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
@@ -267,7 +267,7 @@ Draw a font once and export it for the engine or screen you need.
 
 | Format | Use it for |
 |---|---|
-| WOFF2 | Websites (Brotli compressed by the command line; see [limits](#known-limits) for the editor) |
+| WOFF2 | Websites, Brotli compressed |
 | TTF | Computers, apps, Unity, GameMaker, any program that installs fonts |
 | BMFont (.fnt, .xml + PNG) | Godot, Phaser, LÖVE, libGDX, MonoGame, Defold, Cocos |
 | Arduino (.h) | The Adafruit GFX library: SSD1306, SH1106, ST7735, ST7789, ILI9341 screens on Arduino and ESP32, accents up to U+00FF with `hashfontPrint` |
@@ -424,9 +424,9 @@ format for bitmap fonts.
 
 ## Known limits
 
-- The editor compresses its WOFF2 in Firefox and in Safari 18.4 or later. Chrome, Edge and older
-  Safari cannot write Brotli yet: there the WOFF2 is valid but about the size of the TTF. `hashfont build` and the
-  library's downloads are always compressed (about ten times smaller).
+- Chrome, Edge and Safari before 18.4 cannot write Brotli, so there the editor compresses its WOFF2
+  with its own encoder: about five times smaller than the TTF (Carreau: 4.5 KB instead of 23.7 KB),
+  where `hashfont build` reaches six (3.7 KB). Firefox and recent Safari use their own Brotli.
 - Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
   software reads only `GPOS`.
 - One-color fonts only: no color, no vector outlines other than the pixel squares.
@@ -464,8 +464,7 @@ license when you change them.
 
 ## Roadmap
 
-- Compressed WOFF2 from the editor in Chrome and Edge, and kerning in the GPOS table for software
-  that ignores `kern`
+- Kerning in the GPOS table for software that ignores `kern`
 - Kerning by dragging
 - The odd sizes of UW ttyp0, and more fonts in the library
 

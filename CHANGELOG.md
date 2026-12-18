@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.16.1 (December 2026)
+
+- The editor's WOFF2 is compressed in every browser. Chrome and Edge cannot write Brotli, so the
+  editor now has its own encoder (`core/brotli.js`, no dependency): Carreau goes from 23.7 KB to
+  4.5 KB there. Where the browser or zlib can do Brotli, theirs is still used.
+- New social images and README banner: hashfont, and the library's font names in their own fonts.
+
 ## 0.16.0 (December 2026)
 
 - Kerning groups. In the file, `@round = o c e d q` names a group and `kern T @round -1` kerns T
