@@ -427,8 +427,8 @@ format for bitmap fonts.
 - Chrome, Edge and Safari before 18.4 cannot write Brotli, so there the editor compresses its WOFF2
   with its own encoder: about five times smaller than the TTF (Carreau: 4.5 KB instead of 23.7 KB),
   where `hashfont build` reaches six (3.7 KB). Firefox and recent Safari use their own Brotli.
-- Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
-  software reads only `GPOS`.
+- Kerning is written in the TrueType `kern` table, which Chrome and Firefox apply (measured), as do
+  HarfBuzz, FreeType and DirectWrite. There is no `GPOS` table, and at most 10,920 pairs.
 - One-color fonts only: no color, no vector outlines other than the pixel squares.
 - Accents are composed into ready-made
   letters (é, ñ, ǎ), not placed by the renderer as combining marks.
@@ -464,7 +464,6 @@ license when you change them.
 
 ## Roadmap
 
-- Kerning in the GPOS table for software that ignores `kern`
 - Kerning by dragging
 - The odd sizes of UW ttyp0, and more fonts in the library
 

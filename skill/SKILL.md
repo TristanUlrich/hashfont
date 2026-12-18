@@ -184,6 +184,7 @@ A pair written glyph by glyph wins over its group, so `kern T e -2` is an except
 | warn | `fixed-width` | In a monospace font, glyphs of another width than `fixed-width` |
 | warn | `mark-off-grid` | A mark of a composed glyph falls outside the grid (a capital accent with no room above, or a mark wider than a narrow letter) and does not show. Raise `ascent`, lower the mark, or draw the letter by hand |
 | warn | `kern-missing` | A kerning pair names a glyph the font does not have |
+| warn | `kern-too-many` | More than 10,920 kerning pairs once groups are expanded: the rest is left out |
 | warn | `group-missing`, `group-empty` | A kerning group lists a glyph the font does not have, or lists none |
 | warn | `space-missing` | No `space:` glyph; words would run together in every export |
 | warn | `name-missing`, `license-missing`, `metric-missing` | A setting is missing at the top of the file |

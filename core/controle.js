@@ -1,6 +1,7 @@
 /* Contrôler une police : chaque problème a un niveau, une ligne du fichier et une
  * phrase qui dit quoi faire. Le même contrôle sert l'éditeur, la ligne de commande
  * et les agents IA (sortie JSON), pour qu'un agent puisse corriger seul jusqu'à zéro. */
+import { KERN_MAX } from './export.js';
 import { grille, poseY, hauteur, couverture, JEUX_PLUS } from './format.js';
 
 export function controler(p) {
@@ -84,6 +85,8 @@ export function controler(p) {
   const enBoucle = [...p.composes.keys()].filter(boucle);
   if (enBoucle.length) ajoute('error', 'component-cycle', p.lignes.findIndex((l) => l.trim().startsWith(enBoucle[0] + ' =')) + 1 || 1, enBoucle[0], `${enBoucle.slice(0, 12).join(' ')} ${enBoucle.length === 1 ? 'is built from itself' : 'are built from each other'}, so ${enBoucle.length === 1 ? 'it never shows' : 'they never show'}. Build a composed glyph from drawn glyphs only.`);
   const existe = (n) => p.glyphes.has(n) || p.composes.has(n);
+  // la table kern tient sa longueur sur 16 bits : au-delà, l'export s'arrête à KERN_MAX paires
+  if (p.crenages?.size > KERN_MAX) ajoute('warn', 'kern-too-many', (p.kerns[0]?.ligne ?? 0) + 1, null, `${p.crenages.size} kerning pairs once groups are expanded: fonts hold ${KERN_MAX}, so the last ${p.crenages.size - KERN_MAX} are left out. Use smaller groups.`);
   for (const k of p.kerns || []) for (const n of [k.a, k.b]) if (!/^@./.test(n) && !existe(n)) ajoute('warn', 'kern-missing', k.ligne + 1, n, `Kerning pair "${k.a} ${k.b}" uses "${n}", which is not in the font.`);
   for (const [g, { membres, ligne }] of p.groupes || []) {
     const absents = membres.filter((n) => !existe(n));

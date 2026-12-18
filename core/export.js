@@ -4,6 +4,8 @@
  * entre deux pixels voisins quand le navigateur lisse l'image. */
 import { brotli } from './brotli.js';
 import { grille, hauteur } from './format.js';
+/** Paires de crénage que tient une sous-table kern : sa longueur s'écrit sur 16 bits, (65535 - 14) / 6. */
+export const KERN_MAX = 10920;
 
 const U = 128; // unités de police par pixel
 
@@ -199,7 +201,7 @@ export function ttf(p) {
   // crénage (table kern, format 0)
   const gid = new Map(items.map((it, i) => [it.nom, i]));
   const kp = [...p.crenages].map(([k, v]) => { const [a, b] = k.split(' '); return [gid.get(a), gid.get(b), v * U]; })
-    .filter(([a, b]) => a !== undefined && b !== undefined).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+    .filter(([a, b]) => a !== undefined && b !== undefined).slice(0, KERN_MAX).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
   if (kp.length) {
     const sr2 = 6 * 2 ** Math.floor(Math.log2(kp.length));
     const k = new Ecrit().u16(0).u16(1).u16(0).u16(14 + 6 * kp.length).u16(1).u16(kp.length).u16(sr2).u16(Math.floor(Math.log2(kp.length))).u16(kp.length * 6 - sr2);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.3 (December 2026)
+
+- A font with more than 10,920 kerning pairs once groups are expanded no longer exports a broken
+  `kern` table: the export keeps the first 10,920 and `check` warns (`kern-too-many`).
+- The README says what is measured about kerning: Chrome and Firefox apply the `kern` table.
+
 ## 0.16.2 (December 2026)
 
 - Accents rise on their own above taller letters: `É = E + acute` needs no `up 2`. A mark drawn
