@@ -26,6 +26,12 @@ let vus = 0;
 const vrai = (c, m) => { ok(c, m); vus++; };
 
 try {
+  { // pose des accents : sans « up », l'accent monte au-dessus d'une capitale ; « up 0 » le laisse ; la cédille ne bouge pas
+    const { lire, grille } = await import('../core/format.js');
+    const t = (x) => `ascent 6\ndescent 1\ncap-height 4\nx-height 2\n\ne:\n..\n..\n..\n..\n##\n##\n..\n\nE:\n..\n..\n##\n##\n##\n##\n..\n\nacute:\n..\n..\n.#\n..\n..\n..\n..\n\ncedilla:\n..\n..\n..\n..\n..\n..\n#.\n\né = e + acute\nÉ = E + acute${x}\nç = e + cedilla\n`;
+    const haut = (g) => g.findIndex((r) => r.includes('#'));
+    vrai(haut(grille(lire(t('')), 'é')) === 2 && haut(grille(lire(t('')), 'É')) === 0 && haut(grille(lire(t(' up 0')), 'É')) === 2 && grille(lire(t('')), 'ç')[6] === '#.', 'accent posé tout seul');
+  }
   // ancienne génération
   const init = (await envoyer('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'essai', version: '1' } })).result;
   vrai(init.protocolVersion === '2025-06-18' && init.serverInfo.name === 'hashfont' && init.instructions, 'initialize');

@@ -1,7 +1,7 @@
 /* Contrôler une police : chaque problème a un niveau, une ligne du fichier et une
  * phrase qui dit quoi faire. Le même contrôle sert l'éditeur, la ligne de commande
  * et les agents IA (sortie JSON), pour qu'un agent puisse corriger seul jusqu'à zéro. */
-import { grille, hauteur, couverture, JEUX_PLUS } from './format.js';
+import { grille, poseY, hauteur, couverture, JEUX_PLUS } from './format.js';
 
 export function controler(p) {
   const out = [];
@@ -65,9 +65,9 @@ export function controler(p) {
     for (const s of c.slice(1)) {
       const m = grille(p, s.nom);
       if (!m) continue;
-      const ox = Math.round((w - m[0].length) / 2) + s.dx;
+      const ox = Math.round((w - m[0].length) / 2) + s.dx, dy = poseY(p, base, m, s);
       let haut = 0, cote = false, encre = 0, cache = 0;
-      m.forEach((r, y) => [...r].forEach((v, x) => { if (v !== '#') return; encre++; const yy = y + s.dy, xx = x + ox; if (yy < 0 || yy >= H) { haut = Math.max(haut, yy < 0 ? -yy : 1); cache++; } else if (xx < 0 || xx >= w) { cache++; if (m[0].length <= w) cote = true; } }));
+      m.forEach((r, y) => [...r].forEach((v, x) => { if (v !== '#') return; encre++; const yy = y + dy, xx = x + ox; if (yy < 0 || yy >= H) { haut = Math.max(haut, yy < 0 ? -yy : 1); cache++; } else if (xx < 0 || xx >= w) { cache++; if (m[0].length <= w) cote = true; } }));
       // une marque entièrement rognée (deux points de tréma plus larges qu'un ı étroit) disparaît : avertir
       if (haut) hautes.push({ n, haut }); else if (encre && cache === encre) hautes.push({ n, haut: 0 }); else if (cote) cotes.push({ n });
     }

@@ -72,7 +72,7 @@ acute:
 ......
 
 é = e + acute
-É = E + acute up 2
+É = E + acute
 
 kern T o -1
 ```
@@ -88,8 +88,9 @@ kern T o -1
    see is exactly where the pixel lands.
 4. **The width of a glyph is the length of its rows**, all equal. Its advance (the room
    it takes in a line) is its width plus `spacing`.
-5. **Accented letters are composed**: `é = e + acute` centres the mark above the letter
-   at the height it was drawn. `up N`, `down N`, `left N`, `right N` move it.
+5. **Accented letters are composed**: `é = e + acute` centres the mark above the letter.
+   A mark drawn above the x-height rises with a taller letter, so `É = E + acute` needs nothing
+   more. `up N`, `down N`, `left N`, `right N` move it; `up` or `down` sets its height by hand.
 6. **Kerning** pulls two glyphs closer (or apart): `kern T o -1`. A group names several
    glyphs at once, `@round = o c e d q`, and kerns them all: `kern T @round -1`. A pair
    written glyph by glyph wins over its group; `kern T e 0` cancels the group for that pair.

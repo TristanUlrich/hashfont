@@ -48,7 +48,7 @@ export function lire(texte) {
         const c = { nom: m[0], dx: 0, dy: 0 };
         for (let k = 1; k + 1 < m.length; k += 2) {
           const n = +m[k + 1];
-          if (m[k] === 'up') c.dy -= n; else if (m[k] === 'down') c.dy += n;
+          if (m[k] === 'up') { c.dy -= n; c.v = true; } else if (m[k] === 'down') { c.dy += n; c.v = true; }
           else if (m[k] === 'left') c.dx -= n; else if (m[k] === 'right') c.dx += n;
         }
         return c;
@@ -88,6 +88,20 @@ export function lire(texte) {
 
 export const nomDe = (ch) => (ch === ' ' ? 'space' : ch === ' ' ? 'space' : ch);
 
+/** Hauteur d'une marque posée. Sans « up » ni « down » écrit, une marque dessinée au-dessus du x monte
+ * juste assez pour garder au-dessus de la lettre l'écart dessiné au-dessus du x (une rangée au plus) :
+ * « É = E + acute » suffit. `lettre` : la lettre telle que composée jusque-là (accents empilés compris). */
+export function poseY(p, lettre, m, s) {
+  const xh = p.meta['x-height'];
+  if (s.v || !xh) return s.dy;
+  const encre = (r) => (typeof r === 'string' ? r : r.join('')).includes('#');
+  const haut = lettre.findIndex(encre);
+  let bas = -1; m.forEach((r, y) => { if (encre(r)) bas = y; });
+  const x = (p.meta.ascent || 9) - xh;
+  if (bas < 0 || haut < 0 || bas >= x) return s.dy;
+  return s.dy - Math.max(0, bas - (haut - 1 - Math.min(1, x - 1 - bas)));
+}
+
 /** La grille d'un glyphe, composés résolus : tableau de chaînes '#.' */
 export function grille(p, nom, prof = 0) {
   const g = p.glyphes.get(nom);
@@ -102,9 +116,9 @@ export function grille(p, nom, prof = 0) {
     const m = grille(p, s.nom, prof + 1);
     if (!m) continue;
     const mw = m[0].length;
-    const ox = Math.round((w - mw) / 2) + s.dx;
+    const ox = Math.round((w - mw) / 2) + s.dx, dy = poseY(p, out, m, s);
     m.forEach((r, y) => [...r].forEach((ch, x) => {
-      const yy = y + s.dy, xx = x + ox;
+      const yy = y + dy, xx = x + ox;
       if (ch === '#' && out[yy] && xx >= 0 && xx < w) out[yy][xx] = '#';
     }));
   }

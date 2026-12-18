@@ -447,13 +447,13 @@ export function outils(E, etat) {
   def({
     name: 'compose_glyphs',
     title: 'Compose accented letters',
-    description: 'Build glyphs from other glyphs instead of drawing them, and see them in the returned image: "é = e + acute" centres the mark above the letter at the height it was drawn; "É = E + acute up 2" raises it. Redraw a mark once and every letter built from it follows. With add_accents, draws any missing marks and composes every common accented Latin letter whose base exists (à â ä á ã å ç é è ê ë î ï í ì ô ö ó ò õ ù û ü ú ÿ ñ and capitals), raising the grid if capital accents do not fit.',
+    description: 'Build glyphs from other glyphs instead of drawing them, and see them in the returned image: "é = e + acute" centres the mark above the letter, and a mark drawn above the x-height rises on its own over a taller letter, so "É = E + acute" is enough; "up N" or "down N" sets its height by hand. Redraw a mark once and every letter built from it follows. With add_accents, draws any missing marks and composes every common accented Latin letter whose base exists (à â ä á ã å ç é è ê ë î ï í ì ô ö ó ò õ ù û ü ú ÿ ñ and capitals), raising the grid if capital accents do not fit.',
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['path'],
       properties: {
         path: S.path,
-        definitions: { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 200 }, description: 'Lines like "é = e + acute" or "Ê = E + circumflex up 2". A definition replaces the existing one of that glyph.' },
+        definitions: { type: 'array', maxItems: 500, items: { type: 'string', maxLength: 200 }, description: 'Lines like "é = e + acute", "Ê = E + circumflex" or "ç = c + cedilla right 1". A definition replaces the existing one of that glyph.' },
         add_accents: { type: 'boolean', default: false },
         if_version: S.ifVersion,
       },
@@ -469,7 +469,7 @@ export function outils(E, etat) {
         const n = egal > 0 ? nomGlyphe(d.slice(0, egal).trim()) : '';
         const pieces = egal > 0 ? d.slice(egal + 1).split('+').map((x) => x.trim().split(/\s+/)) : [];
         const bon = n && nomSur(n) && pieces.length >= 2 && pieces.every((p) => nomSur(p[0]) && p.length % 2 === 1 && p.slice(1).every((x, i) => (i % 2 ? /^\d{1,3}$/.test(x) : /^(up|down|left|right)$/.test(x))));
-        if (!bon) non(`"${d.slice(0, 80)}" is not a composition. Write it like "é = e + acute" or "Ê = E + circumflex up 2".`);
+        if (!bon) non(`"${d.slice(0, 80)}" is not a composition. Write it like "é = e + acute" or "ç = c + cedilla right 1".`);
         const m = [d, n, pieces.map((p) => p.join(' ')).join(' + ')];
         const parts = pieces.map((p) => p[0]);
         for (const x of parts) if (!p.glyphes.has(x) && !p.composes.has(x)) non(`${d}: ${x} is not in the font. Draw it first with write_glyphs.`);

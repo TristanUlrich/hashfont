@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.2 (December 2026)
+
+- Accents rise on their own above taller letters: `É = E + acute` needs no `up 2`. A mark drawn
+  above the x-height keeps the gap it was drawn with, over capitals and ascenders alike. `up` or
+  `down` written by hand still sets the height. Carreau drops its 24 offsets with the same pixels.
+
 ## 0.16.1 (December 2026)
 
 - The editor's WOFF2 is compressed in every browser. Chrome and Edge cannot write Brotli, so the

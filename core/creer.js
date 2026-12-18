@@ -43,7 +43,7 @@ export function vierge({ nom = 'Untitled', auteur = '', ascent, descent, cap, x,
     t += '// Accented letters: the letter, then the mark, centred above. Draw the marks once.\n';
     for (const [ch, v] of Object.entries(COMPOSES)) {
       const [b, m] = v.split(' ');
-      t += `${ch} = ${b} + ${m}${/^[A-Z]$/.test(b) && m !== 'cedilla' ? ` up ${Math.max(1, cap - x)}` : ''}\n`;
+      t += `${ch} = ${b} + ${m}\n`;
     }
   }
   return t;
@@ -100,7 +100,7 @@ export function ajouterAccents(p) {
   }
   for (const [ch, v] of veut) {
     const [b, m] = v.split(' ');
-    lignes.push(`${ch} = ${b} + ${m}${/^[A-Z]$/.test(b) && m !== 'cedilla' ? ` up ${Math.max(1, cap - x)}` : ''}`);
+    lignes.push(`${ch} = ${b} + ${m}`);
     ajoutes.push(ch);
   }
   let fin = 0;

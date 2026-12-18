@@ -148,11 +148,11 @@ acute:
 .....
 
 é = e + acute
-É = E + acute up 2
+É = E + acute
 ç = c + cedilla
 ```
 
-`up N`, `down N`, `left N` and `right N` move the mark. Capitals usually need the mark raised by the difference between `cap-height` and `x-height`. If a composed glyph is wrong, fix the mark or the offset; do not replace it with a drawn copy.
+A mark drawn above the x-height rises on its own above a taller letter, so capitals need no offset. `up N`, `down N`, `left N` and `right N` move the mark; `up` or `down` sets its height by hand. If a composed glyph is wrong, fix the mark or the offset; do not replace it with a drawn copy.
 
 ## Kerning
 
