@@ -107,6 +107,12 @@ try {
   r = await outil('set_kerning', { path: 'hud.txt', pairs: [{ left: 'A', right: 'Ö', value: -1 }] });
   vrai(r.isError && /Nothing was changed/.test(r.content[0].text), 'a rejected kerning batch says nothing changed');
   r = await outil('set_kerning', { path: 'hud.txt', pairs: [{ left: 'A', right: 'B', value: -1 }] });
+  r = await outil('set_kerning', { path: 'hud.txt', groups: { round: ['B', 'A'] }, pairs: [{ left: 'A', right: '@round', value: -2 }] });
+  { const t = await readFile(join(dossier, 'hud.txt'), 'utf8'); vrai(!r.isError && /^@round = B A$/m.test(t) && /^kern A @round -2$/m.test(t) && /^kern A B -1$/m.test(t) && r.structuredContent.kerning_pairs === 2, 'kerning groups: defined, kerned, a single pair still wins'); }
+  r = await outil('set_kerning', { path: 'hud.txt', pairs: [{ left: 'A', right: '@nope', value: -1 }] });
+  vrai(r.isError && /group @nope is not defined/.test(r.content[0].text), 'an unknown group is refused');
+  r = await outil('set_kerning', { path: 'hud.txt', groups: { round: [] } });
+  { const t = await readFile(join(dossier, 'hud.txt'), 'utf8'); vrai(!/@round/.test(t) && /^kern A B -1$/m.test(t), 'an empty group deletes it and its pairs'); }
   r = await outil('export_font', { path: 'hud.txt', formats: ['adafruit_gfx', 'ttf'], out_dir: 'h' });
   vrai(/not carried by adafruit_gfx/.test(r.content[0].text) && /Install/.test(r.content[0].text) && (await readFile(join(dossier, 'h', 'hud.h'), 'utf8')).includes('#include "hud.h"'), 'export notes lost kerning, install, and the .h names its own file');
   r = await outil('export_font', { path: 'hud.txt', formats: ['bdf'], out_dir: 'rt' });

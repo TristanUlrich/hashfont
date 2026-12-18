@@ -158,11 +158,24 @@ acute:
 
 One line per pair: `kern T o -1` pulls `o` one pixel closer after `T`; a positive number pushes it away. Kern only what a rendered line shows to be wrong, usually pairs with `T V W Y F P` and `.` `,`. Both glyphs of a pair must exist.
 
+Groups kern many pairs in one line. Define a group once, then use its name with `@` on either side:
+
+```
+@round = o c e d q
+@diag = V W Y
+kern T @round -1
+kern @diag @round -1
+kern T e -2
+```
+
+A pair written glyph by glyph wins over its group, so `kern T e -2` is an exception, and `kern T e 0` cancels the group for that pair. Exports get every pair spelled out.
+
 ## What the check reports
 
 | Level | Code | What to do |
 |---|---|---|
 | error | `syntax` | A line the format cannot read. Rows use only `#` and `.`; a glyph starts with its name and a colon |
+| error | `kern-group` | A kern line uses a `@group` that is not defined |
 | error | `height` | The glyph has more or fewer rows than `ascent + descent`. Add or remove empty rows |
 | error | `width` | Rows of different lengths. Make every row of the glyph the same length |
 | error | `component-missing` | A composed glyph uses a part that is not drawn. Draw the part or fix its name |
@@ -171,6 +184,7 @@ One line per pair: `kern T o -1` pulls `o` one pixel closer after `T`; a positiv
 | warn | `fixed-width` | In a monospace font, glyphs of another width than `fixed-width` |
 | warn | `mark-off-grid` | A mark of a composed glyph falls outside the grid (a capital accent with no room above, or a mark wider than a narrow letter) and does not show. Raise `ascent`, lower the mark, or draw the letter by hand |
 | warn | `kern-missing` | A kerning pair names a glyph the font does not have |
+| warn | `group-missing`, `group-empty` | A kerning group lists a glyph the font does not have, or lists none |
 | warn | `space-missing` | No `space:` glyph; words would run together in every export |
 | warn | `name-missing`, `license-missing`, `metric-missing` | A setting is missing at the top of the file |
 | info | `baseline` | A capital does not sit on the baseline |

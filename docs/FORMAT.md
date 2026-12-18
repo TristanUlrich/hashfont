@@ -67,7 +67,9 @@ kern T o -1
    it takes in a line) is its width plus `spacing`.
 5. **Accented letters are composed**: `é = e + acute` centres the mark above the letter
    at the height it was drawn. `up N`, `down N`, `left N`, `right N` move it.
-6. **Kerning** pulls two glyphs closer (or apart): `kern T o -1`.
+6. **Kerning** pulls two glyphs closer (or apart): `kern T o -1`. A group names several
+   glyphs at once, `@round = o c e d q`, and kerns them all: `kern T @round -1`. A pair
+   written glyph by glyph wins over its group; `kern T e 0` cancels the group for that pair.
 7. **Notes** start with `//`, at the start of a line or after a value.
 8. A blank line between glyphs is optional and recommended.
 

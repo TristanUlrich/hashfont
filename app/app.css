@@ -1221,6 +1221,26 @@ body:not(.vue-biblio) .biblio { display: none; }
 .gi-rang { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 10px; }
 .gi-rang h4 { margin: 0 !important; }
 .gi-aucun { color: var(--gris-3); font-size: 13px; }
+.gi-cren .gc-titre { margin: 0 !important; }
+.gi-cren .gc-l { color: var(--gris); font-size: 13px; }
+.gc-comme { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.gc-comme .liens { flex: 0 1 auto; }
+.gc-quitter, .gc-choisir { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; font: inherit; font-size: 13px; cursor: pointer; }
+.gc-quitter { background: none; color: var(--gris); }
+.gc-quitter:hover { color: var(--encre); background: var(--tete); }
+.gc-choisir { background: var(--tete); color: var(--encre); }
+.gc-choisir:hover { background: var(--trait); }
+.gi-cren .paires button { display: inline-flex; align-items: center; gap: 0; }
+.gi-cren .gc-haut { align-items: start; }
+.gi-cren .gc-haut .gc-l { padding-top: 10px; }
+.gi-cren .paires button.gc-exc { background: var(--retrait-fond); }
+.gi-cren .paires output { margin-left: 8px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--texte); }
+.ap-p-portee { display: inline-flex; background: var(--tete); border-radius: 9px; padding: 2px; gap: 2px; height: 36px; }
+.ap-p-portee button { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: none; font: inherit; font-size: 13px; color: var(--gris); cursor: pointer; }
+.ap-p-portee button[aria-checked="true"] { background: var(--blanc); color: var(--encre); box-shadow: 0 1px 2px var(--ombre); }
+.ap-p-portee canvas { display: block; image-rendering: pixelated; }
+.ap-p-portee button { white-space: nowrap; }
+@media (max-width: 599px) { .ap-paire:has(.ap-p-portee) { gap: 4px; } .ap-paire:has(.ap-p-portee) .ap-p-raz { padding: 0 8px; } .ap-paire:has(.ap-p-portee) .ap-p-vue { display: none; } .ap-p-portee button { padding: 0 8px; } .ap-paire:has(.ap-p-portee) .ap-p-reg output { min-width: 44px; } }
 #insp[data-onglet="glyphe"] .code-etat { margin: 8px 2px 0; }
 
 /* La toile, à l'ordinateur : la grille au centre, les côtés et les outils posés dessus en cartes */

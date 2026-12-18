@@ -1,6 +1,6 @@
 /* L'atelier : la feuille de calcul pour dessiner, le diff pour relire, le spécimen
  * pour voir, l'export pour emporter. Tout part du texte source et y revient. */
-import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, reglerCrenage, fusionner, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
+import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, reglerCrenage, groupeDe, rejoindreGroupe, quitterGroupe, fusionner, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont, minecraft, playdate, fntWindows } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
@@ -19,7 +19,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.15.2';
+const VERSION_HF = '0.16.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -580,7 +580,9 @@ function inspecteur() {
     const g = cols.length ? cols[0] : W, d = cols.length ? W - 1 - cols.at(-1) : 0;
     const ch1 = nom === 'space' ? ' ' : [...nom].length === 1 ? nom : null;
     const utilise = [...p.composes].filter(([, c]) => c.some((s) => s.nom === nom)).map(([k]) => k);
-    const kerns = [...p.crenages].filter(([k]) => k.split(' ').includes(nom));
+    // les règles de crénage qui touchent ce glyphe : lettre à lettre, ou par son groupe
+    const grp = groupeDe(p, nom);
+    const regles = (p.kerns || []).filter((k) => [k.a, k.b].some((x) => x === nom || (grp && x === '@' + grp)));
     const compose = p.composes.get(nom);
     const dessines = [...p.glyphes.keys()], ici = dessines.indexOf(nom);
     const voisins = ici < 0 || compose ? [] : [dessines[ici - 1], dessines[ici + 1]].map((k) => (k ? { k, r: grille(p, k) } : null));
@@ -598,7 +600,11 @@ function inspecteur() {
       : `<div class="gi-src${avecVoisins ? ' trois' : ''}">${avecVoisins ? voisin(voisins[0], 'avant') : ''}<div class="code" id="code"><div class="gouttiere" id="gouttiere"></div><div class="zone"><pre id="codeRendu" aria-hidden="true"></pre><textarea id="codeTxt" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Source of ${ESC(nom)}"></textarea></div></div>${avecVoisins ? voisin(voisins[1], 'apres') : ''}</div><p class="code-etat" id="codeEtat" aria-live="polite"></p>`}</div>
     <div class="gi-carte gi-liens">
       <div class="gi-rang"><h4 class="aide-h"><button class="aide-lien" data-learn="compose" data-astuce="Used by|Letters built from this one, like é from e. Open the lesson in Learn.">Used by</button></h4>${utilise.length ? `<div class="liens">${utilise.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div>` : '<span class="gi-aucun">None</span>'}</div>
-      <div class="gi-rang"><h4 class="aide-h"><button class="aide-lien" data-learn="width" data-astuce="Kerning|Pairs moved closer when they look apart, like T and o. Open the lesson in Learn.">Kerning</button></h4>${kerns.length ? '<div class="paires" id="paires"></div>' : '<span class="gi-aucun">None</span>'}</div>
+    </div>
+    <div class="gi-carte gi-liens gi-cren" aria-label="Kerning">
+      <h4 class="aide-h gc-titre"><button class="aide-lien" data-learn="width" data-astuce="Kerning|Pairs moved closer when they look apart, like T and o. Open the lesson in Learn.">Kerning</button></h4>
+      <div class="gi-rang"><span class="gc-l">Kerns like</span><div class="gc-comme" id="gcComme"></div></div>
+      <div class="gi-rang gc-haut"><span class="gc-l">Pairs</span>${regles.length ? '<div class="paires" id="paires"></div>' : '<span class="gi-aucun">None</span>'}</div>
     </div>`;
     box.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); const cv = b.querySelector('canvas'); if (cv) vignette(cv, b.dataset.aller, false, 2); });
 
@@ -612,17 +618,7 @@ function inspecteur() {
         t.style.gridTemplateColumns = `repeat(${t.children.length}, minmax(0, 1fr))`;
       } }
     if (!compose) brancherCode();
-    const pr = $('paires');
-    if (pr) for (const [k, val] of kerns) {
-      const [a, b] = k.split(' ');
-      const bt = document.createElement('button');
-      bt.dataset.astuce = `${a} then ${b}: ${val} px. Click to test this pair in the preview.`;
-      bt.setAttribute('aria-label', `Kerning ${a} then ${b}: ${val} px`);
-      bt.append(document.createElement('canvas'));
-      pr.append(bt);
-      dessinerLigne(bt.firstChild, (a === 'space' ? ' ' : a) + (b === 'space' ? ' ' : b), 2, v('--encre'));
-      bt.onclick = () => { essai = { mode: 'custom', custom: `${a}${b}${a}${b} ${a}${b} ${a === 'space' ? '' : a}o${b}` }; apercu(); specimen(); };
-    }
+    carteCrenage(grp, regles);
     return;
   }
   if (onglet === 'learn') { apprendre(box); return; }
@@ -856,7 +852,7 @@ const LECONS = [
   ['Drawing', 'rules', 'Rules of a good pixel font', () => `<ul class="regles"><li><b>One stem width.</b> If n has 2-pixel stems, so do h, m, u and every capital.</li><li><b>One corner style.</b> Rounds cut their corners the same way everywhere (o, c, e, O, 0).</li><li><b>Even diagonals.</b> Steps of 1 by 1 or 2 by 1, the same along the whole line; uneven steps look jagged.</li><li><b>No lone pixels</b> touching a stroke only by a corner, unless it is a diagonal.</li><li><b>Shared widths.</b> Letters of the same shape (n h u, o b d p q) usually share a width.</li><li><b>Space before detail.</b> Even spacing matters more than any single beautiful letter.</li></ul><p>Draw two letters, then type them in the Custom sample next to each other: problems show in context, not alone.</p>`],
   ['Drawing', 'small', 'Readable at small sizes', () => `<p>At small sizes every pixel counts. Keep the <b>x-height</b> generous, keep <b>counters</b> (the holes in o, e, a) at least one pixel wide, and make look-alikes different:</p><pre>Il1 O0 rn m cl d 5S 8B</pre><p>The Custom sample is the place to test them. Look at the result at its real size (the 1:1 glyph in the status bar and the first line of the cascade).</p>`],
   ['Drawing', 'compose', 'Composed letters', () => `<p>Accented letters are not drawn twice. <code>é = e + acute</code> puts the acute mark, drawn once, centred above the e. Change the e and every é, è, ê, ë follows.</p><p>Marks for capitals are raised: <code>É = E + acute up 2</code>. Faded glyphs in the left column are composed; open one to see what it is made of.</p>`],
-  ['Spacing and testing', 'width', 'Width, spacing, kerning', () => `<p>Each glyph has its own <b>width</b>. The <b>letter spacing</b> (${p.meta.spacing ?? 1} px here, in the Font tab) is added after every glyph, so a glyph's <b>advance</b> is its width plus the spacing. The empty columns inside a glyph are its <b>side space</b>.</p><p><b>Kerning</b> fixes pairs that look too far apart, like <code>T</code> then <code>o</code>: one line in the file, <code>kern T o -1</code>, moves the o one pixel closer. The Kerning sample shows the usual suspects.</p>`],
+  ['Spacing and testing', 'width', 'Width, spacing, kerning', () => `<p>Each glyph has its own <b>width</b>. The <b>letter spacing</b> (${p.meta.spacing ?? 1} px here, in the Font tab) is added after every glyph, so a glyph's <b>advance</b> is its width plus the spacing. The empty columns inside a glyph are its <b>side space</b>.</p><p><b>Kerning</b> fixes pairs that look too far apart, like <code>T</code> then <code>o</code>: one line in the file, <code>kern T o -1</code>, moves the o one pixel closer. The Kerning sample shows the usual suspects.</p><p>Letters with the same sides can share their kerning: in the Glyph tab, <b>Kerns like</b> puts c with o, and the bar under the preview then sets T with every round letter at once. A pair set on its own stays an exception.</p>`],
   ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Accents</dt><dd>é, ü, ñ, ç, å in real words</dd><dt>Look-alikes</dt><dd>Il1, O0, rn and m: each must stay distinct</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; File, Place reference image puts a picture under the grid to trace.</p>`],
   ['Using your font', 'web', 'On a website', () => `<p>Download the WOFF2 and the CSS at the bottom of the page, put them next to your page, and use the class:</p><pre>${ESC(`<link rel="stylesheet" href="${FICHIER}.css">\n<h1 class="${(p.meta.name || 'font').toLowerCase().replace(/[^a-z0-9]/g, '')}">Hello</h1>`)}</pre><p>Use sizes that are whole multiples of ${hauteur(p)} px (${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3}…) and the pixels stay sharp.</p>`],
   ['Using your font', 'games', 'In a game', () => `<p>Download <b>BMFont</b> from Export: a <code>.fnt</code> (and an <code>.xml</code>) with its PNG. Godot, Phaser, LÖVE, libGDX, MonoGame, Defold and Cocos read it as is. Set the texture filter to <b>Nearest</b> and use a size of ${hauteur(p)}, ${hauteur(p) * 2} or ${hauteur(p) * 3}.</p><p>Unity and GameMaker load the <b>TTF</b>: turn off antialiasing and use the same sizes. For a text renderer of your own, the <b>sprite sheet</b> and its <b>JSON</b> give the position, width and advance of every character.</p><p>Under Export, <b>Use it in</b> shows the exact lines for each engine with this font's name and size.</p>`],
@@ -915,6 +911,44 @@ function ouvrirLearn(section) { sectionLearn = section || sectionLearn; onglet =
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-learn]'); if (b) { e.preventDefault(); ouvrirLearn(b.dataset.learn); } });
 
 /* ---------- Aperçu, spécimen, export ---------- */
+/* ---------- La carte Kerning de l'onglet Glyph ---------- */
+const carLettre = (n) => (n === 'space' ? ' ' : [...n].length === 1 ? n : '');
+function carteCrenage(grp, regles) {
+  const comme = $('gcComme'); if (!comme) return;
+  // « crène comme » : les autres lettres de son groupe, ou un bouton pour en choisir une
+  if (grp) {
+    const autres = p.groupes.get(grp).membres.filter((n) => n !== nom);
+    comme.innerHTML = `<div class="liens">${autres.map((k) => `<button data-aller="${ESC(k)}" data-astuce="Open ${ESC(k)}" aria-label="${ESC(k)}"><canvas></canvas></button>`).join('')}</div><button class="gc-quitter" data-astuce="Leave|${ESC(nom)} keeps only its own pairs.">Leave</button>`;
+    comme.querySelectorAll('[data-aller]').forEach((b) => { b.onclick = () => choisir(b.dataset.aller); vignette(b.querySelector('canvas'), b.dataset.aller, false, 2); });
+    comme.querySelector('.gc-quitter').onclick = () => { const t = quitterGroupe(p, nom); if (t != null) changer(t); };
+  } else {
+    comme.innerHTML = `<button class="gc-choisir" data-astuce="Kerns like|${ESC(nom)} takes the kerning of a letter with the same sides, like c with o.">Choose a letter</button>`;
+    comme.querySelector('.gc-choisir').onclick = async () => {
+      const n = nomDeSaisie(await demander(`${nom} kerns like`, '', 'A letter with the same sides, like o for c.'));
+      if (!n) return;
+      if (!p.glyphes.has(n) && !p.composes.has(n)) { dire(`"${n}" is not in the font.`); return; }
+      const t = rejoindreGroupe(p, nom, n); if (t != null) changer(t);
+    };
+  }
+  // les paires : une règle par tuile, le côté groupe en bleu avec toutes ses lettres
+  const pr = $('paires'); if (!pr) return;
+  const lettres = (x) => (x.startsWith('@') ? (p.groupes.get(x.slice(1))?.membres || []) : [x]);
+  for (const k of regles) {
+    const bt = document.createElement('button');
+    const cotes = [k.a, k.b].map((x) => ({ groupe: x.startsWith('@'), txt: lettres(x).map(carLettre).join('') }));
+    const val = k.v > 0 ? '+' + k.v : k.v < 0 ? '−' + -k.v : '0';
+    // une paire écrite lettre à lettre qui diffère de son groupe : l'exception se voit
+    const duGroupe = !k.a.startsWith('@') && !k.b.startsWith('@') ? p.deGroupe?.get(k.a + ' ' + k.b) : undefined;
+    if (duGroupe !== undefined && duGroupe !== k.v) bt.classList.add('gc-exc');
+    bt.dataset.astuce = duGroupe !== undefined && duGroupe !== k.v ? `Exception|${cotes[0].txt} then ${cotes[1].txt}: ${val} px, where the group gives ${duGroupe > 0 ? '+' + duGroupe : '−' + -duGroupe}.` : `${cotes[0].txt} then ${cotes[1].txt}: ${val} px|Click to test in the preview.`;
+    bt.setAttribute('aria-label', `Kerning ${cotes[0].txt} then ${cotes[1].txt}: ${val} px`);
+    for (const c of cotes) { const cv = document.createElement('canvas'); bt.append(cv); dessinerLigne(cv, c.txt || '?', 2, c.groupe ? v('--ajout') : v('--encre')); }
+    const o = document.createElement('output'); o.textContent = val; bt.append(o);
+    pr.append(bt);
+    const paires = lettres(k.a).flatMap((x) => lettres(k.b).map((y) => carLettre(x) + carLettre(y))).filter((s) => s.trim().length === 2);
+    bt.onclick = () => { essai = { mode: 'custom', custom: paires.slice(0, 8).join(' ') }; apercu(); specimen(); };
+  }
+}
 function dessinerLigne(cv, txt, t, couleur, police = p) {
   const { largeur } = poser(police, txt || ' ');
   const { k, pp } = toile(cv, Math.max(1, largeur), hauteur(police), t);
@@ -953,7 +987,7 @@ function apercu() {
 }
 /* Le crénage d'un clic (veille 20, validé) : toucher l'écart entre deux lettres de l'aperçu choisit
  * la paire ; − et + la rapprochent ou l'écartent d'un pixel, et la ligne `kern` s'écrit dans la source. */
-let miseAp = null, paireAp = null;
+let miseAp = null, paireAp = null, porteeAp = 'groupe'; // la barre de paire règle la paire seule, ou tout le groupe
 function paireSous(e) {
   const cv = document.querySelector('.apercu canvas');
   if (!miseAp || !cv.clientWidth) return null;
@@ -975,20 +1009,32 @@ function barrePaire() {
   const bx = $('apPaire');
   bx.closest('.apercu').classList.toggle('a-paire', !!paireAp);
   if (!paireAp) { bx.hidden = true; bx.innerHTML = ''; delete bx.dataset.paire; return; }
-  const { a, b } = paireAp, val = p.crenages.get(a + ' ' + b) || 0, cle = a + ' ' + b;
+  const { a, b } = paireAp;
+  // si une des deux lettres a un groupe, la barre peut régler le groupe entier : T avec o c e d q
+  const ga = groupeDe(p, a), gb = groupeDe(p, b), aGroupe = !!(ga || gb);
+  const enGroupe = aGroupe && porteeAp === 'groupe';
+  const A = enGroupe && ga ? '@' + ga : a, B = enGroupe && gb ? '@' + gb : b;
+  const regle = (p.kerns || []).filter((k) => k.a === A && k.b === B).at(-1);
+  const val = enGroupe ? (regle?.v || 0) : (p.crenages.get(a + ' ' + b) || 0), cle = `${a} ${b} ${A} ${B} ${aGroupe}`;
   // la même paire : on ne met à jour que la valeur, pour garder le bouton sous le doigt et le focus
   if (bx.dataset.paire !== cle) {
     bx.dataset.paire = cle; bx.hidden = false;
-    bx.innerHTML = `<canvas class="ap-p-vue" aria-hidden="true"></canvas><b class="ap-p-nom sr">${ESC(a)} ${ESC(b)}</b>
+    const lettresDe = (g, x) => (g ? p.groupes.get(g).membres : [x]).map(carLettre).join('');
+    bx.innerHTML = `<canvas class="ap-p-vue" aria-hidden="true"></canvas><b class="ap-p-nom sr">${ESC(a)} ${ESC(b)}</b>${aGroupe ? `<span class="ap-p-portee" role="radiogroup" aria-label="Kerning applies to"><button role="radio" data-portee="paire" aria-checked="${!enGroupe}" data-astuce="This pair|Only ${ESC(a)} then ${ESC(b)}.">This pair</button><button role="radio" data-portee="groupe" aria-checked="${enGroupe}" data-astuce="Group|${ESC(lettresDe(ga, a))} then ${ESC(lettresDe(gb, b))}, in one setting." aria-label="Group"><canvas></canvas><canvas></canvas></button></span>` : ''}
     <span class="ap-p-reg"><button data-d="-1" aria-label="Closer" data-astuce="Closer|One pixel less between ${ESC(a)} and ${ESC(b)}."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button><output aria-live="polite"></output><button data-d="1" aria-label="Apart" data-astuce="Apart|One pixel more between ${ESC(a)} and ${ESC(b)}."><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button></span>
     <button class="ap-p-raz">Reset</button><button class="ap-p-x" aria-label="Close" data-astuce="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>`;
-    const regler = (n) => { const t = reglerCrenage(p, a, b, Math.max(-20, Math.min(20, n))); if (t != null) changer(t); };
-    bx.querySelectorAll('[data-d]').forEach((bt) => { bt.onclick = () => regler((p.crenages.get(cle) || 0) + +bt.dataset.d); });
-    bx.querySelector('.ap-p-raz').onclick = () => regler(0);
+    const courant = () => (enGroupe ? ((p.kerns || []).filter((k) => k.a === A && k.b === B).at(-1)?.v || 0) : (p.crenages.get(a + ' ' + b) || 0));
+    const regler = (n) => { const t = reglerCrenage(p, A, B, Math.max(-20, Math.min(20, n))); if (t != null) changer(t); };
+    bx.querySelectorAll('[data-d]').forEach((bt) => { bt.onclick = () => regler(courant() + +bt.dataset.d); });
+    // Reset : la paire seule revient à ce que donne son groupe ; le groupe revient à 0
+    bx.querySelector('.ap-p-raz').onclick = () => regler(enGroupe ? 0 : (p.deGroupe?.get(a + ' ' + b) || 0));
+    bx.querySelectorAll('[data-portee]').forEach((bt) => { bt.onclick = () => { porteeAp = bt.dataset.portee; barrePaire(); }; });
+    const cvs = bx.querySelectorAll('[data-portee="groupe"] canvas');
+    if (cvs.length) { dessinerLigne(cvs[0], lettresDe(ga, a) || '?', 2, ga ? v('--ajout') : v('--encre')); dessinerLigne(cvs[1], lettresDe(gb, b) || '?', 2, gb ? v('--ajout') : v('--encre')); }
     bx.querySelector('.ap-p-x').onclick = () => { paireAp = null; barrePaire(); apercu(); };
   }
   bx.querySelector('output').textContent = `${val > 0 ? '+' + val : val === 0 ? '0' : '−' + -val} px`;
-  bx.querySelector('.ap-p-raz').hidden = !val;
+  bx.querySelector('.ap-p-raz').hidden = val === (enGroupe ? 0 : (p.deGroupe?.get(a + ' ' + b) || 0));
   dessinerLigne(bx.querySelector('canvas'), `${a}${b}${a}${b}`, 2, v('--encre'));
 }
 {

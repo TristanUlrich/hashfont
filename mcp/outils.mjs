@@ -623,31 +623,56 @@ export function outils(E, etat) {
   def({
     name: 'set_kerning',
     title: 'Set kerning pairs',
-    description: 'Pull pairs of glyphs closer (negative) or push them apart (positive), in pixels: {"left": "T", "right": "o", "value": -1}. A value of 0 removes the pair. Kern only what a rendered line shows to be wrong, usually pairs with T V W Y F P and . ,',
+    description: 'Pull pairs of glyphs closer (negative) or push them apart (positive), in pixels: {"left": "T", "right": "o", "value": -1}. A value of 0 removes the pair. Kern only what a rendered line shows to be wrong, usually pairs with T V W Y F P and . ,. Groups set many pairs at once: define {"groups": {"round": ["o", "c", "e"]}}, then kern {"left": "T", "right": "@round", "value": -1}. A pair written glyph by glyph wins over its group; an empty list deletes the group and its pairs.',
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     inputSchema: {
-      type: 'object', additionalProperties: false, required: ['path', 'pairs'],
+      type: 'object', additionalProperties: false, required: ['path'],
       properties: {
         path: S.path,
-        pairs: { type: 'array', minItems: 1, maxItems: 1000, items: { type: 'object', additionalProperties: false, required: ['left', 'right', 'value'], properties: { left: { type: 'string' }, right: { type: 'string' }, value: { type: 'integer', minimum: -64, maximum: 64 } } } },
+        pairs: { type: 'array', maxItems: 1000, items: { type: 'object', additionalProperties: false, required: ['left', 'right', 'value'], properties: { left: { type: 'string', description: 'A glyph, or @name for a group' }, right: { type: 'string', description: 'A glyph, or @name for a group' }, value: { type: 'integer', minimum: -64, maximum: 64 } } } },
+        groups: { type: 'object', description: 'Kerning groups to create or replace, by name: {"round": ["o", "c", "e"]}. An empty list deletes the group and the pairs that use it.', additionalProperties: { type: 'array', maxItems: 2000, items: { type: 'string' } } },
         if_version: S.ifVersion,
       },
     },
-    outputSchema: sortie({ path: { type: 'string' }, version: { type: 'string' }, set: { type: 'integer' }, removed: { type: 'integer' }, kerning_pairs: { type: 'integer' } }),
+    outputSchema: sortie({ path: { type: 'string' }, version: { type: 'string' }, set: { type: 'integer' }, removed: { type: 'integer' }, groups: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, glyphs: { type: 'array', items: { type: 'string' } } } } }, kerning_pairs: { type: 'integer' } }),
     async run(a) {
       const lu = await lirePolice(E, a.path); verifierVersion(lu, a.if_version);
-      let p = lu.p, mis = 0, retires = 0;
-      const a_ = (n) => p.glyphes.has(n) || p.composes.has(n);
+      let p = lu.p, mis = 0, retires = 0, groupesFaits = 0;
+      if (!a.pairs?.length && !Object.keys(a.groups || {}).length) non('Give pairs, groups, or both.');
+      // les groupes d'abord : leurs lignes sont réécrites, ajoutées avant les paires, ou retirées avec leurs paires
+      for (const [g, liste] of Object.entries(a.groups || {})) {
+        if (!/^[\p{L}\p{N}_-]+$/u.test(g)) non(`"${g}" cannot name a group: use letters, digits, - or _. Nothing was changed.`);
+        const noms = [...new Set(liste.map((n) => verifierNom(nomGlyphe(n))))];
+        const manque = noms.filter((n) => !p.glyphes.has(n) && !p.composes.has(n));
+        if (manque.length) non(`Group @${g}: ${manque.slice(0, 12).map(affiche).join(' ')} ${manque.length === 1 ? 'is' : 'are'} not in the font. Nothing was changed.`);
+        const L = [...p.lignes], ligne = p.groupes.get(g)?.ligne;
+        if (!noms.length) {
+          const ote = new Set(p.kerns.filter((k) => k.a === '@' + g || k.b === '@' + g).map((k) => k.ligne)); if (ligne !== undefined) ote.add(ligne);
+          p = lire(L.filter((_, i) => !ote.has(i)).join('\n')); groupesFaits++; continue;
+        }
+        const neuve = `@${g} = ${noms.join(' ')}`;
+        if (ligne !== undefined) L[ligne] = neuve;
+        else {
+          const avant = p.kerns.length ? Math.min(...p.kerns.map((k) => k.ligne)) : -1;
+          if (avant >= 0) L.splice(avant, 0, neuve); else { while (L.length && !L.at(-1).trim()) L.pop(); L.push('', neuve, ''); }
+        }
+        p = lire(L.join('\n')); groupesFaits++;
+      }
+      const a_ = (n) => (/^@./.test(n) ? p.groupes.has(n.slice(1)) : p.glyphes.has(n) || p.composes.has(n));
+      a.pairs = a.pairs || [];
       { const vus = a.pairs.map((k) => k.left + ' ' + k.right).filter((x, i, t) => t.indexOf(x) !== i); if (vus.length) non(`The pair ${vus[0]} is given twice. Nothing was changed.`); }
       // toutes les paires en un passage sur le fichier : 900 paires ne relisent plus la police 900 fois
       const L = [...p.lignes], ou = new Map(), nouveaux = [], ote = new Set();
       L.forEach((l, i) => { const m = sansCommentaire(l).trim().match(/^kern\s+(\S+)\s+(\S+)\s+-?\d+$/); if (m) ou.set(m[1] + ' ' + m[2], i); });
       for (const k of a.pairs) {
-        const g = verifierNom(nomGlyphe(k.left)), d = verifierNom(nomGlyphe(k.right));
-        if (!a_(g) || !a_(d)) non(`kern ${k.left} ${k.right}: ${!a_(g) ? k.left : k.right} is not in the font. Nothing was changed: send the other pairs again without this one.`);
+        const nom = (n) => (/^@./.test(n) ? n : verifierNom(nomGlyphe(n)));
+        const g = nom(k.left), d = nom(k.right);
+        if (!a_(g) || !a_(d)) { const x = !a_(g) ? k.left : k.right; non(`kern ${k.left} ${k.right}: ${/^@./.test(x) ? `the group ${x} is not defined (give it in groups)` : `${x} is not in the font`}. Nothing was changed: send the other pairs again without this one.`); }
+        // une paire couverte par un groupe garde sa ligne tant qu'elle diffère du groupe, même à 0
+        const base = p.deGroupe.get(g + ' ' + d) || 0;
         const i = ou.get(g + ' ' + d);
-        if (i !== undefined) { if (k.value) { L[i] = L[i].replace(/^(\s*kern\s+\S+\s+\S+\s+)-?\d+/, `$1${k.value}`); mis++; } else { ote.add(i); retires++; } }
-        else if (k.value) { nouveaux.push(`kern ${g} ${d} ${k.value}`); mis++; }
+        if (i !== undefined) { if (k.value !== base) { L[i] = L[i].replace(/^(\s*kern\s+\S+\s+\S+\s+)-?\d+/, `$1${k.value}`); mis++; } else { ote.add(i); retires++; } }
+        else if (k.value !== base) { nouveaux.push(`kern ${g} ${d} ${k.value}`); mis++; }
       }
       let sortie_ = L.filter((_, i) => !ote.has(i));
       if (nouveaux.length) {
@@ -658,7 +683,7 @@ export function outils(E, etat) {
       p = lire(sortie_.join('\n'));
       const texte = p.lignes.join('\n');
       await ecrireAtomique(lu.abs, texte, lu.texte);
-      return { texte: `Kerning in ${E.montrer(lu.abs)} (version ${version(texte)}): ${pl(mis, 'pair')} set${retires ? `, ${retires} removed` : ''}. ${pl(p.crenages.size, 'pair')} in the font.`, data: { path: E.montrer(lu.abs), version: version(texte), set: mis, removed: retires, kerning_pairs: p.crenages.size } };
+      return { texte: `Kerning in ${E.montrer(lu.abs)} (version ${version(texte)}): ${groupesFaits ? `${pl(groupesFaits, 'group')} written, ` : ''}${pl(mis, 'pair')} set${retires ? `, ${retires} removed` : ''}. ${pl(p.crenages.size, 'pair')} apply in the font${p.groupes.size ? `, from ${pl(p.groupes.size, 'group')} and single pairs` : ''}.`, data: { path: E.montrer(lu.abs), version: version(texte), set: mis, removed: retires, groups: [...p.groupes].map(([n, g]) => ({ name: n, glyphs: g.membres })), kerning_pairs: p.crenages.size } };
     },
   });
 

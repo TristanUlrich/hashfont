@@ -19,7 +19,9 @@ export function lire(texte) {
   const meta = {};
   const glyphes = new Map();     // nom -> { debut, rangs: [indices de lignes] }
   const composes = new Map();    // nom -> [{ nom, dx, dy }]
-  const crenages = new Map();    // 'A B' -> n
+  const crenages = new Map();    // 'A B' -> n, groupes dépliés : ce que le rendu et l'export appliquent
+  const groupes = new Map();     // 'round' -> { membres: ['o', 'c'], ligne }
+  const kerns = [];              // les lignes kern telles qu'écrites : { a, b, v, ligne }
   const erreurs = [];
   let courant = null;
   lignes.forEach((brute, i) => {
@@ -36,6 +38,9 @@ export function lire(texte) {
       return;
     }
     courant = null;
+    // un groupe de crénage : @round = o c e d q (des noms séparés par des espaces, sans +)
+    const grp = t.match(/^@([\p{L}\p{N}_-]+)\s*=\s*([^+]*)$/u);
+    if (grp) { groupes.set(grp[1], { membres: grp[2].split(/\s+/).filter(Boolean), ligne: i }); return; }
     const comp = t.match(/^(\S+)\s*=\s*(.+)$/);
     if (comp) {
       const parts = comp[2].split('+').map((p) => {
@@ -52,7 +57,7 @@ export function lire(texte) {
       return;
     }
     const kern = t.match(/^kern\s+(\S+)\s+(\S+)\s+(-?\d+)$/);
-    if (kern) { crenages.set(kern[1] + ' ' + kern[2], +kern[3]); return; }
+    if (kern) { kerns.push({ a: kern[1], b: kern[2], v: +kern[3], ligne: i }); return; }
     const kv = t.match(/^([a-z-]+)\s+(.+)$/);
     if (kv) {
       const n = /^-?\d+$/.test(kv[2]) ? +kv[2] : NaN;
@@ -66,7 +71,19 @@ export function lire(texte) {
     const ws = new Set(g.rangs.map((r) => lignes[r].trim().length));
     if (ws.size > 1) erreurs.push({ ligne: g.debut + 1, texte: g.nom, glyphe: g.nom, code: 'width', message: `The rows of ${g.nom} have different lengths: every row of a glyph must be as wide as the others.` });
   }
-  return { lignes, meta, glyphes, composes, crenages, erreurs };
+  // les paires de groupes d'abord, dans l'ordre du fichier ; une paire écrite lettre à lettre l'emporte
+  const membres = (n, k) => {
+    if (!/^@./.test(n)) return [n];
+    const g = groupes.get(n.slice(1));
+    if (!g) { erreurs.push({ ligne: k.ligne + 1, texte: lignes[k.ligne], code: 'kern-group', message: `The kerning group ${n} is not defined: add a line like "${n} = o c e".` }); return []; }
+    return g.membres;
+  };
+  const deGroupe = new Map();
+  for (const k of kerns) if (/^@./.test(k.a) || /^@./.test(k.b)) for (const x of membres(k.a, k)) for (const y of membres(k.b, k)) deGroupe.set(x + ' ' + y, k.v);
+  for (const [c, v] of deGroupe) crenages.set(c, v);
+  for (const k of kerns) if (!/^@./.test(k.a) && !/^@./.test(k.b)) crenages.set(k.a + ' ' + k.b, k.v);
+  for (const [c, v] of crenages) if (!v) crenages.delete(c);
+  return { lignes, meta, glyphes, composes, crenages, groupes, kerns, deGroupe, erreurs };
 }
 
 export const nomDe = (ch) => (ch === ' ' ? 'space' : ch === ' ' ? 'space' : ch);
@@ -366,10 +383,69 @@ export function supprimerGlyphe(p, nom) {
     let fin = g.rangs.length ? g.rangs.at(-1) : g.debut;
     if (lignes[fin + 1] !== undefined && !lignes[fin + 1].trim()) fin++;
     lignes.splice(g.debut, fin - g.debut + 1);
-    return lignes.join('\n');
+    return sortirDesGroupes(lignes, nom);
   }
-  if (p.composes.has(nom)) return lignes.filter((l) => !l.trim().startsWith(nom + ' =')).join('\n');
+  if (p.composes.has(nom)) return sortirDesGroupes(lignes.filter((l) => !l.trim().startsWith(nom + ' =')), nom);
   return null;
+}
+/** Le groupe de crénage d'un glyphe (son nom sans @), ou null. */
+export function groupeDe(p, nom) {
+  for (const [g, { membres }] of p.groupes || []) if (membres.includes(nom)) return g;
+  return null;
+}
+/** « nom crène comme modele » : nom rejoint le groupe de modele, créé au besoin, et quitte son ancien groupe. */
+export function rejoindreGroupe(p, nom, modele) {
+  if (nom === modele) return null;
+  let lignes = sortirDesGroupes(p.lignes, nom).split('\n');
+  const q = lire(lignes.join('\n'));
+  const g = groupeDe(q, modele);
+  if (g) {
+    const { ligne, membres } = q.groupes.get(g);
+    lignes[ligne] = lignes[ligne].replace(/^(\s*@[\p{L}\p{N}_-]+\s*=\s*)[^/]*?(\s*(\/\/.*)?)$/u, (_, d, f) => `${d}${[...membres, nom].join(' ')}${f}`);
+    return sansDoublons(lignes, nom);
+  }
+  // un nouveau groupe porte le nom de son modèle quand c'est possible (@o), sinon un numéro
+  let n = /^[\p{L}\p{N}_-]+$/u.test(modele) ? modele : 'group';
+  for (let k = 2; q.groupes.has(n); k++) n = (/^[\p{L}\p{N}_-]+$/u.test(modele) ? modele : 'group') + '-' + k;
+  const neuve = `@${n} = ${modele} ${nom}`;
+  // « crène comme o » : les paires que o avait déjà passent au groupe, et valent pour la nouvelle lettre
+  for (const k of q.kerns) if (k.a === modele || k.b === modele) lignes[k.ligne] = lignes[k.ligne].replace(/^(\s*kern\s+)(\S+)(\s+)(\S+)/, (_, d, x, e, y) => d + (x === modele ? '@' + n : x) + e + (y === modele ? '@' + n : y));
+  const avant = q.kerns.length ? Math.min(...q.kerns.map((k) => k.ligne)) : -1;
+  if (avant >= 0) lignes.splice(avant, 0, neuve);
+  else { while (lignes.length && !lignes.at(-1).trim()) lignes.pop(); lignes.push('', neuve, ''); }
+  return sansDoublons(lignes, nom);
+}
+// les paires de la lettre qui donnent déjà la valeur de son groupe ne sont plus des exceptions : elles partent
+function sansDoublons(lignes, nom) {
+  const q = lire(lignes.join('\n'));
+  const ote = new Set(q.kerns.filter((k) => (k.a === nom || k.b === nom) && !k.a.startsWith('@') && !k.b.startsWith('@') && q.deGroupe.get(k.a + ' ' + k.b) === k.v).map((k) => k.ligne));
+  return q.lignes.filter((_, i) => !ote.has(i)).join('\n');
+}
+/** Sortir un glyphe de son groupe ; un groupe qui reste vide part avec ses paires. */
+export function quitterGroupe(p, nom) {
+  const g = groupeDe(p, nom); if (!g) return null;
+  const q = lire(sortirDesGroupes(p.lignes, nom)), reste = q.groupes.get(g).membres;
+  if (reste.length > 1) return q.lignes.join('\n');
+  // un groupe d'une seule lettre n'en est plus un : ses paires passent à cette lettre, ou partent s'il est vide
+  const regles = q.kerns.filter((k) => k.a === '@' + g || k.b === '@' + g);
+  const L = q.lignes.map((l, i) => {
+    const k = regles.find((r) => r.ligne === i);
+    if (!k || !reste.length) return l;
+    return l.replace(/^(\s*kern\s+)(\S+)(\s+)(\S+)/, (_, d, a, e, b) => d + (a === '@' + g ? reste[0] : a) + e + (b === '@' + g ? reste[0] : b));
+  });
+  // une paire déjà écrite lettre à lettre était l'exception : elle reste, la règle du groupe part
+  const ecrites = new Set(q.kerns.filter((k) => !regles.includes(k)).map((k) => k.a + ' ' + k.b));
+  const doublon = (k) => ecrites.has((k.a === '@' + g ? reste[0] : k.a) + ' ' + (k.b === '@' + g ? reste[0] : k.b));
+  const ote = new Set([q.groupes.get(g).ligne, ...regles.filter((k) => !reste.length || doublon(k)).map((k) => k.ligne)]);
+  return L.filter((_, i) => !ote.has(i)).join('\n');
+}
+// un glyphe supprimé quitte les groupes de crénage où il était
+function sortirDesGroupes(lignes, nom) {
+  return lignes.map((l) => {
+    const m = sansCommentaire(l).match(/^(\s*@[\p{L}\p{N}_-]+\s*=\s*)([^+]*?)(\s*)$/u);
+    if (!m || !m[2].split(/\s+/).includes(nom)) return l;
+    return m[1] + m[2].split(/\s+/).filter((x) => x !== nom).join(' ') + l.slice(m[0].length - m[3].length);
+  }).join('\n');
 }
 /** Renommer : l'en-tête, et toutes les compositions et paires qui s'en servent. */
 export function renommerGlyphe(p, ancien, nouveau) {
@@ -389,12 +465,13 @@ export function renommerGlyphe(p, ancien, nouveau) {
  * retirée si l'écart revient à 0, sinon ajoutée après les autres paires (à la fin s'il n'y en a pas). */
 export function reglerCrenage(p, a, b, valeur) {
   const lignes = [...p.lignes];
+  const base = p.deGroupe?.get(a + ' ' + b) || 0; // ce que donnent les groupes : la ligne de la paire n'est qu'une exception
   const i = lignes.findIndex((l) => { const m = sansCommentaire(l).trim().match(/^kern\s+(\S+)\s+(\S+)\s+-?\d+$/); return m && m[1] === a && m[2] === b; });
   if (i >= 0) {
-    if (valeur) lignes[i] = lignes[i].replace(/^(\s*kern\s+\S+\s+\S+\s+)-?\d+/, `$1${valeur}`); else lignes.splice(i, 1);
+    if (valeur !== base) lignes[i] = lignes[i].replace(/^(\s*kern\s+\S+\s+\S+\s+)-?\d+/, `$1${valeur}`); else lignes.splice(i, 1);
     return lignes.join('\n');
   }
-  if (!valeur) return null;
+  if (valeur === base) return null;
   let apres = -1;
   lignes.forEach((l, k) => { if (/^kern\s/.test(sansCommentaire(l).trim())) apres = k; });
   if (apres >= 0) lignes.splice(apres + 1, 0, `kern ${a} ${b} ${valeur}`);

@@ -83,7 +83,13 @@ export function controler(p) {
   const boucle = (n) => { const vus = new Set(), pile = [...(p.composes.get(n) || []).map((s) => s.nom)]; while (pile.length) { const x = pile.pop(); if (x === n) return true; if (vus.has(x)) continue; vus.add(x); for (const s of p.composes.get(x) || []) pile.push(s.nom); } return false; };
   const enBoucle = [...p.composes.keys()].filter(boucle);
   if (enBoucle.length) ajoute('error', 'component-cycle', p.lignes.findIndex((l) => l.trim().startsWith(enBoucle[0] + ' =')) + 1 || 1, enBoucle[0], `${enBoucle.slice(0, 12).join(' ')} ${enBoucle.length === 1 ? 'is built from itself' : 'are built from each other'}, so ${enBoucle.length === 1 ? 'it never shows' : 'they never show'}. Build a composed glyph from drawn glyphs only.`);
-  for (const [k] of p.crenages) for (const n of k.split(' ')) if (!p.glyphes.has(n) && !p.composes.has(n)) ajoute('warn', 'kern-missing', 1, n, `Kerning pair "${k}" uses "${n}", which is not in the font.`);
+  const existe = (n) => p.glyphes.has(n) || p.composes.has(n);
+  for (const k of p.kerns || []) for (const n of [k.a, k.b]) if (!/^@./.test(n) && !existe(n)) ajoute('warn', 'kern-missing', k.ligne + 1, n, `Kerning pair "${k.a} ${k.b}" uses "${n}", which is not in the font.`);
+  for (const [g, { membres, ligne }] of p.groupes || []) {
+    const absents = membres.filter((n) => !existe(n));
+    if (absents.length) ajoute('warn', 'group-missing', ligne + 1, null, `Kerning group @${g} lists ${absents.slice(0, 12).join(' ')}, not in the font: remove ${absents.length === 1 ? 'it' : 'them'} from the group or draw ${absents.length === 1 ? 'it' : 'them'}.`);
+    if (!membres.length) ajoute('warn', 'group-empty', ligne + 1, null, `Kerning group @${g} is empty: list its glyphs after the =, like "@${g} = o c e".`);
+  }
   // une langue au-delà de Latin-1 ne se signale que si la police en a commencé les lettres propres
   const commencee = (nom) => !['Polish', 'Czech', 'Turkish', 'Vietnamese'].includes(nom) || JEUX_PLUS[nom].some((ch) => ch.codePointAt(0) > 0xff && (p.glyphes.has(ch) || p.composes.has(ch)));
   for (const c of couverture(p, JEUX_PLUS)) if (c.manque.length && c.manque.length <= 12 && c.ok > c.total / 2 && commencee(c.nom)) ajoute('info', 'coverage', 1, null, `${c.nom}: ${c.ok} of ${c.total}. Missing ${c.manque.map((x) => (x === ' ' ? 'space' : x)).join(' ')}.`);

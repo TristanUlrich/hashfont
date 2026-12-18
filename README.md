@@ -395,6 +395,8 @@ spacing     2      // empty columns after each glyph
 
 é = e + acute      // accents are composed, drawn once
 kern T o -1        // pull o one pixel closer after T
+@round = o c e d q // a kerning group
+kern V @round -1   // V with every round letter
 ```
 
 The full description is in [docs/FORMAT.md](docs/FORMAT.md). Setting names follow
@@ -428,7 +430,7 @@ format for bitmap fonts.
 - Kerning is written in the TrueType `kern` table, which browsers and most engines read; some
   software reads only `GPOS`.
 - One-color fonts only: no color, no vector outlines other than the pixel squares.
-- Kerning is set pair by pair: no kerning classes yet. Accents are composed into ready-made
+- Accents are composed into ready-made
   letters (é, ñ, ǎ), not placed by the renderer as combining marks.
 - Fonts above 5 MB of text (Chinese, Korean, Unifont) take a second or two to open, and
   editing or exporting them is slow: building Unifont's TTF can take a minute or two.
@@ -464,7 +466,7 @@ license when you change them.
 
 - Compressed WOFF2 from the editor in Chrome and Edge, and kerning in the GPOS table for software
   that ignores `kern`
-- Kerning classes and kerning by dragging
+- Kerning by dragging
 - The odd sizes of UW ttyp0, and more fonts in the library
 
 ## Contributing

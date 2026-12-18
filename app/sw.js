@@ -1,6 +1,6 @@
 /* Hors ligne : on garde une copie de l'éditeur (jamais les polices de la bibliothèque, trop lourdes), on sert le réseau d'abord quand il
  * répond (pour avoir la dernière version), la copie sinon. Rien ne tourne au repos. */
-const CACHE = 'hashfont-v49';
+const CACHE = 'hashfont-v50';
 const FICHIERS = ['./', 'index.html', 'app.css', 'app.js', 'theme.js', 'feuille.js', 'textes.js', 'manifest.webmanifest',
   '../core/format.js', '../core/export.js', '../core/formats.js', '../core/moteurs.js', '../core/creer.js', '../core/styles.js', '../core/controle.js', '../core/importer.js', '../core/collections.js', 'vecteur.js', 'marque-pixel.js', 'morphe.js', 'rideau.js', 'rideau-moteur.js', 'rideau-travail.js', 'rideau-tot.js', 'logo-vivant.js', 'pied.js',
   '../fonts/carreau.txt', 'polices/Ronzino-Regular.woff2', 'polices/Ronzino-Medium.woff2', 'polices/Ronzino-Bold.woff2',

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.16.0 (December 2026)
+
+- Kerning groups. In the file, `@round = o c e d q` names a group and `kern T @round -1` kerns T
+  with all of them. A pair written glyph by glyph wins over its group; `kern T e 0` cancels it.
+  Exports get every pair spelled out.
+- In the editor, the Glyph tab has a Kerning card: Kerns like puts a letter with another that has
+  the same sides (c with o), and lists every pair of the glyph with its value. The bar under the
+  preview sets a pair alone or its whole group, on the same line.
+- `set_kerning` in the MCP server takes groups and `@names`; the check reports undefined groups
+  and missing members.
+
 ## 0.15.2 (December 2026)
 
 - Pixel fonts stay sharp in Firefox on a Mac: the CSS export, the Web snippet and the docs add
