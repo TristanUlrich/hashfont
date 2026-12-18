@@ -1304,7 +1304,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 @media (max-width: 599px) { .ap-tete .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; } .ap-tete .chips button { padding-inline: 2px; } }
 
 /* Crénage d'un clic : la barre de la paire choisie, sous l'aperçu */
-.apercu canvas { touch-action: manipulation; }
+.apercu canvas { touch-action: pan-y; }
 .ap-paire { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 4px 0; }
 .ap-paire[hidden] { display: none; }
 .ap-p-vue { flex: none; image-rendering: pixelated; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.4 (December 2026)
+
+- Kerning by dragging: in the preview, grab the gap between two letters and pull it. One step
+  every 12 screen pixels, and one undo for the whole gesture. Clicking the gap and using − and +
+  still works.
+
 ## 0.16.3 (December 2026)
 
 - A font with more than 10,920 kerning pairs once groups are expanded no longer exports a broken

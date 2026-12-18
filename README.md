@@ -243,7 +243,7 @@ a font that fits a brief and start from it.
 |---|---|
 | Draw | A sheet where each cell is a pixel, with spreadsheet addresses (C18) and a formula bar: type a row like `##..##` and press Enter. Pen, eraser, line, box, fill, select and move, mirror drawing. Right click erases, and painting past the edge widens the glyph. Zoom and pan like a design tool, with a one-key shortcut for every tool. |
 | Review | Added pixels in blue and removed ones in orange, on the sheet and in the diff. Each glyph's source is editable as text. Accept the changes or revert one glyph, and save named versions. |
-| Test | A sample sentence that follows the glyph you draw (real words that contain it), the spacing test `nnann ooaoo`, kerning pairs, a pangram, figures, accents, look-alikes (Il1, O0) or your own text, at every sharp size from 1x to 4x. Click between two letters to kern them, one pixel at a time. |
+| Test | A sample sentence that follows the glyph you draw (real words that contain it), the spacing test `nnann ooaoo`, kerning pairs, a pangram, figures, accents, look-alikes (Il1, O0) or your own text, at every sharp size from 1x to 4x. Drag the gap between two letters to kern them, or click it and use − and +. |
 | Check | Uneven rows, empty glyphs, broken accents, and the characters missing for English, French, German, Spanish and Portuguese. Click a missing character to create it. Set a fixed width and every glyph of another width is listed, with a guide on the sheet. It also says which targets the font fits: PICO-8, TIC-80, Game Boy, Adafruit GFX, Minecraft, Playdate, TI-84. |
 | Learn | A guide inside the tool: what a glyph is, the lines of a font, spacing, readability at small sizes, using your font on a website or in a game. |
 
