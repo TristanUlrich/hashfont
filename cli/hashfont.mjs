@@ -38,6 +38,8 @@ export function brotli(u8) {
 
 const [cmd, ...args] = process.argv.slice(2);
 const opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
+// --scale : un entier de 1 à max, refusé s'il est écrit mais faux plutôt que remplacé en silence
+const echelle = (d, max) => { const v = opt('--scale'); if (v === undefined) return d; const n = +v; if (!Number.isInteger(n) || n < 1 || n > max) { console.error(`--scale takes a whole number from 1 to ${max}.`); process.exit(1); } return n; };
 const fichier = args.find((a) => a.endsWith('.txt'));
 // une erreur ordinaire (fichier absent, image vide) se dit en une ligne, sans la pile de Node
 const uneErreur = (e) => { console.error(`hashfont: ${e?.code === 'ENOENT' ? `${e.path}: no such file` : e?.code === 'EACCES' || e?.code === 'EPERM' ? `${e.path}: permission denied` : e?.code === 'EISDIR' ? `${e.path} is a folder, not a file` : e?.message || e}`); process.exit(1); };
@@ -45,14 +47,16 @@ process.on('uncaughtException', uneErreur); process.on('unhandledRejection', une
 const aide = (erreur) => { (erreur ? console.error : console.log)(readFileSync0()); process.exit(erreur ? 1 : 0); };
 function readFileSync0() { return `hashfont: pixel fonts written as text
 
-  hashfont edit  font.txt                open the editor, live-synced with the file
+  hashfont edit  font.txt [--port 7798] [--no-open] [--lan]
+                                         open the editor, live-synced with the file (--lan: also on your phone)
   hashfont check font.txt [--json]       list problems with line numbers
   hashfont render font.txt "Hello" [-o out.png] [--scale 4]
-  hashfont build font.txt [-o dist]      write .ttf .woff2 .bdf .yaff .css, .fnt + .png (BMFont), .h (Adafruit GFX)
+  hashfont build font.txt [-o dist] [--force]
+                                         write .ttf .woff2 .bdf .yaff .css, .fnt + .png (BMFont), .h (Adafruit GFX)
   hashfont import font.bdf [-o font.txt] convert a BDF or YAFF font
   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "ABC..."] [--scale 4] [--width 4]
                                          convert a sprite sheet: glyphs in a grid of cells
-  hashfont style font.txt bold [-o font-bold.txt]
+  hashfont style font.txt bold [-o font-bold.txt] [--force]
                                          derive a style from the drawing: bold, italic, outline or wide
   hashfont diff old.txt new.txt [--png changes.png] [--markdown]
                                          draw the glyphs that changed, before and after
@@ -110,24 +114,25 @@ if (cmd === 'mcp') {
     if (t) console.log(t);
   }
   const sortie = opt('--png');
-  if (sortie) { await writeFile(sortie, imageDiff(d, Math.max(1, Math.min(32, +opt('--scale', 8) || 8)))); console.log(`\nWrote ${sortie}`); }
+  if (sortie) { await writeFile(sortie, imageDiff(d, echelle(8, 32))); console.log(`\nWrote ${sortie}`); }
 } else if (cmd === 'style') {
   const style = args.find((a) => STYLES[a]);
   if (!fichier || !style) { console.error(`Give a font and a style: ${Object.keys(STYLES).join(', ')}.\n`); aide(true); }
   const r = deriver(await readFile(fichier, 'utf8'), style);
   if (r.erreur) { console.error(r.erreur); process.exit(1); }
   const out = opt('-o', basename(fichier, '.txt') + '-' + style + '.txt');
+  if (existsSync(out) && !args.includes('--force')) { console.error(`${out} already exists. Choose another name with -o, or add --force to replace it.`); process.exit(1); }
   await writeFile(out, r.texte);
   console.log(`Wrote ${out}: ${r.nom}.`);
 } else if (cmd === 'import') {
   const src = args.find((a) => /\.(bdf|yaff|png)$/i.test(a));
-  if (!src) aide(true);
+  if (!src) { console.error(`${args.find((a) => !a.startsWith('-')) ? 'hashfont import reads a .bdf, .yaff or .png file (a sprite sheet).' : 'Give the font to import.'}\n`); aide(true); }
   let t;
   if (/\.png$/i.test(src)) {
     const cell = (opt('--cell', '') || '').split(/x/i).map(Number);
     if (cell.length !== 2 || !cell.every((n) => n > 0)) { console.error('A sprite sheet needs the size of one cell in image pixels, for example --cell 8x8.'); process.exit(1); }
     const n = (k) => (opt(k) === undefined ? undefined : +opt(k));
-    t = depuisPlanche(lirePNG(await readFile(src)), { cellule: cell, caracteres: opt('--chars'), premier: n('--first') ?? 32, echelle: n('--scale'), chasse: n('--width'),
+    t = depuisPlanche(lirePNG(await readFile(src)), { cellule: cell, caracteres: opt('--chars'), premier: n('--first') ?? 32, echelle: opt('--scale') === undefined ? undefined : echelle(1, 64), chasse: n('--width'),
       decalage: (opt('--offset', '0,0')).split(',').map(Number), nom: opt('--name', basename(src, '.png')), licence: opt('--license', ''), auteur: opt('--author', '') });
   } else t = importer(src, await readFile(src, 'utf8'), { licence: opt('--license', ''), auteur: opt('--author', '') });
   const out = opt('-o', basename(src).replace(/\.(bdf|yaff|png)$/i, '.txt'));
@@ -147,7 +152,7 @@ if (cmd === 'mcp') {
   }
   if (cmd === 'render') {
     const texte = args.find((a) => a !== fichier && !a.startsWith('-') && args[args.indexOf(a) - 1] !== '-o' && args[args.indexOf(a) - 1] !== '--scale' && args[args.indexOf(a) - 1] !== '--width') || 'Sphinx of black quartz, judge my vow.';
-    const s = Math.max(1, Math.min(64, Math.round(+opt('--scale', 4)) || 4)), marge = 2, H = hauteur(p);
+    const s = echelle(4, 64), marge = 2, H = hauteur(p);
     const lignes = couper(p, texte, +opt('--width', 400));
     const W = Math.max(...lignes.map((l) => poser(p, l).largeur)) + marge * 2;
     const Ht = lignes.length * (H + 2) + marge * 2;
@@ -158,11 +163,16 @@ if (cmd === 'mcp') {
       for (let a = 0; a < s; a++) for (let b = 0; b < s; b++) px[(Y + a) * W * s + X + b] = c.absent ? 170 : 0;
     })); });
     const out = opt('-o', basename(fichier, '.txt') + '.png');
+    const manque = [...new Set(lignes.flatMap((l) => poser(p, l).cases.filter((c) => c.absent).map((c) => c.nom)))];
+    if (manque.length) console.error(`Not in the font, drawn as empty boxes: ${manque.slice(0, 20).join(' ')}${manque.length > 20 ? ' …' : ''}`);
     await writeFile(out, png(W * s, Ht * s, px));
     console.log(`Wrote ${out} (${W * s} x ${Ht * s} px)`);
   }
   if (cmd === 'build') {
     const dest = opt('-o', 'dist'), nom = basename(fichier, '.txt');
+    // comme export_font du MCP : une police en erreur ne s'exporte pas sans qu'on le demande
+    const errs = controler(p).filter((c) => c.niveau === 'error');
+    if (errs.length && !args.includes('--force')) { for (const c of errs.slice(0, 5)) console.error(`${fichier}:${c.ligne}  error  ${c.message}`); console.error(`\n${errs.length} ${errs.length === 1 ? 'error' : 'errors'}: fix ${errs.length === 1 ? 'it' : 'them'}, or add --force to export anyway.`); process.exit(1); }
     await mkdir(dest, { recursive: true });
     const f = await exporter(p, brotli);
     const at = atlas(p);

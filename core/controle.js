@@ -54,7 +54,7 @@ export function controler(p) {
     const gx = p.glyphes.has(x) && grille(p, x), gy = p.glyphes.has(y) && grille(p, y);
     if (gx && gy && gx.join() === gy.join()) ajoute('info', 'look-alike', p.glyphes.get(y).debut + 1, y, `${x} and ${y} are drawn exactly the same, so readers cannot tell them apart. Change one pixel in one of them.`);
   }
-  for (const [n, c] of p.composes) for (const s of c) if (!p.glyphes.has(s.nom) && !p.composes.has(s.nom)) ajoute('error', 'component-missing', 1, n, `${n} is made of "${s.nom}", which is not in the font.`);
+  for (const [n, c] of p.composes) for (const s of c) if (!p.glyphes.has(s.nom) && !p.composes.has(s.nom)) ajoute('error', 'component-missing', p.lignes.findIndex((l) => l.trim().startsWith(n + ' =')) + 1 || 1, n, `${n} is made of "${s.nom}", which is not in the font.`);
   // une pièce posée hors de la grille disparaît sans bruit : au-dessus (un accent de capitale trop haut,
   // il ne se voit plus du tout) c'est un avertissement ; sur les côtés, une info, sauf pour une marque
   // simplement plus large que la lettre (l'accent d'un i étroit), rognée exprès

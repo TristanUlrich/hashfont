@@ -1,6 +1,6 @@
 {
   "name": "hashfont",
-  "version": "0.16.4",
+  "version": "0.16.5",
   "description": "A pixel font editor and 584 free pixel fonts, each glyph written as # and . in plain text. Draw in the browser, review changes in git, draw with your AI agent through the MCP server, export TTF, WOFF2, BMFont, Arduino headers, Minecraft, Playdate, BDF and more. No dependencies.",
   "type": "module",
   "mcpName": "io.github.TristanUlrich/hashfont",

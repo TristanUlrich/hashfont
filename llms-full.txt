@@ -1,6 +1,6 @@
 # hashfont
 
-> A free, open source pixel font editor that runs in the browser, with a library of 584 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, and CSS. MIT license.
+> A free, open source pixel font editor that runs in the browser, with a library of 584 free pixel fonts. Every glyph is a block of `#` (pixel on) and `.` (pixel off) in a plain text file, so fonts can be read, diffed in git and edited by AI agents. Exports BMFont (Godot, Phaser, LÖVE, libGDX), Adafruit GFX headers (Arduino, ESP32), TTF, WOFF2, BDF, YAFF, a PNG sprite sheet with a JSON map, CSS, a Minecraft resource pack, Playdate fonts and TI-84 Plus CE fonts. MIT license.
 
 ## Use
 - [Editor](https://tristanulrich.github.io/hashfont/app/): draw, review, test and export a pixel font; no account, works offline
@@ -26,7 +26,7 @@
 A whole font is one text file. You can read it, edit it in any editor and review it in a
 pull request, and an AI agent can write it.
 
-## A complete example
+## An example
 
 ```
 // Lines starting with // are notes.
@@ -70,6 +70,8 @@ acute:
 ......
 ......
 ......
+
+// e, E, T, o and space are drawn the same way as A.
 
 é = e + acute
 É = E + acute
@@ -294,7 +296,7 @@ playdate.graphics.drawText("Hello", 8, 8)
 2. Convert it with convfont (from the CE C toolchain), then load it with FontLibC:
 
 ```sh
-convfont -o carray -f myfont.fnt myfont.inc
+convfont -o carray -f myfont-ti84.fnt myfont.inc
 ```
 
 The check under Export says whether the font fits: 256 characters at most, each up to 24 px

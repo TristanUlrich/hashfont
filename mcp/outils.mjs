@@ -132,7 +132,7 @@ const affiche = (n) => (n === 'space' ? 'space' : n);
 // les problèmes du contrôle, réduits à ceux de quelques glyphes et aux erreurs de toute la police
 function problemes(p, noms = null) {
   const cs = controler(p);
-  const garde = noms ? cs.filter((c) => c.niveau === 'error' || (c.glyphe && noms.has(c.glyphe))) : cs;
+  const garde = noms ? cs.filter((c) => c.niveau === 'error' || c.code === 'mark-off-grid' || (c.glyphe && noms.has(c.glyphe))) : cs;
   return {
     errors: cs.filter((c) => c.niveau === 'error').length,
     warnings: cs.filter((c) => c.niveau === 'warn').length,
@@ -140,7 +140,8 @@ function problemes(p, noms = null) {
     problems: garde.slice(0, 50).map((c) => ({ level: c.niveau, code: c.code, line: c.ligne, glyph: c.glyphe ?? null, message: c.message })),
   };
 }
-const ligneProblemes = (r) => (r.errors || r.warnings ? `Check: ${pl(r.errors, 'error')}, ${pl(r.warnings, 'warning')}.` : 'Check: no error, no warning.');
+// un accent rogné se voit mal dans un rendu réduit : il est dit en toutes lettres, pas seulement dans les données
+const ligneProblemes = (r) => (r.errors || r.warnings ? `Check: ${pl(r.errors, 'error')}, ${pl(r.warnings, 'warning')}.` : 'Check: no error, no warning.') + (r.problems?.find((c) => c.code === 'mark-off-grid') ? ` ${r.problems.find((c) => c.code === 'mark-off-grid').message}` : '');
 const detailProblemes = (r, max = 12) => r.problems.slice(0, max).map((c) => `  line ${c.line}  ${c.level}  ${c.message}`).join('\n');
 
 // une rangée valide : # et . seulement, toutes de même longueur, la hauteur de la police
@@ -149,7 +150,7 @@ function validerRangs(nom, rows, H) {
   const R = rows.map((r) => String(r).trim());
   const mauvais = R.findIndex((r) => !/^[#.]+$/.test(r));
   if (mauvais >= 0) non(`${nom}: row ${mauvais + 1} is "${R[mauvais].slice(0, 40)}". Rows use only # (filled) and . (empty).`);
-  if (R.length !== H) non(`${nom}: ${R.length} rows given, the font is ${H} rows tall (ascent + descent). Give every row, empty ones included, or set top and give only the rows with pixels.`);
+  if (R.length !== H) non(`${nom}: ${pl(R.length, 'row')} given, the font is ${H} rows tall (ascent + descent). Give every row, empty ones included, or set top and give only the rows with pixels.`);
   const w = R[0].length;
   if (R.some((r) => r.length !== w)) non(`${nom}: rows of different lengths (${[...new Set(R.map((r) => r.length))].join(', ')}). Every row of a glyph has the same length.`);
   if (w > 256) non(`${nom}: ${w} columns; 256 at most.`);
@@ -311,7 +312,7 @@ export function outils(E, etat) {
       });
       const settings = Object.fromEntries(Object.entries(p.meta).map(([k, v]) => [k.replace(/-/g, '_'), v]));
       const t = [`${E.montrer(lu.abs)}, version ${lu.version}`, `${p.meta.name || '(no name)'}: ${H} rows (ascent ${p.meta.ascent ?? '?'}, descent ${p.meta.descent ?? '?'}, cap height ${p.meta['cap-height'] ?? '?'}, x-height ${p.meta['x-height'] ?? '?'}, spacing ${p.meta.spacing ?? 1}${p.meta['fixed-width'] ? `, fixed width ${p.meta['fixed-width']}` : ''}).`,
-        `${pl(p.glyphes.size, 'drawn glyph')}, ${p.composes.size} composed, ${pl(p.crenages.size, 'kerning pair')}. ${ws.length ? `Drawn glyphs ${widths.min === widths.max ? `all ${widths.min}` : `${widths.min} to ${widths.max}`} px wide.` : 'Nothing drawn yet.'}${vides.length ? ` ${pl(vides.length, 'glyph')} still empty${vides.length <= 40 ? `: ${vides.map(affiche).join(' ')}` : ''}.` : ''}`,
+        `${pl(p.glyphes.size, 'drawn glyph')}, ${p.composes.size} composed, ${pl(p.crenages.size, 'kerning pair')}. ${ws.length ? `Drawn glyphs ${widths.min === widths.max ? `all ${widths.min}` : `${widths.min} to ${widths.max}`} px wide.` : 'No glyph has a pixel yet.'}${vides.length ? ` ${pl(vides.length, 'glyph')} still empty${vides.length <= 40 ? `: ${vides.map(affiche).join(' ')}` : ''}.` : ''}`,
         `Coverage: ${cov.map((c) => `${c.set} ${c.has}/${c.of}`).join(', ')}.`, ligneProblemes(check)];
       if (glyphs.length) for (const g of glyphs) t.push('', g.kind === 'missing' ? `${affiche(g.name)}: not in the font` : `${affiche(g.name)}: ${g.kind === 'composed' ? `composed = ${g.of}` : `${g.width} wide, line ${g.line}`}`, ...(g.rows || []));
       else if (a.list_glyphs !== false) t.push('', `Glyphs: ${noms.slice(0, 600).map(affiche).join(' ')}${noms.length > 600 ? ` … and ${noms.length - 600} more` : ''}`);
@@ -683,7 +684,7 @@ export function outils(E, etat) {
       p = lire(sortie_.join('\n'));
       const texte = p.lignes.join('\n');
       await ecrireAtomique(lu.abs, texte, lu.texte);
-      return { texte: `Kerning in ${E.montrer(lu.abs)} (version ${version(texte)}): ${groupesFaits ? `${pl(groupesFaits, 'group')} written, ` : ''}${pl(mis, 'pair')} set${retires ? `, ${retires} removed` : ''}. ${pl(p.crenages.size, 'pair')} apply in the font${p.groupes.size ? `, from ${pl(p.groupes.size, 'group')} and single pairs` : ''}.`, data: { path: E.montrer(lu.abs), version: version(texte), set: mis, removed: retires, groups: [...p.groupes].map(([n, g]) => ({ name: n, glyphs: g.membres })), kerning_pairs: p.crenages.size } };
+      return { texte: `Kerning in ${E.montrer(lu.abs)} (version ${version(texte)}): ${groupesFaits ? `${pl(groupesFaits, 'group')} written, ` : ''}${pl(mis, 'pair')} set${retires ? `, ${retires} removed` : ''}. ${p.crenages.size === 1 ? '1 pair applies' : `${p.crenages.size} pairs apply`} in the font${p.groupes.size ? `, from ${pl(p.groupes.size, 'group')} and single pairs` : ''}.`, data: { path: E.montrer(lu.abs), version: version(texte), set: mis, removed: retires, groups: [...p.groupes].map(([n, g]) => ({ name: n, glyphs: g.membres })), kerning_pairs: p.crenages.size } };
     },
   });
 
@@ -775,6 +776,7 @@ export function outils(E, etat) {
       else {
         if (!/^[\w./~^@{}-]+$/.test(contre) || contre.startsWith('-')) non(`${contre} is not a git revision.`);
         const r = spawnSync('git', ['-C', dirname(lu.abs), 'show', `${contre}:./${basename(lu.abs)}`], { encoding: 'utf8', maxBuffer: MAX_FICHIER, timeout: 20000 });
+        if (r.status !== 0 && /not a git repository/.test(r.stderr || '')) non(`${basename(lu.abs)} is not in a git repository: give against as an older .txt file instead.`);
         if (r.status !== 0) non(`git could not show ${basename(lu.abs)} at ${contre}: ${(r.stderr || 'is git installed and is this file tracked?').trim().split('\n')[0]}`);
         ancien = r.stdout;
       }
@@ -869,7 +871,7 @@ export function outils(E, etat) {
       // le crénage ne passe pas dans tous les formats : le dire plutôt que le perdre sans bruit
       const sansCren = p.crenages.size ? [...new Set(ecrits.map((e) => e.format))].filter((f) => ['bdf', 'yaff', 'adafruit_gfx', 'windows_fnt', 'minecraft'].includes(f)) : [];
       const notes = [
-        (() => { const hors = [...p.glyphes.keys(), ...p.composes.keys()].filter((x) => [...x].length === 1 && x.codePointAt(0) > 0xff).length; const f = [...new Set(ecrits.map((e) => e.format))].filter((x) => x === 'adafruit_gfx' || x === 'windows_fnt'); return hors && f.length ? `${f.join(' and ')} hold one byte per character (up to U+00FF): ${pl(hors, 'character')} beyond Latin-1 left out of ${f.length > 1 ? 'them' : 'it'}.` : ''; })(),
+        (() => { const hors = [...p.glyphes.keys(), ...p.composes.keys()].filter((x) => [...x].length === 1 && x.codePointAt(0) > 0xff).length; const f = [...new Set(ecrits.map((e) => e.format))].filter((x) => x === 'adafruit_gfx' || x === 'windows_fnt'); return hors && f.length ? `${f.join(' and ')} ${f.length > 1 ? 'hold' : 'holds'} one byte per character (up to U+00FF): ${pl(hors, 'character')} beyond Latin-1 left out of ${f.length > 1 ? 'them' : 'it'}.` : ''; })(),
         sansCren.length ? `Kerning (${pl(p.crenages.size, 'pair')}) is not carried by ${sansCren.join(', ')}: those formats have no kerning. TTF, WOFF2, BMFont and Playdate keep it.` : '',
         ecrits.some((e) => e.format === 'ttf') ? 'To install the TTF on a computer: open it and choose Install (macOS Font Book, Windows), or copy it to ~/.local/share/fonts on Linux.' : '',
       ].filter(Boolean);

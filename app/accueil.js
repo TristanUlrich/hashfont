@@ -186,7 +186,7 @@ function boutonPause(v, parent) {
   const g = carreau.glyphes.get('a'), rangs = g.rangs.map((r) => carreau.lignes[r].trim());
   L.push(['g', 'a:', 'A glyph: its character and a colon.']);
   rangs.forEach((r, k) => L.push(['r', r, k === 5 ? '# is a pixel, . is not. One row of text, one row of pixels.' : k === 10 ? 'The baseline is under row 11.' : '']));
-  L.push(['', ''], ['x', 'é = e + acute', 'Accents are composed: the mark is drawn once.'], ['x', 'É = E + acute up 2', 'Raised two rows for capitals.'], ['', ''], ['x', 'kern T o -1', 'Kerning: o one pixel closer after T.']);
+  L.push(['', ''], ['x', 'é = e + acute', 'Accents are composed: the mark is drawn once.'], ['x', 'É = E + acute', 'On a capital the mark rises on its own.'], ['', ''], ['x', 'kern T o -1', 'Kerning: o one pixel closer after T.']);
   if ($('code')) $('code').innerHTML = L.map(([t, v, n]) => {
     let h = esc(v);
     if (t === 'c') h = `<span class="c">${h}</span>`;

@@ -105,7 +105,7 @@ export function poseY(p, lettre, m, s) {
 /** La grille d'un glyphe, composés résolus : tableau de chaînes '#.' */
 export function grille(p, nom, prof = 0) {
   const g = p.glyphes.get(nom);
-  if (g) return g.rangs.map((r) => p.lignes[r].trim());
+  if (g) return g.rangs.length ? g.rangs.map((r) => p.lignes[r].trim()) : null; // un glyphe sans rangée : comme absent
   const c = p.composes.get(nom);
   if (!c || prof > 3) return null;
   const base = grille(p, c[0].nom, prof + 1);

@@ -1,10 +1,22 @@
 # Changelog
 
+## 0.16.5 (December 2026)
+
+- A glyph with no rows no longer crashes `build`, `render` or the MCP `render` tool.
+- `hashfont build` stops on a font with errors and lists them; `--force` exports it anyway.
+- `hashfont edit` says when the folder is missing or when it is given a BDF, YAFF or PNG.
+- `render` names the characters the font does not have; `style` no longer overwrites a file
+  without `--force`; a wrong `--scale` is refused.
+- MCP: a mark cut off at the top of the grid is said in the text reply, not only in the data;
+  clearer messages when a file is not in git.
+- `check` gives the real line of a composition whose part is missing.
+- Docs brought up to date with 0.16.2 and 0.16.4.
+
 ## 0.16.4 (December 2026)
 
-- Kerning by dragging: in the preview, grab the gap between two letters and pull it. One step
-  every 12 screen pixels, and one undo for the whole gesture. Clicking the gap and using − and +
-  still works.
+- Kerning by dragging: in the preview, grab the gap between two letters and pull it. One font
+  pixel per step, never less than 12 screen pixels, and one undo for the whole gesture. Clicking
+  the gap and using − and + still works.
 
 ## 0.16.3 (December 2026)
 

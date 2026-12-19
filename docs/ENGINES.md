@@ -152,7 +152,7 @@ playdate.graphics.drawText("Hello", 8, 8)
 2. Convert it with convfont (from the CE C toolchain), then load it with FontLibC:
 
 ```sh
-convfont -o carray -f myfont.fnt myfont.inc
+convfont -o carray -f myfont-ti84.fnt myfont.inc
 ```
 
 The check under Export says whether the font fits: 256 characters at most, each up to 24 px

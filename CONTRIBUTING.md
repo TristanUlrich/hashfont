@@ -18,7 +18,7 @@ Or serve the repository with any static server and open `app/`.
 - `cli/` has the commands (`edit`, `check`, `render`, `build`, `import`, `style`, `diff`, `mcp`).
 - `mcp/` is the server for AI agents; `node mcp/essai.mjs` runs its tests (add
   `HASHFONT_ESSAI_RESEAU=1` to include the library tools, which need the network).
-- `fonts/` has the demo fonts, and `docs/FORMAT.md` describes the file format.
+- `fonts/` has the demo font, Carreau, and `docs/FORMAT.md` describes the file format.
 
 ## Before you open a pull request
 

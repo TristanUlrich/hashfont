@@ -339,17 +339,21 @@ by loading it in Phaser 3.80. More targets and details are in [docs/ENGINES.md](
 ## Command line
 
 ```
-hashfont edit   font.txt                   open the editor, live-synced with the file
+hashfont edit   font.txt [--port 7798] [--no-open] [--lan]
+                                           open the editor, live-synced with the file
 hashfont check  font.txt [--json]          list problems with line numbers
 hashfont render font.txt "Text" [-o a.png] [--scale 4]
 hashfont build  font.txt [-o dist]         write TTF, WOFF2, BDF, YAFF, CSS, BMFont and an Arduino header
 hashfont import font.bdf  [-o font.txt]    convert a BDF or YAFF font
-hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."] [--width 4]
+hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."] [--scale 4] [--width 4]
                                            convert a sprite sheet, glyphs in a grid of cells
 hashfont style  font.txt bold [-o out.txt]  derive a style: bold, italic, outline or wide
 hashfont diff   old.txt new.txt [--png a.png]  draw the glyphs that changed, before and after
 hashfont mcp    [--root folder]            run the MCP server for AI agents (docs/MCP.md)
 ```
+
+`build` stops on a font with errors (the list says where); `--force` exports it anyway. `edit --lan`
+also serves the editor on your network, to draw on a phone.
 
 ### Glyphs in `git diff`
 
@@ -464,7 +468,6 @@ license when you change them.
 
 ## Roadmap
 
-- Kerning by dragging
 - The odd sizes of UW ttyp0, and more fonts in the library
 
 ## Contributing

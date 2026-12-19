@@ -3,7 +3,7 @@
 A whole font is one text file. You can read it, edit it in any editor and review it in a
 pull request, and an AI agent can write it.
 
-## A complete example
+## An example
 
 ```
 // Lines starting with // are notes.
@@ -47,6 +47,8 @@ acute:
 ......
 ......
 ......
+
+// e, E, T, o and space are drawn the same way as A.
 
 é = e + acute
 É = E + acute

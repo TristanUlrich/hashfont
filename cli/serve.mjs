@@ -24,6 +24,10 @@ const fichier = resolve(args.find((a) => a.endsWith('.txt')) || 'font.txt');
 const ouvrir = !args.includes('--no-open');
 const ecoute = args.includes('--lan') ? '0.0.0.0' : '127.0.0.1';
 
+// edit ouvre un .txt ; un autre fichier donné serait ignoré sans le dire
+const autre = args.find((a, i) => !a.startsWith('-') && args[i - 1] !== '--port' && /\.\w+$/.test(a) && !a.endsWith('.txt'));
+if (autre) { console.error(`hashfont edit opens a .txt font. To bring in ${basename(autre)}, convert it first: hashfont import ${autre}`); process.exit(1); }
+if (!existsSync(dirname(fichier))) { console.error(`The folder ${dirname(fichier)} does not exist. Create it first, or pick another path.`); process.exit(1); }
 if (!existsSync(fichier)) {
   await copyFile(join(racine, 'fonts', 'carreau.txt'), fichier);
   console.log(`Created ${basename(fichier)} from the Carreau demo font.`);
@@ -127,7 +131,7 @@ serveur.on('error', (e) => {
   process.exit(1);
 });
 serveur.listen(port, ecoute, () => {
-  const adresse = `http://localhost:${port}/app/?t=${jeton}`;
+  const adresse = `http://127.0.0.1:${port}/app/?t=${jeton}`;
   console.log(`\n  Editing ${fichier}\n  ${adresse}\n`);
   if (ecoute === '0.0.0.0') { for (const l of Object.values(networkInterfaces()).flat()) if (l.family === 'IPv4' && !l.internal) console.log(`  On your phone: http://${l.address}:${port}/app/?t=${jeton}`); console.log('  Anyone on your network with this link can edit the file. Use --lan only on a network you trust.'); }
   console.log('  Edit the file or draw in the page: both stay in sync. Ctrl C to stop.\n');
