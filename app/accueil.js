@@ -1,5 +1,5 @@
 // L'accueil de hashfont. Le grand mot qui passe de la source aux pixels, la démo à onglets,
-// le mur des 230 familles (chaque nom dans sa police), le fichier commenté, les cibles d'export,
+// le mur des 229 familles (chaque nom dans sa police), le fichier commenté, les cibles d'export,
 // et le mot de la fin qui change de police au clic.
 // Rien ne bouge au repos : chaque animation s'arrête dès qu'elle a fini, les vidéos ne tournent qu'à l'écran.
 import { lire, poser, hauteur } from '../core/format.js';
@@ -66,7 +66,7 @@ const copier = async (b, texte) => {
 document.querySelectorAll('[data-copie]').forEach((b) => { b.innerHTML = COPIE; b.addEventListener('click', () => copier(b, b.dataset.copie)); });
 
 await document.fonts.ready;
-// les 230 familles (nom, auteur, « hashfont » dessiné) : chargées une fois pour le haut, le mur et la fin
+// les 229 familles (nom, auteur, « hashfont » dessiné) : chargées une fois pour le haut, le mur et la fin
 let POLICES = null;
 const chargerPolices = () => (POLICES ||= fetch('app/accueil-polices.json').then((r) => r.json()));
 const carreau = lire(await (await fetch('fonts/carreau.txt')).text());
@@ -133,9 +133,10 @@ function boutonPause(v, parent) {
     { nom: 'Editor', l: 'app/', o: 'Open the editor', c: [
       ['dessiner', 'Click a cell to fill it, drag to draw a line. The sample text and the source follow as you go, and each new pixel is outlined in blue.'],
       ['editeur-spleen', 'Type a row of # and . in the formula bar, the way you type a value in a spreadsheet: here four rows give the zero of Spleen a dot in its middle.'],
+      ['onglets', 'Keep several fonts open in tabs. Each one keeps its glyph, its changes and its own undo.'],
       ['changements', 'Every pixel you add or remove is marked on the sheet, and the Changes tab shows the rows exactly as git will record them.'] ] },
     { nom: 'Library', l: 'app/#library', o: 'Open the library', c: [
-      ['bibliotheque', 'Type a line to see it in all 584 fonts, search one by name, and open it in the editor.'],
+      ['bibliotheque', 'Type a line to see it in all 581 fonts, search one by name, and open it in the editor.'],
       ['trouver-filtres', 'Narrow the list by writing system, style, height or license, and the families that fit stay.'],
       ['police', 'Each font has its page: every size of the family, a box to try your text, the downloads and the license in plain words.'] ] },
     { nom: 'AI agents', l: '#agents', o: 'Work with an agent', c: [
@@ -265,7 +266,7 @@ function boutonPause(v, parent) {
   if (t && calme) t.classList.add('vu');
 }
 
-/* ---------- Le mur : les 230 familles, chaque nom dans sa police, en lignes qui défilent lentement ---------- */
+/* ---------- Le mur : les 229 familles, chaque nom dans sa police, en lignes qui défilent lentement ---------- */
 {
   const mur = $('mur');
   const FILTRES = [['all', 'All', () => true], ['small', 'Small screens'], ['code', 'Code and terminals'], ['retro', 'Old computers', (p) => p.t.includes('retro')],

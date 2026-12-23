@@ -317,7 +317,7 @@ tr.l-base td, tr.l-base th { border-bottom: 2px solid var(--encre); }
 .n-grille { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .case-a { display: flex !important; align-items: center; gap: 8px; color: var(--encre) !important; font-size: 13px !important; }
 .n-info { margin: 0; color: var(--gris); font-size: 13px; }
-.n-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.n-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 @media (min-width: 760px) { .n-corps { grid-template-columns: 280px 1fr; } }
 @media (max-width: 759px) { .n-grille { grid-template-columns: repeat(2, 1fr); } }
 
@@ -374,8 +374,14 @@ svg.trait { fill: none; shape-rendering: geometricPrecision; width: 18px; height
 .carte-q input { height: 40px; border: 1px solid var(--trait); border-radius: 8px; padding: 0 12px; font: 16px Ronzino, sans-serif; background: var(--blanc); }
 .carte-q input:focus { outline: 2px solid var(--ajout); outline-offset: -1px; }
 .carte-q p { margin: 0; color: var(--gris); font-size: 13px; }
+.pr-l { display: grid; border-top: 1px solid var(--trait); }
+.pr-b { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; padding: 8px 2px; border: 0; border-bottom: 1px solid var(--trait); background: none; font: inherit; font-size: 14px; text-align: left; color: var(--encre); cursor: pointer; }
+.pr-b::after { content: ''; flex: none; width: 7px; height: 7px; margin-right: 4px; border: solid var(--gris); border-width: 1.75px 1.75px 0 0; transform: rotate(45deg); }
+@media (hover: hover) { .pr-b:hover::after { border-color: var(--encre); } }
+.fo-tout { margin: 0 0 12px; }
 .toast { position: fixed; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 90; background: var(--encre); color: var(--fond); padding: 10px 14px; border-radius: 10px; font-weight: 500; max-width: calc(100vw - 32px); box-shadow: 0 10px 30px -10px rgba(0,0,0,.4); }
 .toast[hidden] { display: none; }
+.toast { cursor: pointer; }
 @media (min-width: 1100px) { .toast { bottom: 28px; } }
 .carte-g { position: relative; background: var(--fond); border-radius: 16px; width: min(820px, 100%); max-height: calc(100dvh - 24px); display: grid; grid-template-columns: 180px 1fr; overflow: hidden; box-shadow: 0 24px 80px -24px rgba(0,0,0,.45); }
 .carte-g nav { background: var(--tete); padding: 16px 10px; display: grid; align-content: start; gap: 2px; }
@@ -1410,6 +1416,8 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bp-cote .bi-insignes span { flex: none; }
 .couv { gap: 6px; }
 .couv-l { grid-template-columns: minmax(0, 1fr) 52px; grid-template-rows: auto auto; row-gap: 5px; background: var(--tete); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+/* « .couv-d summary » passait devant : le texte touchait le bord du fond */
+.couv-d .couv-l { padding: 9px 12px; border-radius: 10px; }
 .couv-l > span:first-child { color: var(--encre); }
 .couv-l b { grid-column: 2; grid-row: 1; font: 600 14px Ronzino, sans-serif; color: var(--encre); font-variant-numeric: tabular-nums; }
 .couv-l .couv-j { grid-column: 1 / -1; height: 4px; background: var(--trait); }
@@ -1637,6 +1645,7 @@ body:not(.vue-biblio) .biblio { display: none; }
 .ex-code { position: relative; }
 .ex-code-tete { position: absolute; right: 8px; bottom: 8px; padding: 0; background: none; z-index: 1; }
 .ex-code-tete b, .ex-code-tete span:not(.btn span) { display: none; }
+@media (max-width: 760px) { .ex-code { display: flex; flex-direction: column-reverse; } .ex-code-tete { position: static; padding: 0 8px 8px; } } /* le bouton cachait la fin du texte */
 
 /* retour aux tableaux et à la liste d'avant, sans les défauts d'avant :
    la valeur juste à côté de son nom (pas de vide au milieu), pas de barre épaisse ni de trait, le style ouvert en bleu clair */
@@ -1662,9 +1671,9 @@ body:not(.vue-biblio) .biblio { display: none; }
 .bi-pour-f { position: absolute; left: calc(var(--k) * 12px); right: calc(var(--k) * 12px); top: calc(57px - var(--k) * 19px); height: 90px; padding-top: 5px; display: flex; justify-content: center; border-radius: var(--r-carte); border: 1px solid var(--trait); background: var(--blanc); z-index: calc(10 - var(--k)); overflow: hidden; }
 .bi-pour-f[style*="--k:2"] { background: #fdfdfc; border-color: #ebebe7; }
 .bi-pour-f[style*="--k:3"] { background: #fcfcfa; border-color: #f0f0ec; }
-.bi-pour-f canvas { opacity: .42; }
-.bi-pour-f[style*="--k:2"] canvas { opacity: .26; }
-.bi-pour-f[style*="--k:3"] canvas { opacity: .15; }
+.bi-pour-f canvas { opacity: .62; }
+.bi-pour-f[style*="--k:2"] canvas { opacity: .42; }
+.bi-pour-f[style*="--k:3"] canvas { opacity: .28; }
 .bi-pour-fc { position: relative; z-index: 10; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 18px 20px; background: var(--blanc); border: 1px solid var(--trait); border-radius: var(--r-carte); transition: border-color .15s; min-width: 0; }
 .bi-pour-fc .bi-pour-v { width: 100%; height: 34px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .bi-pour-ti { display: block; width: 100%; font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; color: var(--encre); white-space: nowrap; overflow: hidden; }
@@ -1672,3 +1681,37 @@ body:not(.vue-biblio) .biblio { display: none; }
 @media (hover: hover) { .bi-pour-c:hover .bi-pour-fc { border-color: var(--gris-2); } }
 @media (max-width: 900px) { .bi-pour-rang { grid-auto-columns: 84% !important; } }
 
+
+/* Onglets : une police ouverte par onglet, son nom dessiné dans sa police (décision du 22/12). */
+.avec-po #nomFichier, .avec-po #etat { display: none; }
+.po-onglets { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.po-onglets::-webkit-scrollbar { display: none; }
+.po-onglet { display: flex; align-items: center; gap: 6px; flex: none; height: 34px; padding: 0 4px 0 0; border-radius: 8px; border: 1px solid transparent; color: var(--gris); }
+.po-onglet:hover { background: var(--tete); }
+.po-onglet.ici { background: var(--blanc); border-color: var(--trait); }
+.po-nom { display: flex; align-items: center; height: 100%; padding: 0 2px 0 12px; border-radius: 8px; }
+.po-onglet:not(.ici) .po-nom { opacity: .55; }
+.po-onglet:only-of-type .po-nom { padding-right: 10px; }
+.po-nom canvas { display: block; image-rendering: pixelated; }
+.po-pt { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--ajout); }
+.po-x { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--gris-2); }
+.po-x:hover { background: var(--actif); color: var(--encre); }
+.po-x svg { width: 12px; height: 12px; }
+.po-plus { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; color: var(--gris); }
+.po-plus:hover { background: var(--tete); color: var(--encre); }
+.po-plus svg { width: 16px; height: 16px; }
+@media (max-width: 759px) {
+  .avec-po:not(.vue-biblio) .barre { flex-wrap: wrap; height: auto; row-gap: 0; padding-top: 8px; }
+  .avec-po:not(.vue-biblio) .barre .fichier { display: contents; }
+  .avec-po:not(.vue-biblio) .barre .menu-tel { margin-right: auto; }
+  /* dans la bibliothèque, le bouton « ‹ carreau.txt » ramène déjà à la police : les onglets y recouvraient la recherche */
+  .vue-biblio .po-onglets { display: none; }
+  .po-onglets { order: 9; flex: 0 0 calc(100% + 12px); margin: 8px -8px 0 -4px; padding: 0 12px 10px; gap: 6px; scroll-snap-type: x proximity; scroll-padding: 0 12px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+  .po-onglet { height: 40px; scroll-snap-align: start; background: var(--tete); }
+  .po-onglet.ici { background: var(--blanc); border-color: var(--trait-fort); }
+  .po-nom { padding: 0 12px; }
+  .po-onglet.ici .po-nom { padding-right: 2px; }
+  .po-pt, .po-onglet:not(.ici) .po-x { display: none; }
+  .po-x { width: 32px; height: 32px; }
+  .po-plus { width: 40px; height: 40px; background: var(--tete); }
+}

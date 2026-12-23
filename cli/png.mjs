@@ -19,6 +19,7 @@ export function lirePNG(octets) {
   }
   // 16 million pixels at most: a sprite sheet is far smaller, and a forged header cannot fill the memory
   if (!W || !H || W * H > 16e6) throw new Error('this image is too large to be a sprite sheet (16 million pixels at most)');
+  if (type === 3 && !palette) throw new Error('this PNG has no palette: save it again from an image editor');
   if (entrelace) throw new Error('interlaced PNG files are not supported: save it again without interlacing');
   const canaux = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 }[type];
   const bpp = Math.max(1, (canaux * prof) >> 3), ligne = (W * canaux * prof + 7) >> 3;

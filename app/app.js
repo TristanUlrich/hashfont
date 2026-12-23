@@ -1,10 +1,10 @@
 /* L'atelier : la feuille de calcul pour dessiner, le diff pour relire, le spécimen
  * pour voir, l'export pour emporter. Tout part du texte source et y revient. */
-import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, reglerCrenage, groupeDe, rejoindreGroupe, quitterGroupe, fusionner, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture } from '../core/format.js';
+import { lire, grille, basculer, largeurGlyphe, remplacer, ajouterGlyphe, supprimerGlyphe, renommerGlyphe, reglerMeta, reglerCrenage, groupeDe, rejoindreGroupe, quitterGroupe, fusionner, historique, telecharger, net, poser, ecrire, couper, hauteur, couverture, JEUX_PLUS } from '../core/format.js';
 import { exporter } from '../core/export.js';
 import { bdf, yaff, planche, css as cssFont, minecraft, playdate, fntWindows } from '../core/formats.js';
 import { atlas, png as pngAtlas, bmfont, bmfontXML, adafruitGFX } from '../core/moteurs.js';
-import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, regrille } from '../core/creer.js';
+import { PRESETS as PRESETS_POLICE, vierge, doubler, ajouterAccents, lettreComposee, regrille } from '../core/creer.js';
 import { deriver, STYLES } from '../core/styles.js';
 import { PRESETS as ESSAIS, texteEssai } from './textes.js';
 import { controler, cibles } from '../core/controle.js';
@@ -19,7 +19,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.16.5';
+const VERSION_HF = '0.16.6';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -30,18 +30,26 @@ const stock = { lire(k) { try { return localStorage.getItem('hashfont.' + k.repl
 const IDB = {
   ouvrir() { return this.db || (this.db = new Promise((ok, ko) => { const r = indexedDB.open('hashfont', 1); r.onupgradeneeded = () => r.result.createObjectStore('textes'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); })); },
   async lire(k) { try { const db = await this.ouvrir(); return await new Promise((ok) => { const q = db.transaction('textes').objectStore('textes').get(k); q.onsuccess = () => ok(q.result ?? null); q.onerror = () => ok(null); }); } catch { return null; } },
-  async ecrire(k, v) { try { const db = await this.ouvrir(); await new Promise((ok) => { const tx = db.transaction('textes', 'readwrite'); tx.objectStore('textes').put(v, k); tx.oncomplete = tx.onerror = tx.onabort = ok; }); } catch {} },
+  async ecrire(k, v) { try { const db = await this.ouvrir(); return await new Promise((ok) => { const tx = db.transaction('textes', 'readwrite'); tx.objectStore('textes').put(v, k); tx.oncomplete = () => ok(true); tx.onerror = tx.onabort = () => ok(false); }); } catch { return false; } }, // vrai si c'est écrit
 };
 const enAttenteIdb = {};
+// une grande police ne passe pas par le stockage local, donc pas par son événement : les autres fenêtres sont prévenues ici
+const canal = 'BroadcastChannel' in window ? new BroadcastChannel('hashfont') : null;
+const grande = () => { try { return !!localStorage.getItem('hashfont.texte@idb'); } catch { return false; } };
+const partirIdb = async (cle, v) => { if (await IDB.ecrire(cle, v) && grande()) canal?.postMessage(cle); };
+function plusTardIdb(cle, v) {
+  clearTimeout(enAttenteIdb[cle]?.t);
+  enAttenteIdb[cle] = { v, t: setTimeout(() => { delete enAttenteIdb[cle]; partirIdb(cle, v); }, 400) };
+}
 function garderTexte(cle, t) {
+  if (cle === 'texte') poSuivre();
   if (stock.ecrire('pp.' + cle, t)) { try { localStorage.removeItem('hashfont.' + cle + '@idb'); } catch {} return true; }
   try { localStorage.removeItem('hashfont.' + cle); localStorage.setItem('hashfont.' + cle + '@idb', '1'); } catch {}
-  clearTimeout(enAttenteIdb[cle]?.t);
-  enAttenteIdb[cle] = { v: t, t: setTimeout(() => { delete enAttenteIdb[cle]; IDB.ecrire(cle, t); }, 400) };
+  plusTardIdb(cle, t);
   return false;
 }
 // quitter la page n'attend pas : ce qui reste à écrire part tout de suite
-addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const [k, e] of Object.entries(enAttenteIdb)) { clearTimeout(e.t); delete enAttenteIdb[k]; IDB.ecrire(k, e.v); } });
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') for (const [k, e] of Object.entries(enAttenteIdb)) { clearTimeout(e.t); delete enAttenteIdb[k]; partirIdb(k, e.v); } });
 const depuisIdb = async (cle) => { try { return localStorage.getItem('hashfont.' + cle + '@idb') ? await IDB.lire(cle) : null; } catch { return null; } };
 
 /* Les icônes, dessinées en pixels comme le reste. */
@@ -125,6 +133,8 @@ function changer(t, { garder = true, rendu = 'tout' } = {}) {
   rendre(rendu);
 }
 
+function accepterTout() { base = texte; pb = lire(base); garderTexte('base', base); poSuivre(); rendre('tout'); }
+
 /* Ce qui a changé depuis la version enregistrée, glyphe par glyphe. */
 let memoCh = null;
 function changes() {
@@ -184,7 +194,10 @@ const GROUPES = [
   ['Lowercase', (n) => /^[a-zß]$/.test(n)],
   ['Figures', (n) => /^[0-9]$/.test(n)],
   ['Punctuation', (n) => [...n].length === 1 && !/^[A-Za-z0-9]$/.test(n) && !/\p{L}/u.test(n)],
-  ['Letters with marks', (n) => [...n].length === 1 && /\p{L}/u.test(n) && !/^[A-Za-zß]$/.test(n)],
+  ['Letters with marks', (n) => [...n].length === 1 && /\p{L}/u.test(n) && /\p{Script=Latin}/u.test(n) && !/^[A-Za-zß]$/.test(n)],
+  ['Greek', (n) => [...n].length === 1 && /\p{L}/u.test(n) && /\p{Script=Greek}/u.test(n)],
+  ['Cyrillic', (n) => [...n].length === 1 && /\p{L}/u.test(n) && /\p{Script=Cyrillic}/u.test(n)],
+  ['Other letters', (n) => [...n].length === 1 && /\p{L}/u.test(n) && !/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u.test(n)],
   ['Marks and parts', (n) => [...n].length > 1],
 ];
 function tousLesNoms() { return [...p.glyphes.keys(), ...p.composes.keys()]; }
@@ -257,9 +270,14 @@ function colonne(filtre = '') {
   // la couverture par langue, avec sa règle : caractères du jeu présents dans la police
   const cv = document.createElement('div');
   cv.className = 'couverture';
-  cv.innerHTML = '<h3 style="margin:0;font-size:12px;font-weight:500;color:var(--gris)">Coverage</h3>' + couverture(p).map((c) =>
-    `<div class="l" title="${c.manque.length ? 'Missing: ' + ESC(c.manque.join(' ')) : 'Complete'}"><b>${c.nom}</b><span>${c.ok}/${c.total}</span><div class="jauge"><i style="width:${(100 * c.ok) / c.total}%"></i></div></div>`).join('');
+  cv.innerHTML = couvertureCol();
   box.append(cv);
+}
+// tant que l'alphabet n'est pas fini, il passe devant : un premier but plus proche que les 95 signes de Basic Latin
+function couvertureCol() {
+  const lettres = couverture(p, { Letters: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'] }).filter((c) => c.manque.length);
+  return '<h3 style="margin:0;font-size:12px;font-weight:500;color:var(--gris)">Coverage</h3>' + [...lettres, ...couverture(p)].map((c) =>
+    `<div class="l" title="${c.manque.length ? 'Missing: ' + ESC(c.manque.join(' ')) : 'Complete'}"><b>${c.nom}</b><span>${c.ok}/${c.total}</span><div class="jauge"><i style="width:${(100 * c.ok) / c.total}%"></i></div></div>`).join('');
 }
 let cleOnglets = '';
 matchMedia('(max-width: 1099px)').addEventListener('change', (e) => { if (e.matches) { cleOnglets = ''; onglets(); } });
@@ -300,8 +318,7 @@ function majColonne() {
     if (b._vu && (actif || etaitActif || p.composes.has(n) || ch.has(n))) vignette(b.firstChild, n, actif);
   }
   const cv = $('groupes').querySelector('.couverture');
-  if (cv) cv.innerHTML = '<h3 style="margin:0;font-size:12px;font-weight:500;color:var(--gris)">Coverage</h3>' + couverture(p).map((c) =>
-    `<div class="l" title="${c.manque.length ? 'Missing: ' + ESC(c.manque.join(' ')) : 'Complete'}"><b>${c.nom}</b><span>${c.ok}/${c.total}</span><div class="jauge"><i style="width:${(100 * c.ok) / c.total}%"></i></div></div>`).join('');
+  if (cv) cv.innerHTML = couvertureCol();
 }
 /* ---------- La feuille (canvas, voir feuille.js) ---------- */
 let selection = null, fantome = 'off', imageRef = null, geste = null;
@@ -354,10 +371,13 @@ function formule() {
   // la rangée du curseur, éclairée aussi dans la source : une ligne de la grille = une ligne de texte
   const rg = $('codeRendu')?.querySelectorAll('.c-rg');
   if (rg) rg.forEach((e, i) => e.classList.toggle('c-ici', i === y));
+  // la ligne du bas suit le dessin : sans ça, elle gardait l'état d'avant le clic (retour de Maya)
+  if (survoler.xy) survoler(...survoler.xy);
   $('aideRangee').className = 'aide-rangee';
   $('aideRangee').textContent = selection ? `selection ${selection.w} × ${selection.h}, arrows move it, Delete clears it` : x < r[0].length ? `${r[y][x] === '#' ? 'filled' : 'empty'}, row ${y + 1} of ${r.length}` : 'outside the glyph: paint here to widen it';
 }
 function survoler(x, y) {
+  survoler.xy = x === null ? null : [x, y];
   if (x === null) { $('sous').textContent = ''; return; }
   const r = grille(p, nom);
   if (y < 0 || y >= r.length || x < 0) { $('sous').textContent = ''; return; }
@@ -569,7 +589,7 @@ function inspecteur() {
       vignette(b.firstChild, c.n, false, 2);
     }
     $('revenir') && ($('revenir').onclick = () => { if (pb.glyphes.has(nom)) { const t = remplacer(p, nom, grille(pb, nom)); t && changer(t); } });
-    $('enregistrer') && ($('enregistrer').onclick = () => { base = texte; pb = lire(base); garderTexte('base', base); rendre('tout'); });
+    $('enregistrer') && ($('enregistrer').onclick = accepterTout);
     return;
   }
   if (onglet === 'glyphe') {
@@ -626,6 +646,7 @@ function inspecteur() {
     const cs = controlerMemo();
     const n = { error: 0, warn: 0, info: 0 }; cs.forEach((c) => n[c.niveau]++);
     const NOMS = { error: ['Errors', 'Fix these before exporting.'], warn: ['Warnings', ''], info: ['Notes', ''] };
+    if (filtreCtrl !== 'all' && !n[filtreCtrl]) filtreCtrl = 'all'; // tout corrigé dans ce filtre : ses boutons s'en vont, les autres problèmes doivent rester visibles
     const vus = filtreCtrl === 'all' ? cs : cs.filter((c) => c.niveau === filtreCtrl);
     let h = `<div class="ck-bilan ${n.error ? 'ck-mal' : 'ck-bien'}"><b>${n.error ? `${n.error} error${n.error > 1 ? 's' : ''} to fix` : 'Ready to export'}</b><span>${n.error ? 'Click a problem to open the glyph.' : [n.warn && `${n.warn} warning${n.warn === 1 ? '' : 's'}`, n.info && `${n.info} note${n.info === 1 ? '' : 's'}`].filter(Boolean).join(', ') || 'Nothing to report.'}</span></div>`;
     // pour quoi la police est prête : ce que l'export donnera, cible par cible
@@ -643,12 +664,11 @@ function inspecteur() {
       h += L.map((c) => `<button class="ck-ligne ck-${niv}" data-i="${cs.indexOf(c)}"${c.glyphe ? ` data-astuce="Open ${ESC(c.glyphe)}|Line ${c.ligne} of the file."` : ''}><span class="ck-point"></span><span class="ck-msg">${c.code === 'coverage' ? ESC(c.message.replace(/ Missing .*$/, ' Missing')) + ' ' + c.message.replace(/^.* Missing /, '').replace(/\.$/, '').split(' ').map((x) => `<span class="ck-creer" role="button" tabindex="0" data-creer="${ESC(x === 'space' ? ' ' : x)}" data-astuce="Add ${ESC(x)}|Creates the glyph and opens it.">${ESC(x)}</span>`).join(' ') : ESC(c.message)}</span><span class="ck-ou">${c.glyphe ? `<code>${ESC(c.glyphe === 'space' ? 'Space' : c.glyphe)}</code>` : ''}${c.code === 'coverage' ? '' : `<small>line ${c.ligne}</small>`}</span></button>`).join('');
       h += '</div>';
     }
-    if (!vus.length) h += '<p class="vide">Nothing in this filter.</p>';
     h += `<h4 class="aide-h">From the command line</h4><div class="cmd-copie"><code>hashfont check ${ESC(FICHIER)}.txt --json</code><button class="btn" data-copier-cmd>Copy</button></div>`;
     box.innerHTML = h;
     box.querySelector('[data-copier-cmd]').onclick = async (e) => { try { await navigator.clipboard.writeText(e.target.previousSibling.textContent); e.target.textContent = 'Copied'; setTimeout(() => { e.target.textContent = 'Copy'; }, 1400); } catch {} };
     // un caractère manquant se crée d'un clic
-    box.querySelectorAll('[data-creer]').forEach((x) => { const go = (e) => { e.stopPropagation(); const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; const t = ajouterGlyphe(p, n); if (!t) return; nom = n; changer(t); dire(`${n} added. Draw it on the sheet.`); }; x.onclick = go; x.onkeydown = (e) => { if (e.key === 'Enter') go(e); }; });
+    box.querySelectorAll('[data-creer]').forEach((x) => { const go = (e) => { e.stopPropagation(); const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; creerLettre(n); }; x.onclick = go; x.onkeydown = (e) => { if (e.key === 'Enter') go(e); }; });
     box.querySelectorAll('.ck-ligne').forEach((b) => b.onclick = () => { const c = cs[+b.dataset.i]; if (c.glyphe && (p.glyphes.has(c.glyphe) || p.composes.has(c.glyphe))) choisir(c.glyphe); });
     box.querySelectorAll('[data-f]').forEach((b) => b.onclick = () => { filtreCtrl = b.dataset.f; inspecteur(); });
     return;
@@ -699,7 +719,7 @@ document.querySelectorAll('[data-insp]').forEach((b) => b.onclick = () => { ongl
 /* ---------- Onglet Font : les réglages de la police, modifiables ---------- */
 const LICENCES = ['OFL-1.1', 'MIT', 'CC0-1.0', 'CC-BY-4.0', 'All rights reserved'];
 function policeOnglet(box) {
-  const c = couverture(p);
+  const c = couverture(p, JEUX_PLUS), langueOuverte = box.querySelector('.couv-d[open]')?.dataset.l;
   const m = p.meta, H = hauteur(p);
   const champ = (cle, lab, aide, type = 'text') => `<label class="f-champ" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="${type}" value="${ESC(m[cle] ?? '')}" autocomplete="off" spellcheck="false"></label>`;
   const nombre = (cle, lab, aide, val, min, max) => `<label class="fo-n" data-astuce="${ESC(lab)}|${ESC(aide)}"><span>${lab}</span><input name="${cle}" type="number" inputmode="numeric" value="${val}" min="${min}" max="${max}"${cle === 'fixed-width' ? ' placeholder="Off"' : ''}></label>`;
@@ -726,7 +746,7 @@ function policeOnglet(box) {
   <h4 class="aide-h">Styles</h4>
   <div class="rangee-btn">${Object.entries(STYLES).map(([k, x]) => `<button class="btn" data-style="${k}" data-astuce="${x.nom}|${x.quoi}. The whole font changes; undo brings the drawing back.">${x.nom}</button>`).join('')}</div>
   <h4 class="aide-h"><button class="aide-lien" data-learn="langues" data-astuce="Languages|Open the lesson in Learn.">Languages</button></h4>
-  <div class="couv">${c.map((x) => `<details class="couv-d"${x.manque.length ? '' : ' data-plein'}><summary class="couv-l"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></summary>${x.manque.length ? `<p class="fo-manque">${x.manque.map((q) => `<button class="ck-creer" data-creer="${ESC(q)}" data-astuce="Add ${ESC(q === ' ' ? 'space' : q)}|Creates the glyph and opens it.">${ESC(q === ' ' ? 'space' : q)}</button>`).join('')}</p>` : '<p class="fo-manque fo-ok">Every character is there.</p>'}</details>`).join('')}</div>
+  <div class="couv">${c.map((x) => `<details class="couv-d" data-l="${x.nom}"${x.nom === langueOuverte ? ' open' : ''}${x.manque.length ? '' : ' data-plein'}><summary class="couv-l"><span>${x.nom}</span><span class="couv-j"><i style="width:${(100 * x.ok) / x.total}%"></i></span><b>${x.ok}/${x.total}</b></summary>${x.manque.length ? `<p class="fo-manque">${x.manque.map((q) => `<button class="ck-creer" data-creer="${ESC(q)}" data-astuce="Add ${ESC(q === ' ' ? 'space' : q)}|Creates the glyph and opens it.">${ESC(q === ' ' ? 'space' : q)}</button>`).join('')}</p>${x.manque.length > 1 && p.glyphes.size < 3000 ? `<button class="btn fo-tout" data-tout="${x.nom}" data-astuce="Add them all|Accented letters are composed from the letter and the mark when both are drawn. The others arrive empty, to draw.">Add all ${x.manque.length}</button>` : ''}` : '<p class="fo-manque fo-ok">Every character is there.</p>'}</details>`).join('')}</div>
   ${acc ? `<button class="btn fo-accents" id="foAccents" data-astuce="Add accented letters|Draws the accent marks once and builds each letter from its base and its mark, like é = e + acute. Redraw a mark and every letter that uses it follows.">Add ${acc.ajoutes.length} accented letters</button>` : ''}
   <h4 class="aide-h">Contents</h4>
   <dl class="faits">
@@ -742,7 +762,8 @@ function policeOnglet(box) {
   $('fDouble').onclick = () => changer(doubler(texte));
   $('fNouveau').onclick = () => ouvrirNouveau();
   box.querySelectorAll('[data-style]').forEach((x) => x.onclick = () => styler(x.dataset.style));
-  box.querySelectorAll('[data-creer]').forEach((x) => x.onclick = () => { const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; const t = ajouterGlyphe(p, n); if (!t) return; nom = n; changer(t); dire(`${n} added. Draw it on the sheet.`); });
+  box.querySelectorAll('[data-creer]').forEach((x) => x.onclick = () => { const n = x.dataset.creer === ' ' ? 'space' : x.dataset.creer; creerLettre(n); });
+  box.querySelectorAll('[data-tout]').forEach((x) => x.onclick = () => creerLettres(c.find((y) => y.nom === x.dataset.tout).manque));
   if (acc) $('foAccents').onclick = () => {
     let t = acc.texte, plus = '';
     if (acc.place) { const r = regrille(lire(t), (m.ascent ?? 9) + acc.place, m.descent ?? 2); if (r.texte) { t = r.texte; plus = ` and ${acc.place} row${acc.place > 1 ? 's' : ''} on top so capital accents fit`; } }
@@ -779,6 +800,7 @@ async function renommerFichier() {
   stock.ecrire('pp.fichier', FICHIER);
   $('nomFichier').textContent = FICHIER + '.txt';
   etat(); export_();
+  if (!direct) poGarder();
 }
 $('nomFichier').onclick = renommerFichier;
 // La marque ramène à l'accueil du site (le site public quand l'éditeur tourne sur le serveur local de la CLI)
@@ -848,7 +870,7 @@ const LECONS = [
   ['Basics', 'glyph', 'What is a glyph?', () => `<p>A <b>glyph</b> is the drawing of one character: <code>A</code>, <code>a</code>, <code>7</code>, <code>é</code> or <code>?</code>. A <b>font</b> is a set of glyphs that share the same height and the same lines, so they look like one family when you write with them.</p><p>A <b>pixel font</b> (or bitmap font) draws every glyph on a grid of squares. It looks sharpest at its own size and at whole multiples of it.</p><p>Pick a glyph in the left column (or press <kbd>/</kbd> and type it), draw it in the sheet, and watch every word that uses it change below the sheet.</p>`],
   ['Basics', 'lines', 'The lines of a font', () => `<canvas id="schema"></canvas><dl class="faits lexique"><dt><span style="color:var(--encre)">Baseline</span></dt><dd>where letters sit</dd><dt><span style="color:var(--ajout)">x-height</span></dt><dd>top of small letters like x</dd><dt><span style="color:var(--gris)">Cap height</span></dt><dd>top of capitals and figures</dd><dt>Ascender</dt><dd>the part of b, d, h, k, l above the x-height</dd><dt>Descender</dt><dd>below the baseline: g, j, p, q, y</dd></dl><p>This font: ${hauteur(p)} rows per glyph, ${p.meta.ascent} above the baseline and ${p.meta.descent} below. The sheet shows the same lines, named on the left.</p>`],
   ['Basics', 'first', 'Your first font in ten minutes', () => `<ol class="etapes"><li><b>Start</b> from a preset: File, New font. Classic (5 by 7) is the easiest; Carreau is a finished font to change.</li><li><b>Draw n and o first.</b> They set the stem width, the shape of rounds and the spacing for every other lowercase letter.</li><li><b>Copy to go faster</b>: copy n (<kbd>${MOD}C</kbd>), open h, paste (<kbd>${MOD}V</kbd>), then add the ascender. Same for m, u, r.</li><li><b>Then H and O</b> for capitals, and <b>0 and 1</b> for figures.</li><li><b>Check spacing</b> with the Spacing sample: <code>nn?nn oo?oo</code> should look evenly grey.</li><li><b>Draw each mark once</b> (acute, grave…). Every accented letter follows.</li><li><b>Open Checks</b>, fix the errors, then <b>export</b> at the bottom of the page.</li></ol>`],
-  ['Drawing', 'draw', 'Drawing tools', () => `<dl class="faits lexique"><dt><kbd>P</kbd> Pen</dt><dd>click to fill, click again to empty, drag to draw</dd><dt><kbd>E</kbd> Erase</dt><dd>or right click with any tool</dd><dt><kbd>L</kbd> Line</dt><dd>drag from one cell to another</dd><dt><kbd>B</kbd> Box</dt><dd>drag a rectangle outline</dd><dt><kbd>F</kbd> Fill</dt><dd>fills a closed area, or empties a filled one</dd><dt><kbd>M</kbd> Select</dt><dd>drag a box, then drag it or use the arrows; Delete clears it</dd><dt><kbd>Y</kbd> Mirror</dt><dd>draws both halves of O, H, M at once</dd></dl><p>Paint past the right edge to widen the glyph. In the formula bar you can type a whole row: <code>##..##</code> then Enter. <kbd>${MOD}</kbd> + scroll or pinch to zoom, Space + drag to move, <kbd>0</kbd> to fit.</p>`],
+  ['Drawing', 'draw', 'Drawing tools', () => `<dl class="faits lexique"><dt><kbd>B</kbd> Pen</dt><dd>click to fill, click again to empty, drag to draw</dd><dt><kbd>E</kbd> Erase</dt><dd>or right click with any tool</dd><dt><kbd>L</kbd> Line</dt><dd>drag from one cell to another</dd><dt><kbd>U</kbd> Box</dt><dd>drag a rectangle outline</dd><dt><kbd>G</kbd> Fill</dt><dd>fills a closed area, or empties a filled one</dd><dt><kbd>M</kbd> Select</dt><dd>drag a box, then drag it or use the arrows; Delete clears it</dd><dt><kbd>Y</kbd> Mirror</dt><dd>draws both halves of O, H, M at once</dd></dl><p>Paint past the right edge to widen the glyph. In the formula bar you can type a whole row: <code>##..##</code> then Enter. <kbd>${MOD}</kbd> + scroll or pinch to zoom, Space + drag to move, <kbd>0</kbd> to fit.</p>`],
   ['Drawing', 'rules', 'Rules of a good pixel font', () => `<ul class="regles"><li><b>One stem width.</b> If n has 2-pixel stems, so do h, m, u and every capital.</li><li><b>One corner style.</b> Rounds cut their corners the same way everywhere (o, c, e, O, 0).</li><li><b>Even diagonals.</b> Steps of 1 by 1 or 2 by 1, the same along the whole line; uneven steps look jagged.</li><li><b>No lone pixels</b> touching a stroke only by a corner, unless it is a diagonal.</li><li><b>Shared widths.</b> Letters of the same shape (n h u, o b d p q) usually share a width.</li><li><b>Space before detail.</b> Even spacing matters more than any single beautiful letter.</li></ul><p>Draw two letters, then type them in the Custom sample next to each other: problems show in context, not alone.</p>`],
   ['Drawing', 'small', 'Readable at small sizes', () => `<p>At small sizes every pixel counts. Keep the <b>x-height</b> generous, keep <b>counters</b> (the holes in o, e, a) at least one pixel wide, and make look-alikes different:</p><pre>Il1 O0 rn m cl d 5S 8B</pre><p>The Custom sample is the place to test them. Look at the result at its real size (the 1:1 glyph in the status bar and the first line of the cascade).</p>`],
   ['Drawing', 'compose', 'Composed letters', () => `<p>Accented letters are not drawn twice. <code>é = e + acute</code> puts the acute mark, drawn once, centred above the e. Change the e and every é, è, ê, ë follows.</p><p>On a taller letter the mark rises on its own: <code>É = E + acute</code>. Faded glyphs in the left column are composed; open one to see what it is made of.</p>`],
@@ -859,7 +881,7 @@ const LECONS = [
   ['Using your font', 'export', 'Export formats', () => `<dl class="faits lexique"><dt>WOFF2</dt><dd>websites</dd><dt>TTF</dt><dd>computers, apps, Unity, GameMaker</dd><dt>BMFont</dt><dd>Godot, Phaser, LÖVE, libGDX, MonoGame</dd><dt>Arduino (.h)</dt><dd>Adafruit GFX screens: SSD1306, ST7789, ILI9341</dd><dt>BDF</dt><dd>U8g2, ESPHome, terminals, X11</dd><dt>YAFF</dt><dd>text bitmap format; monobit converts it to sixty more</dd><dt>PNG + JSON</dt><dd>sprite sheet with the place of every glyph</dd><dt>CSS</dt><dd>@font-face ready to paste</dd><dt>TXT</dt><dd>the source itself</dd></dl><p><b>Characters</b> above the list keeps only what you need: ASCII, Latin-1 or your own list. Every file shrinks to match, which matters on a microcontroller.</p><p>Each pixel island becomes one outline, so no seams appear between pixels.</p>`],
   ['Using your font', 'ecrans', 'On small screens', () => `<p>For an Arduino or ESP32 with an OLED or TFT screen, download <b>Arduino (.h)</b>. Put it next to your sketch, then:</p><pre>#include "${FICHIER}.h"\ndisplay.setFont(&amp;…);\ndisplay.setCursor(0, ${p.meta.ascent || 9});\ndisplay.print("Hello");</pre><p>The cursor is the <b>baseline</b>, ${p.meta.ascent || 9} pixels below the top of the line. Glyphs are cropped to their ink to save flash memory; keep only the characters you print (a clock needs <code>0123456789:</code>).</p><p><b>U8g2</b> converts the BDF with its <code>bdfconv</code> tool, <b>ESPHome</b> reads the BDF directly, and <b>LVGL</b> converts the TTF with <code>lv_font_conv</code>.</p>`],
   ['Using your font', 'nettete', 'Keeping it sharp', () => `<p>A pixel font is sharp only at <b>whole multiples of its height</b>. This one is ${hauteur(p)} pixels tall: use ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} or ${hauteur(p) * 4} px, never something in between.</p><p>Turn off smoothing: <code>-webkit-font-smoothing: none</code> and, for Firefox on a Mac, <code>-moz-osx-font-smoothing: grayscale</code> on the web, a <b>Nearest</b> texture filter in game engines, no antialiasing in design tools. On screens that scale the page (a phone at 2.5×), the result can still blur a little: whole sizes keep it to a minimum.</p>`],
-  ['Using your font', 'langues', 'Languages and accents', () => `<p>The Font tab measures how many characters of each language your font has, and lists the missing ones when you hover a line. To add one, use Glyph, Add glyph and type it, or its code like <code>U+00DF</code>.</p><p>Accented letters are usually one line each: <code>ü = u + dieresis</code>. Draw the mark once and compose.</p>`],
+  ['Using your font', 'langues', 'Languages and accents', () => `<p>The Font tab measures how many characters of each language your font has, from French to Greek, Russian and Vietnamese. Click a language to see the missing ones, then click one to add it, or add them all. For any other character, use Glyph, Add glyph and type it, or its code like <code>U+00DF</code>.</p><p>Accented letters are usually one line each: <code>ü = u + dieresis</code>. Draw the mark once and compose.</p>`],
   ['Working together', 'file', 'The file is the font', () => `<p>Everything you draw is written to one text file. Each glyph is a block: its name, a colon, then one row per line of pixels, <code>#</code> filled and <code>.</code> empty. Change a glyph here in the Source, or in any text editor.</p><pre>${ESC([p.lignes[p.glyphes.get('A')?.debut ?? 0], ...(p.glyphes.get('A')?.rangs || []).map((i) => p.lignes[i])].join('\n'))}</pre><p>Because the font is text, git shows exactly which glyph and which row changed, and an AI agent can read and write it.</p>`],
   ['Working together', 'changes', 'Changes and versions', () => `<p>The sheet shows what changed since the saved version: <span style="color:var(--ajout)">blue</span> pixels were added, <span style="color:var(--retrait)">orange</span> squares were removed. The Changes tab shows the same change as git will record it.</p><p>Save named versions (File, Save a version) and compare with any of them. Press <kbd>D</kbd> to switch between changes, the saved version and no marks.</p>`],
   ['Working together', 'git', 'Fonts in git', () => `<p>Keep the <code>.txt</code> in your repository. A pull request then shows the glyphs that changed, row by row, and two people drawing two glyphs never conflict. To have git name the glyph in every change:</p><pre>git config diff.hashfont.xfuncname '^([^#. ].*):$'\necho '*.txt diff=hashfont' >> .gitattributes</pre>`],
@@ -869,7 +891,7 @@ const LECONS = [
   ['Questions', 'faq-flou', 'Why does my font look blurry?', () => `<p>Almost always the size: ${hauteur(p)} px fonts must be shown at ${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3} px. Then smoothing: turn it off (see <b>Keeping it sharp</b>). In a game engine, set the texture filter to Nearest.</p>`],
   ['Questions', 'faq-licence', 'Licenses and renaming', () => `<p>If you change a font from the library, keep its license. Fonts under the SIL Open Font License may <b>reserve their name</b>: a changed version must take a new one. The library already renamed those it converted (Terminus became Limes) and says what each is based on.</p><p>The credit line to copy is on every font's page in the library. For a font you import from elsewhere, its rights are yours to check: hashfont does not.</p>`],
   ['Questions', 'faq-import', 'Bring a font in', () => `<p><b>File, Open</b> reads a hashfont <code>.txt</code>, a <b>BDF</b>, a <b>YAFF</b>, a font drawn as a <b>PNG sprite sheet</b> (give the size of one cell and the grid is laid over the image), a <b>BMFont</b> from a game engine (select the <code>.fnt</code> or <code>.xml</code> together with its PNG images), or a pixel font as <b>TTF, OTF or WOFF</b>: hashfont finds the size where every pixel of the font falls on the grid, then reads each letter back pixel by pixel.</p><p>WOFF2 cannot be read back in a browser: open the TTF or WOFF version. The original kerning of a TTF is not imported; a BMFont's kerning is. Unifont <code>.hex</code> files are converted by the library's tools.</p><p><b>File, Merge a font</b> adds the glyphs another font of the same height has and yours lacks. Nothing of yours is replaced, and a note in the file says where the new glyphs come from and under which license.</p>`],
-  ['Questions', 'faq-biblio', 'Add a font to the library', () => `<p>Send a pull request to <a href="https://github.com/TristanUlrich/hashfont-library" target="_blank" rel="noopener">hashfont-library</a> with three files in <code>fonts/&lt;name&gt;/</code>: the <code>.txt</code>, a short <code>font.json</code> and the license. Every font is checked automatically, and the license must allow sharing and changes.</p>`],
+  ['Questions', 'faq-biblio', 'Add a font to the library', () => `<p>File, Submit to the library lists what is left to fix, then downloads the <code>.txt</code> and opens a form on GitHub, where you need an account.</p><p>You can also send a pull request to <a href="https://github.com/TristanUlrich/hashfont-library" target="_blank" rel="noopener">hashfont-library</a> with three files in <code>fonts/&lt;name&gt;/</code>: the <code>.txt</code>, a short <code>font.json</code> and the license. Every font is checked automatically, and the license must allow sharing and changes.</p>`],
   ['Questions', 'faq-bug', 'Something does not work', () => `<p>Tell us on <a href="https://github.com/TristanUlrich/hashfont/issues" target="_blank" rel="noopener">GitHub</a>: what you did, what you expected, and your browser. If a font is involved, attach its <code>.txt</code> (File, Save source).</p>`],
   ['Reference', 'glossary', 'Glossary', () => `<dl class="faits lexique">${[['Advance', 'room a glyph takes in a line: width plus spacing'], ['Ascent', 'rows above the baseline'], ['Baseline', 'the line letters sit on'], ['Bitmap font', 'a font drawn with pixels, like this one'], ['Cap height', 'height of capitals'], ['Composed glyph', 'a letter built from others, like é from e and acute'], ['Counter', 'the hole inside o, e, a'], ['Descent', 'rows below the baseline'], ['Glyph', 'the drawing of one character'], ['Kerning', 'a correction of the space between two specific glyphs'], ['Mark', 'an accent drawn once and placed on letters'], ['Monospaced', 'every glyph has the same width'], ['Outline', 'the vector shape a font file stores; here, one per pixel island'], ['Side space', 'empty columns at the sides of a glyph'], ['Spacing', 'empty columns added after every glyph'], ['Stem', 'a vertical stroke, like in n or H'], ['x-height', 'height of lowercase letters such as x']].map(([t, d]) => `<dt>${t}</dt><dd>${d}</dd>`).join('')}</dl>`],
   ['Reference', 'keys', 'Keyboard shortcuts', () => $('raccourcis').querySelector('dl').outerHTML.replace('<dl>', '<dl class="faits lexique">')],
@@ -1146,10 +1168,12 @@ function zipper(fichiersZ) {
   const crc = (b) => { let c = 0xffffffff; for (const x of b) c = T[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
   const parts = [], central = []; let pos = 0;
   const enc = new TextEncoder();
+  // la date du jour au format DOS : sans elle, le Finder montre les fichiers au 31 décembre 1979 (retour de Maya)
+  const D = new Date(), heureZ = (D.getHours() << 11) | (D.getMinutes() << 5) | (D.getSeconds() >> 1), jourZ = ((D.getFullYear() - 1980) << 9) | ((D.getMonth() + 1) << 5) | D.getDate();
   for (const [nomZ, donnees] of fichiersZ) {
     const n = enc.encode(nomZ), c = crc(donnees);
-    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint32(14, c, true); h.setUint32(18, donnees.length, true); h.setUint32(22, donnees.length, true); h.setUint16(26, n.length, true);
-    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint32(16, c, true); e.setUint32(20, donnees.length, true); e.setUint32(24, donnees.length, true); e.setUint16(28, n.length, true); e.setUint32(42, pos, true);
+    const h = new DataView(new ArrayBuffer(30)); h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(10, heureZ, true); h.setUint16(12, jourZ, true); h.setUint32(14, c, true); h.setUint32(18, donnees.length, true); h.setUint32(22, donnees.length, true); h.setUint16(26, n.length, true);
+    const e = new DataView(new ArrayBuffer(46)); e.setUint32(0, 0x02014b50, true); e.setUint16(4, 20, true); e.setUint16(6, 20, true); e.setUint16(12, heureZ, true); e.setUint16(14, jourZ, true); e.setUint32(16, c, true); e.setUint32(20, donnees.length, true); e.setUint32(24, donnees.length, true); e.setUint16(28, n.length, true); e.setUint32(42, pos, true);
     parts.push(new Uint8Array(h.buffer), n, donnees); central.push(new Uint8Array(e.buffer), n);
     pos += 30 + n.length + donnees.length;
   }
@@ -1238,6 +1262,8 @@ function lignesUsage(H, A, n, nomP, zip) {
     lvgl: ['LVGL', `# LVGL converts TTF or WOFF with lv_font_conv (Node.js)\nnpx lv_font_conv --font ${n}.ttf --size ${H} --bpp 1 --no-compress \\\n  --format lvgl --range 0x20-0x7E -o ${n}.c\n\n// then:\nLV_FONT_DECLARE(${n.replace(/[^A-Za-z0-9_]/g, '_')});\nlv_obj_set_style_text_font(label, &${n.replace(/[^A-Za-z0-9_]/g, '_')}, 0);`],
     minecraft: ['Minecraft', `# ${zip ? 'Build it in the editor, Export > Minecraft' : 'Download Minecraft (.zip)'}: a resource pack\n# 1. Put ${n}-minecraft.zip in the resourcepacks folder\n#    (Options > Resource Packs > Open Pack Folder)\n# 2. Turn it on in Options > Resource Packs\n# Characters the font lacks fall back to the game's font.`],
     playdate: ['Playdate', `-- ${zip ? 'Build it in the editor, Export > Playdate' : 'Download Playdate (.zip)'}: ${n}.fnt and its table PNG\n-- put both in source/fonts/ of your project\nlocal font = playdate.graphics.font.new("fonts/${n}")\nplaydate.graphics.setFont(font)\nplaydate.graphics.drawText("Hello", 8, 8)`],
+    canva: ['Canva', `${zip ? `From the .zip: ${n}.ttf` : 'Download TrueType (.ttf).'}\n\n1. Brand > Fonts > Upload a font: ${n}.ttf\n   (Pro, Business, Teams, Education or Nonprofits account)\n2. Pick it in the font list of a text box, under Uploaded fonts.\n3. Download your design as PNG.`],
+    apps: ['Apps', `${zip ? `From the .zip: ${n}.ttf` : 'Download TrueType (.ttf).'}\n\nMac, Windows\n  Open the file and click Install: your apps list it.\n\niPhone, iPad\n  Install it with a font app from the App Store,\n  then pick it in Pages, Keynote or Word.\n\nAndroid\n  Import it inside the app you design with, if it takes fonts.`],
     ti84: ['TI-84', `# ${zip ? 'Build it in the editor, Export > TI-84 Plus CE' : 'Download TI-84 Plus CE (.fnt)'}\n# convert it with convfont (CE C toolchain), then load it with FontLibC\nconvfont -o carray -f ${n}-ti84.fnt ${n}.inc`],
     web: ['Web', `/* ${n}.woff2 next to your CSS */\n@font-face {\n  font-family: "${fam}";\n  src: url("${n}.woff2") format("woff2");\n  font-display: swap;\n}\n.pixel {\n  font-family: "${fam}", monospace;\n  font-size: ${H * 2}px;   /* whole multiples of ${H} stay sharp */\n  -webkit-font-smoothing: none;\n  -moz-osx-font-smoothing: grayscale;\n}`],
   };
@@ -1256,12 +1282,13 @@ $('exCopie').onclick = async () => { try { await navigator.clipboard.writeText($
 /* ---------- Tout redessiner ---------- */
 function etat() {
   const ch = changes();
-  $('etat').innerHTML = ch.liste.length ? `${ch.liste.length} changed, ${ch.plus ? `<i>+${ch.plus}</i>` : ''} ${ch.moins ? `<u>−${ch.moins}</u>` : ''}`.trim() : 'saved';
+  $('etat').innerHTML = ch.liste.length ? `${ch.liste.length} changed${ch.plus || ch.moins ? ',' : ''} ${ch.plus ? `<i>+${ch.plus}</i>` : ''} ${ch.moins ? `<u>−${ch.moins}</u>` : ''}`.trim() : 'saved';
   $('etat').dataset.change = ch.liste.length ? '1' : '';
   $('etat').setAttribute('aria-label', ch.liste.length ? `${ch.liste.length} glyphs changed` : 'Saved');
   $('annuler').disabled = !hist.peutAnnuler;
   $('retablir').disabled = !hist.peutRetablir;
   document.title = `${ch.liste.length ? '● ' : ''}${FICHIER}.txt · hashfont`;
+  poDessiner();
 }
 let attenteApercu = false;
 function rendre(quoi = 'tout') {
@@ -1276,7 +1303,10 @@ function rendre(quoi = 'tout') {
 
 /* ---------- Clavier, fichiers ---------- */
 const ORDRE = () => tousLesNoms();
+// une fenêtre est posée sur l'éditeur : ses touches ne dessinent pas derrière
+const fenetre = () => [...document.querySelectorAll('.voile')].findLast((x) => x.checkVisibility());
 addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' && fenetre()) return;
   const dansChamp = e.target.closest('input, textarea');
   if ((e.metaKey || e.ctrlKey) && (e.key.toLowerCase() === 'k' || (e.shiftKey && e.key.toLowerCase() === 'p'))) { e.preventDefault(); palette(); return; }
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !dansChamp) { e.preventDefault(); annulerRetablir(e.shiftKey ? 1 : -1); return; }
@@ -1312,7 +1342,8 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'y') { basculerSymetrie(); return; }
   if (e.key === '/') { e.preventDefault(); MISE.gR = false; appliquerMise(); $('chercher').focus(); return; }
-  const o = { p: 'crayon', e: 'gomme', l: 'ligne', b: 'cadre', f: 'seau', m: 'selection' }[k];
+  // B, U et G comme dans Aseprite et Photoshop ; P et F restent
+  const o = { p: 'crayon', b: 'crayon', e: 'gomme', l: 'ligne', u: 'cadre', f: 'seau', g: 'seau', m: 'selection' }[k];
   if (o) { choisirOutil(o); return; }
   if (k === '[' || k === ']') { const L = ORDRE(); const i = L.indexOf(nom); choisir(L[(i + (k === ']' ? 1 : -1) + L.length) % L.length]); return; }
   if (k === 'd') { const ordre = ['diff', 'avant', 'off']; vue = ordre[(ordre.indexOf(vue) + 1) % 3]; vues(); feuille(); }
@@ -1336,6 +1367,27 @@ $('annuler').onclick = () => annulerRetablir(-1);
 $('retablir').onclick = () => annulerRetablir(1);
 $('fermerR').onclick = () => { $('raccourcis').hidden = true; };
 $('raccourcis').onclick = (e) => { if (e.target === $('raccourcis')) $('raccourcis').hidden = true; };
+/* Avant de fermer un onglet qui a des changements : on demande (rien ne se perd sans le vouloir).
+ * Vrai = on peut fermer. `n` = glyphes changés, connu seulement pour l'onglet ouvert. */
+function fermerOk(fichier, t, b, n) {
+  if (!t || t === b) return Promise.resolve(true);
+  return demanderFermer(`Close ${fichier}.txt?`, 'Close', 'Save .txt, then close', fichier, t, n);
+}
+function demanderFermer(titre, oui, garder, fichier, t, n) {
+  return new Promise((ok) => {
+    const v_ = document.createElement('div');
+    v_.className = 'voile';
+    v_.innerHTML = `<form class="carte-q" role="dialog" aria-label="${ESC(titre)}"><h2>${ESC(titre)}</h2>${n ? `<p>${n} changed glyph${n > 1 ? 's' : ''}.</p>` : ''}<div class="n-actions"><button type="button" class="btn" data-r="non">Cancel</button><button type="button" class="btn" data-r="oui">${oui}</button><button class="btn plein" type="submit">${garder}</button></div></form>`;
+    document.body.append(v_);
+    const fin = (r) => { v_.remove(); ok(r); };
+    v_.querySelector('form').onsubmit = (e) => { e.preventDefault(); telecharger(`${fichier}.txt`, t); fin(true); };
+    v_.querySelector('[data-r="non"]').onclick = () => fin(false);
+    v_.querySelector('[data-r="oui"]').onclick = () => fin(true);
+    v_.onclick = (e) => { if (e.target === v_) fin(false); };
+    v_.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); fin(false); } });
+    v_.querySelector('[type=submit]').focus();
+  });
+}
 async function ouvrirFichier(f, tous = [f]) {
   // BMFont : le .fnt (texte ou XML) et ses images PNG, choisis ou déposés ensemble
   const fnt = tous.find((x) => /\.fnt$/i.test(x.name)) || (tous.length > 1 && tous.find((x) => /\.xml$/i.test(x.name)));
@@ -1489,6 +1541,7 @@ const MENUS = [
     ['Rename file…', '', () => renommerFichier()],
     ['Save a version…', '', () => enregistrerVersion()],
     ['Copy share link', '', () => partager()],
+    ['Submit to the library…', '', () => proposer()],
     '-',
     ['Open from the library…', '', () => { location.hash = '#library'; }],
     ['Place reference image…', '', () => placerReference()],
@@ -1513,7 +1566,7 @@ const MENUS = [
     '-',
     ['Command palette…', MOD + 'K', () => palette()],
     '-',
-    ['Accept all changes', '', () => { base = texte; pb = lire(base); garderTexte('base', base); rendre('tout'); }],
+    ['Accept all changes', '', accepterTout],
   ]],
   ['Glyph', [
     ['Previous glyph', '[', () => aller(-1)],
@@ -1739,19 +1792,73 @@ function demander(titre, valeur = '', aide = '') {
 }
 function dire(msg) {
   let t = document.querySelector('.toast');
-  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  if (!t) { t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.onclick = () => { t.hidden = true; }; document.body.append(t); }
   t.textContent = msg; t.hidden = false;
-  clearTimeout(dire._t); dire._t = setTimeout(() => { t.hidden = true; }, Math.max(2600, msg.length * 55));
+  // un toucher le ferme ; jamais plus de 6 s, il cachait la ligne Godot de l'export (retour de Maya)
+  clearTimeout(dire._t); dire._t = setTimeout(() => { t.hidden = true; }, Math.min(6000, Math.max(2600, msg.length * 45)));
 }
+
+/* Proposer sa police à la bibliothèque : le formulaire GitHub s'ouvre rempli, le .txt se télécharge pour y être déposé.
+ * Ce qui la ferait refuser (tools/check-submission.mjs de la bibliothèque) se dit avant. */
+const LICENCES_LIBRES = ['OFL-1.1', 'CC0-1.0', 'CC-BY-4.0', 'MIT'];
+function proposer() {
+  const m = p.meta, plat = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''), erreurs = controlerMemo().filter((c) => c.niveau === 'error').length;
+  const vides = [...p.glyphes.keys()].filter((n) => n !== 'space' && [...n].length === 1 && /\S/u.test(n) && !grille(p, n).join('').includes('#')).length;
+  const bloque = [
+    (!m.name || /^untitled$/i.test(m.name)) && ['police', 'Give the font a name'],
+    m.name && biblio?.fonts?.some((f) => plat(f.name) === plat(m.name) || plat(f.family) === plat(m.name)) && ['police', `${m.name} is already in the library`],
+    !m.author && ['police', 'Write your name as the author'],
+    !LICENCES_LIBRES.includes(m.license) && ['police', `Pick a license: ${LICENCES_LIBRES.join(', ')}`],
+    erreurs && ['controle', `Fix ${erreurs} error${erreurs > 1 ? 's' : ''}`],
+    vides && ['controle', `Draw or delete ${vides} empty glyph${vides > 1 ? 's' : ''}`],
+  ].filter(Boolean);
+  const v_ = document.createElement('div'); v_.className = 'voile';
+  v_.innerHTML = `<form class="carte-q" role="dialog" aria-label="Submit to the library"><h2>Submit ${ESC(m.name || 'this font')} to the library</h2>${bloque.length
+    ? `<div class="pr-l">${bloque.map(([o, t]) => `<button type="button" class="pr-b" data-o="${o}"><span>${ESC(t)}</span></button>`).join('')}</div>`
+    : `<p>By ${ESC(m.author)}, under ${ESC(m.license)}. Drop ${ESC(FICHIER)}.txt into the form that opens. It needs a GitHub account.</p>`}<div class="n-actions"><button type="button" class="btn" data-r="non">Cancel</button>${bloque.length ? '' : '<button class="btn plein" type="submit">Download and open the form</button>'}</div></form>`;
+  document.body.append(v_);
+  const fin = () => v_.remove();
+  v_.querySelector('[data-r]').onclick = fin; v_.onclick = (e) => { if (e.target === v_) fin(); };
+  v_.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Escape') fin(); });
+  v_.querySelectorAll('[data-o]').forEach((b) => b.onclick = () => { fin(); MISE.dR = false; appliquerMise(); onglet = b.dataset.o; inspecteur(); });
+  v_.querySelector('form').onsubmit = (e) => {
+    e.preventDefault(); if (bloque.length) return;
+    telecharger(`${FICHIER}.txt`, texte);
+    open('https://github.com/TristanUlrich/hashfont-library/issues/new?' + new URLSearchParams({ template: 'submit-your-font.yml', title: `Font: ${m.name}`, name: m.name, author: m.author, license: m.license }), '_blank', 'noopener');
+    fin();
+  };
+  (v_.querySelector('[type=submit]') || v_.querySelector('[data-o]')).focus();
+}
+
+// Tab tourne dans la fenêtre ouverte, quelle qu'elle soit : dehors, Échap ne la fermait plus
+addEventListener('keydown', (e) => {
+  const v_ = e.key === 'Tab' && fenetre();
+  if (!v_) return;
+  const L = [...v_.querySelectorAll('button, input, select, textarea, a[href], [tabindex="0"]')].filter((x) => !x.disabled && x.checkVisibility());
+  const i = L.indexOf(document.activeElement), but = i < 0 ? L[0] : e.shiftKey ? i === 0 && L.at(-1) : i === L.length - 1 && L[0];
+  if (but) { e.preventDefault(); but.focus(); }
+}, true);
 
 /* ---------- Lettres : ajouter, dupliquer, renommer, supprimer ---------- */
 const nomDeSaisie = (x) => { x = (x || '').trim(); if (!x) return null; if (/^u\+[0-9a-f]{4,6}$/i.test(x)) return String.fromCodePoint(parseInt(x.slice(2), 16)); return x === ' ' ? 'space' : x; };
 async function ajouter() {
   const n = nomDeSaisie(await demander('Add a glyph', '', 'Type the character (ß, ¿, →), its code (U+00DF), or a name for a part (bar, dot).'));
   if (!n) return;
-  const t = ajouterGlyphe(p, n);
-  if (!t) { dire(`"${n}" is already in the font.`); return; }
-  nom = n; changer(t);
+  if (!creerLettre(n)) dire(`"${n}" is already in the font.`);
+}
+// Ś se fait avec S et acute s'ils sont dessinés ; sinon la lettre arrive vide, à dessiner
+function creerLettre(n) {
+  const c = lettreComposee(p, n), t = c ? c.texte : ajouterGlyphe(p, n);
+  if (!t) return false;
+  nom = n; changer(t); dire(c ? `${n} = ${c.de}` : `${n} added. Draw it on the sheet.`);
+  return true;
+}
+function creerLettres(L) {
+  let q = p, t = texte, faits = 0;
+  for (const ch of L) { const n = ch === ' ' ? 'space' : ch, c = lettreComposee(q, n), u = c ? c.texte : ajouterGlyphe(q, n); if (!u) continue; if (c) faits++; t = u; q = lire(t); }
+  const vides = L.length - faits, premier = L.find((n) => q.glyphes.has(n) && !p.glyphes.has(n));
+  if (premier) nom = premier;
+  changer(t); dire([faits && `${faits} composed`, vides && `${vides} to draw`].filter(Boolean).join(', ') + '.');
 }
 async function dupliquer() {
   const n = nomDeSaisie(await demander(`Duplicate ${nom} as`, '', 'The new glyph starts as a copy you can change.'));
@@ -1923,6 +2030,26 @@ const policeBi = async (f, complet = false) => {
   if (!biPolices.has(cle)) biPolices.set(cle, texteBi(f, complet).then(lire));
   return biPolices.get(cle);
 };
+/* Une très grande police (Unifont : 14 Mo), lue au fil de l'eau et seulement jusqu'aux signes cherchés, presque
+ * toujours au début du fichier. Au-delà de 2,5 millions de caractères on renonce : la carte garde son aperçu habituel. */
+const debutsBi = new Map();
+function policeAvecBi(f, signes) {
+  const cle = f.slug + '|' + signes;
+  if (!debutsBi.has(cle)) debutsBi.set(cle, (async () => {
+    const r = await fetch(BIBLIO + f.file); if (!r.ok) throw new Error(r.status);
+    const lect = r.body.getReader(), dec = new TextDecoder(), noms = [...new Set([...signes].filter((c) => c.trim()))];
+    let t = '';
+    for (;;) {
+      const { done, value } = await lect.read();
+      t += done ? '' : dec.decode(value, { stream: true });
+      const ou = noms.map((c) => Math.max(t.indexOf(`\n${c}:`), t.indexOf(`\n${c} =`)));
+      const fin = done ? t.length : ou.includes(-1) ? -1 : t.indexOf('\n\n', Math.max(...ou) + 1);
+      if (fin >= 0) { lect.cancel().catch(() => {}); return lire(t.slice(0, fin)); }
+      if (t.length > 2.5e6) { lect.cancel().catch(() => {}); return null; }
+    }
+  })());
+  return debutsBi.get(cle);
+}
 const ICO_BI = {
   bas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
   dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 19h14"/></svg>',
@@ -1937,10 +2064,11 @@ const ICO_BI = {
 new IntersectionObserver(([e]) => document.body.classList.toggle('en-biblio', e.isIntersecting), { rootMargin: '0px 0px -40% 0px' }).observe($('library'));
 
 async function chargerBiblio() {
+  const mesures = fetch(BIBLIO + 'files/mesures.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})); // en même temps que l'index
   try { biblio = await (window.__depart?.biblio || null); if (!biblio) { const r = await fetch(BIBLIO + 'index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; biblio = await r.json(); } }
   catch { $('biListe').innerHTML = `<p class="bi-vide-t">${navigator.onLine === false ? 'You are offline. The library needs a connection; your own fonts still work.' : 'The library could not load. Check your connection and reload the page.'}</p>`; return; }
   // the measures the collections need (characters per 128-pixel line, digits of one width)
-  mesuresBi = await fetch(BIBLIO + 'files/mesures.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  mesuresBi = await mesures;
   const parNom = new Map();
   for (const f of biblio.fonts) {
     const n = f.family || f.name;
@@ -2010,6 +2138,8 @@ function lireEtatBi() {
   if (q.get('view') === 'grille') biVue = 'grille';
   if (ECHELLES_BI[q.get('size')]) echelleBi = q.get('size');
   if (q.has('text')) $('biTexte').value = q.get('text'); else if (ESSAIS_BI[q.get('sample')]) biEssai = q.get('sample');
+  // « Preview them all with your own text » (site de la bibliothèque) mène à #library?text= : le champ doit se voir, même sur téléphone (retour de Lucía)
+  if (q.has('text')) { $('library').classList.add('reglages-ouverts'); $('biReglages').setAttribute('aria-expanded', true); if (!q.get('text')) setTimeout(() => $('biTexte').focus({ preventScroll: true }), 0); }
   return true;
 }
 function presseBi(box, b) { box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b)); }
@@ -2027,7 +2157,13 @@ function essaiPour(fam, q2, texte) {
   for (const [sc, t] of [...ECRITURES_BI].sort((a, b) => (b[0] === voulu) - (a[0] === voulu))) if (fam.scripts.has(sc) && absentsBi(q2, t) < 0.3) return t;
   return choisi;
 }
-const essaiBi = (fam, q2) => essaiPour(fam, q2, $('biTexte').value);
+// le signe cherché ouvre l'aperçu, si la police lue l'a (seul si la phrase d'essai manque, et en hébreu et en arabe : la ligne s'y lit à l'envers)
+const essaiBi = (fam, q2) => {
+  const t = $('biTexte').value, s2 = signesBi();
+  if (t || !s2 || absentsBi(q2, s2)) return essaiPour(fam, q2, t);
+  const suite = ESSAIS_BI[biEssai][1];
+  return /[\u0590-\u08ff]/.test(s2) || absentsBi(q2, suite) > 0.1 ? s2 : `${s2} ${suite}`;
+};
 const visuelBi = (t) => (/[\u0590-\u08ff]/.test(t) ? t.split('\n').map((l) => [...l].reverse().join('')).join('\n') : t);
 
 /* Une ou plusieurs lignes de texte à une hauteur de capitale donnée (en points CSS), coupées
@@ -2056,12 +2192,12 @@ const LICENCES_BI = [['libre', 'No conditions (CC0, public domain, 0BSD, WTFPL)'
 const groupeLicBi = (l) => (['CC0-1.0', 'Public domain', '0BSD', 'WTFPL'].includes(l) ? 'libre' : l === 'OFL-1.1' ? 'ofl' : /^(MIT|BSD-|HPND)/.test(l) ? 'mit' : l === 'CC-BY-4.0' ? 'ccby' : l === 'CC-BY-SA-4.0' ? 'ccbysa' : 'autre');
 /* « Has every character » : les caractères de chaque police (files/chars.json, chargé au premier
  * usage) ; une famille reste si un de ses styles dessine tous les caractères du texte d'essai. */
-let charsBi = null, charsBiP = null, mesuresBi = {};
+let charsBi = null, charsBiP = null, charsBiFini = false, mesuresBi = {};
 // a style passes a collection by its rule in core/collections.js
 const dansBi = (id, f) => !!COLLECTIONS.find((C) => C.id === id)?.garde(f, mesuresBi[f.slug]);
 const ensemblesBi = new Map();
 function chargerCharsBi() {
-  return (charsBiP ||= fetch(BIBLIO + 'files/chars.json').then((r) => (r.ok ? r.json() : null)).then((j) => { charsBi = j; rangsBiblio(); }).catch(() => {}));
+  return (charsBiP ||= fetch(BIBLIO + 'files/chars.json').then((r) => (r.ok ? r.json() : null)).then((j) => { charsBi = j; }).catch(() => {}).then(() => { charsBiFini = true; rangsBiblio(); }));
 }
 function couvreBi(slug, cps) {
   const i = charsBi?.fonts[slug]; if (i == null) return false;
@@ -2069,7 +2205,7 @@ function couvreBi(slug, cps) {
   const R = ensemblesBi.get(i);
   return cps.every((c) => { let lo = 0, hi = R.length - 1; while (lo <= hi) { const m = (lo + hi) >> 1; if (c < R[m][0]) hi = m - 1; else if (c > R[m][1]) lo = m + 1; else return true; } return false; });
 }
-const caracteresBi = () => [...new Set([...$('biTexte').value].map((c) => c.codePointAt(0)).filter((c) => c > 32 && !(c >= 0xfe00 && c <= 0xfe0f)))];
+const caracteresBi = (t = $('biTexte').value) => [...new Set([...t].map((c) => c.codePointAt(0)).filter((c) => c > 32 && !(c >= 0xfe00 && c <= 0xfe0f)))];
 const FILTRES_BI = [
   { cle: 'pour', titre: 'Made for', tous: 'Anything', options: () => COLLECTIONS.map((C) => [C.id, C.titre]), garde: (fam, v2) => fam.variantes.some((f) => dansBi(v2, f)) },
   { cle: 'style', titre: 'Style', tous: 'Any style', options: () => Object.keys(STYLES_BI).map((k) => [k, STYLES_BI[k]]), garde: (fam, v2) => (v2 === 'italic' ? fam.variantes.some((f) => f.italic) : fam.tags.has(v2)) },
@@ -2080,13 +2216,23 @@ const FILTRES_BI = [
   { cle: 'chasse', titre: 'Spacing', tous: 'Any spacing', options: () => [['mono', 'Monospace'], ['prop', 'Proportional']], garde: (fam, v2) => (v2 === 'mono' ? fam.mono : !fam.mono) },
   { cle: 'licence', titre: 'License', tous: 'Any license', options: () => LICENCES_BI, garde: (fam, v2) => fam.variantes.some((f) => groupeLicBi(f.license) === v2) },
 ];
+// « ° », « →♥ » ou « U+00B0 » dans la recherche : les polices qui dessinent ces signes ; avec une lettre simple ou un chiffre, c'est un nom
+function signesBi() {
+  const q = $('biCherche').value.trim().normalize('NFC'), u = q.match(/^u\+([0-9a-f]{4,6})$/i);
+  if (u && parseInt(u[1], 16) <= 0x10ffff) return String.fromCodePoint(parseInt(u[1], 16));
+  return /[a-z0-9]/i.test(q) ? '' : q;
+}
+const signesOkBi = (f, signes) => !!charsBi && couvreBi(f.slug, caracteresBi(signes));
 const chercheBi = (fam, q) => !q || [fam.nom, fam.auteur, fam.licence, ...fam.tags, ...fam.scripts, ...fam.variantes.map((f) => `${f.name} ${f.based_on?.name || ''}`)].join(' ').toLowerCase().includes(q);
 function passeBi(fam, sauf) {
   const q = $('biCherche').value.trim().toLowerCase();
   if (biFiltre.favoris && !favorisBi.has(fam.nom)) return false;
   if (biFiltre.comme && !procheDe(biFiltre.comme).has(fam.nom)) return false;
   if (biFiltre.contient && charsBi) { const cps = caracteresBi(); if (cps.length && !fam.variantes.some((f) => couvreBi(f.slug, cps))) return false; }
-  return chercheBi(fam, q) && FILTRES_BI.every((F) => F.cle === sauf || !biFiltre[F.cle] || F.garde(fam, biFiltre[F.cle]));
+  const signes = signesBi();
+  // le temps que la liste des caractères arrive, rien n'est écarté
+  const trouve = chercheBi(fam, q) || (!!signes && (!charsBiFini || fam.variantes.some((f) => signesOkBi(f, signes))));
+  return trouve && FILTRES_BI.every((F) => F.cle === sauf || !biFiltre[F.cle] || F.garde(fam, biFiltre[F.cle]));
 }
 // « ressemble à » : la famille elle-même, puis les familles de ses six voisins, dans cet ordre
 function procheDe(slug) {
@@ -2232,17 +2378,37 @@ function cartesPourBi() {
       try {
         const q2 = await policeBi(f, true), cvs = [...b.querySelectorAll('.bi-pour-f canvas')];
         ajusterBi(v2.firstChild, q2, C.exemple, v2.clientWidth, v2.clientHeight, 20, 1);
-        // chaque feuille : jamais plus haute que celle de devant, et seulement une police qui sait écrire la phrase
-        let haut = 11, i = 0;
-        for (const g of autres) {
-          if (i >= cvs.length) break;
-          const q = await policeBi(g, true).catch(() => null); if (!q || poser(q, C.exemple).cases.some((c) => c.absent)) continue;
-          const cv = cvs[i], W = cv.parentElement.clientWidth - 28, d = window.devicePixelRatio || 1;
-          let pp = Math.max(1, Math.floor((haut * d) / hauteur(q)));
-          while (pp > 1 && Math.ceil(poser(q, C.exemple).largeur * pp / d) > W) pp--;
-          if (hauteur(q) * pp / d > haut || poser(q, C.exemple).largeur * pp / d > W) continue;
-          ligneBi(cv, q, C.exemple, W, 0, 1, 0.15, pp / d); haut = Math.max(4, hauteur(q) * pp / d - 1); i++;
+        // chaque feuille vise sa taille (12, 10,5 puis 9 px à l'écran), avec une police d'un autre auteur et si
+        // possible d'un autre style ; ordre mélangé de façon stable pour que chaque collection varie
+        const d = window.devicePixelRatio || 1, cibles = [12, 10.5, 9], W = cvs[0].parentElement.clientWidth - 28;
+        const melange = (x) => { let h = 7; for (const c of C.id + x) h = (Math.imul(h, 31) + c.charCodeAt(0)) | 0; return h; };
+        const tri = autres.slice().sort((a2, b2) => melange(a2.slug) - melange(b2.slug));
+        const lues = new Map(), pris = [], auteurs = new Set(), styles = new Set();
+        const essayer = async (g, cible, min) => {
+          let pp = Math.floor((cible * d) / (g.height || 99));
+          if (pp < 1) return null;
+          if (!lues.has(g.slug)) lues.set(g.slug, await policeBi(g, true).catch(() => null));
+          const q = lues.get(g.slug); if (!q) return null;
+          const lay = poser(q, C.exemple); if (lay.cases.some((c) => c.absent)) return null;
+          pp = Math.floor((cible * d) / hauteur(q));
+          while (pp > 1 && lay.largeur * pp / d > W) pp--;
+          const h = hauteur(q) * pp / d;
+          return pp >= 1 && h >= min && lay.largeur * pp / d <= W ? { q, t: pp / d, h } : null;
+        };
+        // dernier recours, le même auteur (Old PCs : presque toutes les polices viennent de VileR)
+        // et, sur un écran ordinaire où un pixel ne se coupe pas en deux, jusqu'à 14 px : la hauteur visible d'une feuille
+        for (const [min, varie, memeAuteur, haut] of [[cibles[0] - 2.5, true], [cibles[0] - 2.5, false], [7, false], [7, false, true], [7, false, true, 14]]) {
+          for (const g of tri) {
+            if (pris.length >= cvs.length) break;
+            const style = (g['weight-class'] || '') + '/' + (g['width-class'] || '');
+            if (pris.some((x) => x.g === g || (x.g.family || x.g.name) === (g.family || g.name)) || (!memeAuteur && auteurs.has(g.author)) || (varie && styles.has(style))) continue;
+            const r = await essayer(g, haut || cibles[pris.length], Math.min(min, cibles[pris.length] - 2.5));
+            if (r) { pris.push({ g, ...r }); auteurs.add(g.author); styles.add(style); }
+          }
         }
+        pris.sort((x, y) => y.h - x.h);
+        pris.forEach((r, k) => ligneBi(cvs[k], r.q, C.exemple, W, 0, 1, 0.15, r.t));
+        const i = pris.length;
         cvs.slice(i).forEach((cv) => { cv.style.display = 'none'; });
       } catch {}
     };
@@ -2251,6 +2417,7 @@ function cartesPourBi() {
 }
 const vuPourBi = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting && e.target.clientWidth > 40) { vuPourBi.unobserve(e.target); suivreBi(e.target._dessin()); } }));
 function rangsBiblio() {
+  if (biblio && signesBi() && !charsBiFini) chargerCharsBi();
   if (!biblio) return;
   cartesPourBi();
   if ($('biPour')) $('biPour').hidden = Object.values(biFiltre).some(Boolean) || !!$('biCherche').value.trim();
@@ -2274,20 +2441,23 @@ function rangsBiblio() {
   // the preview keeps the same height whatever the style picked: the card never jumps
   box.style.setProperty('--cap', ECHELLES_BI[echelleBi][1] + 'px'); box.style.setProperty('--lignes', echelleBi === 'l' || biVue === 'grille' ? 2 : 1);
   if (!L.length) {
-    box.innerHTML = `<div class="bi-vide"><p>${biFiltre.contient && caracteresBi().length ? 'No font draws every character of your text with these filters. Remove a character or a filter.' : 'No font matches. Try another word or fewer filters.'}</p><button class="btn" id="biRaz">Clear all</button></div>`;
+    box.innerHTML = `<div class="bi-vide"><p>${(biFiltre.contient && caracteresBi().length) || signesBi() ? 'No font draws every character of your text with these filters. Remove a character or a filter.' : 'No font matches. Try another word or fewer filters.'}</p><button class="btn" id="biRaz">Clear all</button></div>`;
     $('biRaz').onclick = effacerBi;
     return;
   }
   // les cartes déjà construites sont gardées et seulement réordonnées : un filtre ne redessine rien
   ecrireEtatBi();
-  const cleCarte = biVue + '|' + (biFiltre.taille || '') + '|' + (biFiltre.pour || '') + '|' + echelleBi;
+  const B = biFiltre, signes = charsBi ? signesBi() : '', proches = B.comme && [B.comme, ...(biblio.fonts.find((x) => x.slug === B.comme)?.similar || [])];
+  const reglesBi = [B.taille && ((f) => seauBi(f.height) === B.taille), B.pour && ((f) => dansBi(B.pour, f)), B.graisse && ((f) => f['weight-class'] === B.graisse), B.largeur && ((f) => f['width-class'] === B.largeur),
+    B.style === 'italic' && ((f) => f.italic), B.licence && ((f) => groupeLicBi(f.license) === B.licence), proches && ((f) => proches.includes(f.slug)), signes && ((f) => signesOkBi(f, signes))].filter(Boolean);
+  const cleCarte = [biVue, echelleBi, B.taille, B.pour, B.graisse, B.largeur, B.style === 'italic', B.licence, B.comme, signes].join('|');
   const garder = [];
   for (const fam of L) {
     const deja = cartesBi.get(fam);
     if (deja && deja._cle === cleCarte) { garder.push(deja); if (!deja._fait) vuBi.observe(deja); continue; }
-    if (biFiltre.taille && seauBi(fam.variantes[fam.choix].height) !== biFiltre.taille) fam.choix = Math.max(0, fam.variantes.findIndex((f) => seauBi(f.height) === biFiltre.taille));
-    // in a collection, the card shows a style that passes its rule (Spleen 5x8 for small screens)
-    if (biFiltre.pour && !dansBi(biFiltre.pour, fam.variantes[fam.choix])) fam.choix = Math.max(0, fam.variantes.findIndex((f) => dansBi(biFiltre.pour, f) && (!biFiltre.taille || seauBi(f.height) === biFiltre.taille)));
+    // the card shows the style that answers the most filters: the bold one under Bold, Spleen 5x8 for small screens, Clean 6x10 next to Cozette
+    const notes = fam.variantes.map((f) => reglesBi.filter((r) => r(f)).length), mieux = Math.max(...notes);
+    if (notes[fam.choix] < mieux) fam.choix = notes.indexOf(mieux);
     const n = fam.variantes.length;
     const f0 = () => fam.variantes[fam.choix];
     const c = document.createElement('article');
@@ -2306,7 +2476,10 @@ function rangsBiblio() {
       <div class="bi-act"><button class="ico bi-etoile" data-a="favori" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}" data-astuce="Star|Keep it in your favorites, in this browser.">${ICO_BI.etoile}</button><button class="ico" data-a="pareil" aria-label="Fonts that look like ${ESC(fam.nom)}" data-astuce="Look-alikes|Show the fonts that look the most like this one, measured on their pixels.">${ICO_BI.pareil}</button><button class="ico bi-comp" data-a="comparer" aria-pressed="${panierBi.includes(f0().slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts side by side.">${ICO_BI.comparer}</button><button class="btn" data-a="ouvrir">Open in editor</button><button class="ico" data-a="ttf" aria-label="Download ${ESC(fam.nom)} as TTF" data-astuce="Download TTF|The style shown, as a font file to install or use on the web.">${ICO_BI.dl}</button></div>`;
     c._dessin = async () => {
       c._fait = true;
-      const q2 = await policeBi(f0());
+      let q2 = await policeBi(f0());
+      // l'extrait d'une police n'a que les lettres courantes : pour montrer un € ou un →, on lit la police entière, ou son début si elle est très grande
+      const tape = $('biTexte').value, voulus = tape || signesBi();
+      if (absentsBi(q2, voulus)) q2 = (f0().glyphs <= 3000 ? await policeBi(f0(), true) : !tape && signesOkBi(f0(), voulus) && await policeAvecBi(f0(), voulus).catch(() => null)) || q2;
       const grille2 = biVue === 'grille', tel = innerWidth < 700;
       const [cNom, cEssai] = ECHELLES_BI[echelleBi];
       // le nom dans sa police s'il s'y écrit en entier ; sinon il reste en lettres de l'interface
@@ -2319,7 +2492,7 @@ function rangsBiblio() {
     c.querySelector('[data-a="ouvrir"]').onclick = (e) => { e.stopPropagation(); ouvrirDansEditeur(f0()); };
     c.querySelector('[data-a="favori"]').onclick = (e) => { e.stopPropagation(); basculerFavori(fam.nom); const on = favorisBi.has(fam.nom); e.currentTarget.setAttribute('aria-pressed', on); menusBi(); dire(on ? `${fam.nom} starred. ${favorisBi.size} in Favorites, kept in this browser.` : `${fam.nom} removed from Favorites.`); };
     c.querySelector('[data-a="comparer"]').onclick = (e) => { e.stopPropagation(); comparerBi(f0().slug); };
-    c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
+    c.querySelector('[data-a="pareil"]').onclick = (e) => { e.stopPropagation(); biFiltre.comme = f0().slug; $('biCherche').value = ''; rangsBiblio(); scrollTo({ top: 0, behavior: 'smooth' }); };
     // a big font takes a few seconds to arrive: the button says it is working
     c.querySelector('[data-a="ttf"]').onclick = async (e) => { e.stopPropagation(); const b = e.currentTarget; if (b.getAttribute('aria-busy') === 'true') return; b.setAttribute('aria-busy', 'true'); try { const pret = await fichierBi(f0(), 'ttf'); if (!pret) await patienceBi(f0()); telecharger(f0().slug + '.ttf', pret || (await exporter(await policeBi(f0(), true), brotliNav)).ttf, 'font/ttf'); } finally { b.removeAttribute('aria-busy'); } };
     c.onclick = (e) => { if (e.target.closest('a')) return; location.hash = '#font/' + f0().slug; };
@@ -2767,8 +2940,9 @@ function appliquerTheme(t) {
 function redessinerTheme() {
   const sombre = getComputedStyle(document.documentElement).colorScheme === 'dark';
   document.querySelector('meta[name="theme-color"]').content = sombre ? '#121316' : '#fbfbf9';
-  feuilleCv.C = null; feuilleCv.cle = null; cleColonne = ''; cleOnglets = '';
+  feuilleCv.C = null; feuilleCv.cle = null; cleColonne = ''; cleOnglets = ''; poCle = '';
   rendre('tout');
+  if (typeof poDessiner === 'function') poDessiner();
   if (typeof redessinerBiblio === 'function') redessinerBiblio();
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (!document.documentElement.dataset.theme) redessinerTheme(); });
@@ -2877,15 +3051,198 @@ function styler(k) {
   if (r.erreur) return dire(r.erreur);
   changer(r.texte); dire(`${r.nom}. Export it as its own font, or undo to go back.`);
 }
-function ouvrirTexte(t, nomF) {
+async function ouvrirTexte(t, nomF) {
+  if (!direct) return poNouvel(t, nomF);
+  // `hashfont edit` écrit dans un fichier du disque : on demande, et annuler ramène la police
+  if (!(await demanderFermer(`Replace the font in ${FICHIER}.txt?`, 'Replace', 'Save a copy, then replace', `${FICHIER}-copy`, texte))) return;
+  const q = lire(t); nom = q.glyphes.has('a') ? 'a' : [...q.glyphes.keys()][0]; feuilleCv.cle = null;
+  changer(t);
+}
+function chargerTexte(t, nomF, tb = t) {
   const q = lire(t);
-  base = t; pb = q; hist = historique(t); garderTexte('base', t);
+  base = tb; pb = tb === t ? q : lire(tb); hist = historique(t); garderTexte('base', tb);
   $('nomFichier').textContent = nomF;
   FICHIER = nomF.replace(/\.txt$/i, '').replace(/[^\w .()-]/g, '_').slice(0, 80) || 'font'; stock.ecrire('pp.fichier', FICHIER);
   nom = q.glyphes.has('a') ? 'a' : [...q.glyphes.keys()][0];
   feuilleCv.cle = null;
   changer(t, { garder: false });
 }
+
+/* ---------- Onglets : chaque police ouverte garde sa place ----------
+ * Chaque police est écrite dans IndexedDB sous « onglet:<id> » ({ texte, base }), 400 ms après chaque
+ * changement. pp.texte garde en plus, tout de suite, la dernière police touchée, et pp.texteDe dit de quel
+ * onglet elle vient : deux fenêtres ouvertes ne peuvent plus écraser la police l'une de l'autre. La liste
+ * est dans pp.onglets. En direct avec un fichier sur le disque : pas d'onglets. */
+let poListe = [], poIci = null;
+const poPolices = new Map(); // id -> police lue, pour dessiner les noms
+const poHist = new Map(); // id -> son historique : annuler marche encore quand on revient sur l'onglet
+const poGlyphes = new Map(); // id -> le glyphe qu'on y dessinait
+const poFermes = new Set(); // fermés ici : l'autre fenêtre ne les fait pas revenir
+const poIciO = () => poListe.find((o) => o.id === poIci);
+const poNouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function poLue() { try { const o = JSON.parse(stock.lire('pp.onglets') || 'null'); return Array.isArray(o?.liste) ? o : null; } catch { return null; } }
+function poGarder() {
+  const o = poIciO(); if (o) o.fichier = FICHIER;
+  // les onglets ouverts entre-temps dans une autre fenêtre restent dans la liste
+  for (const x of poLue()?.liste || []) if (!poFermes.has(x.id) && !poListe.some((y) => y.id === x.id)) { poListe.push(x); poLire(x.id); }
+  stock.ecrire('pp.onglets', JSON.stringify({ ici: poIci, liste: poListe }));
+  try { sessionStorage.setItem('hashfont.ici', poIci); } catch {}
+}
+function poSuivre() {
+  if (direct || !poIci) return;
+  stock.ecrire('pp.texteDe', poIci); // avant pp.texte : l'autre fenêtre lit les deux
+  plusTardIdb('onglet:' + poIci, { texte, base });
+}
+async function poLire(id) {
+  const d = await IDB.lire('onglet:' + id), o = poListe.find((x) => x.id === id);
+  if (!d || !o) return !!d;
+  o.change = d.texte !== d.base; poPolices.set(id, lire(d.texte)); poCle = '';
+  return true;
+}
+// la base du navigateur peut se bloquer : passé 4 s, on ouvre sans elle, avec la dernière police touchée
+const LENT = {}, bref = (q) => Promise.race([q, new Promise((ok) => setTimeout(() => ok(LENT), 4000))]);
+// force : la page impose sa police (?neuf, ?demo)
+async function poDemarrer(force) {
+  const lue = poLue(), de = stock.lire('pp.texteDe');
+  let mien = null; try { mien = sessionStorage.getItem('hashfont.ici'); } catch {}
+  const ids = (lue?.liste || []).map((x) => x.id);
+  if (ids.length) {
+    poListe = lue.liste;
+    poIci = [mien, lue.ici, ids[0]].find((x) => ids.includes(x));
+    if (!force) {
+      let d = await bref(IDB.lire('onglet:' + poIci));
+      if (d === LENT) { d = null; if (ids.includes(de)) poIci = de; else { poIci = poNouvelId(); poListe.push({ id: poIci }); } }
+      else if (!d && ids.includes(de)) // jamais arrivé dans la base du navigateur : la dernière police touchée, elle, est là
+        { poIci = de; d = await IDB.lire('onglet:' + de); }
+      if (d) { base = d.base; if (de !== poIci) texte = d.texte; }
+      FICHIER = poIciO().fichier || FICHIER;
+      stock.ecrire('pp.fichier', FICHIER);
+    }
+  } else { poIci = poNouvelId(); poListe = [{ id: poIci }]; }
+  if (force) {
+    // une police d'avant les onglets n'est encore que dans le stockage : elle prend le premier
+    const vieux = ids.length ? null : { texte: stock.lire('pp.texte') || await depuisIdb('texte'), base: stock.lire('pp.base') || await depuisIdb('base') || base };
+    if (vieux?.texte && vieux.texte !== base) { poIciO().fichier = stock.lire('pp.fichier') || 'font'; await IDB.ecrire('onglet:' + poIci, vieux); }
+    if (ids.length || (vieux?.texte && vieux.texte !== base)) { poIci = poNouvelId(); poListe.push({ id: poIci }); }
+    FICHIER = 'carreau'; stock.ecrire('pp.fichier', FICHIER);
+    const u = new URL(location.href); u.searchParams.delete('neuf'); u.searchParams.delete('demo'); history.replaceState(null, '', u); // recharger garde ce qu'on a dessiné
+  }
+  const la = await Promise.all(poListe.map((o) => o.id === poIci || bref(poLire(o.id))));
+  poListe = poListe.filter((_, i) => la[i]);
+  poGarder(); garderTexte('base', base); garderTexte('texte', texte);
+}
+/** Mettre de côté la police en cours. Faux si le navigateur refuse de la garder (stockage plein ou coupé). */
+async function poRanger() {
+  const o = poIciO(), cle = 'onglet:' + o.id;
+  o.fichier = FICHIER; o.change = texte !== base;
+  poPolices.set(o.id, p); poHist.set(o.id, hist); poGlyphes.set(o.id, nom);
+  clearTimeout(enAttenteIdb[cle]?.t); delete enAttenteIdb[cle];
+  return IDB.ecrire(cle, { texte, base });
+}
+async function poNouvel(t, nomF) {
+  if (await poRanger()) {
+    const i = poListe.findIndex((o) => o.id === poIci);
+    poIci = poNouvelId();
+    poListe.splice(i + 1, 0, { id: poIci }); // le nouvel onglet s'ouvre juste à droite de celui qu'on quitte
+  } else if (!(await fermerOk(FICHIER, texte, base, changes().liste.length))) return; // pas de place pour deux : on demande avant de remplacer
+  chargerTexte(t, nomF);
+  poGarder(); poDessiner();
+}
+async function poAller(id, { ranger = true } = {}) {
+  if (id === poIci) return;
+  const d = await IDB.lire('onglet:' + id);
+  if (!d) { poListe = poListe.filter((o) => o.id !== id); poFermes.add(id); poGarder(); poDessiner(); return; }
+  if (ranger && !(await poRanger()) && !(await fermerOk(FICHIER, texte, base, changes().liste.length))) return;
+  poIci = id;
+  chargerTexte(d.texte, poIciO().fichier + '.txt', d.base);
+  if (p.glyphes.has(poGlyphes.get(id))) choisir(poGlyphes.get(id));
+  if (poHist.get(id)?.actuel === texte) { hist = poHist.get(id); etat(); }
+  poGarder(); poDessiner();
+  $('poIciEl')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+// une autre fenêtre a changé la liste, ou la police qu'on a aussi sous les yeux
+addEventListener('storage', (e) => {
+  if (direct || !poIci) return;
+  if (e.key === 'hashfont.onglets') {
+    const l = poLue()?.liste; if (!l) return;
+    const nouveaux = l.filter((x) => !poListe.some((y) => y.id === x.id));
+    if (!l.some((x) => x.id === poIci)) l.push(poIciO()); // fermée là-bas, encore ouverte ici : elle reste
+    poListe = l.map((x) => (x.id === poIci ? poIciO() : x)); poCle = ''; poDessiner();
+    nouveaux.forEach((x) => setTimeout(async () => { if (await poLire(x.id)) poDessiner(); }, 600)); // le temps que sa police soit écrite
+  }
+  if (e.key === 'hashfont.texte' && e.newValue && stock.lire('pp.texteDe') === poIci && e.newValue !== texte && !geste) {
+    texte = e.newValue; p = lire(texte); hist.pousser(texte); rendre('tout');
+  }
+});
+if (canal) canal.onmessage = async ({ data }) => {
+  if (direct || !poIci || data !== 'onglet:' + poIci || enAttenteIdb[data] || geste) return;
+  const d = await IDB.lire(data);
+  if (!d || data !== 'onglet:' + poIci || enAttenteIdb[data] || geste || d.texte === texte) return;
+  texte = d.texte; p = lire(texte); hist.pousser(texte); rendre('tout');
+};
+async function poFermer(id) {
+  if (poListe.length < 2) return;
+  const i = poListe.findIndex((o) => o.id === id), o = poListe[i];
+  if (id === poIci) {
+    if (!(await fermerOk(FICHIER, texte, base, changes().liste.length))) return;
+    await poAller((poListe[i + 1] || poListe[i - 1]).id, { ranger: false });
+    if (poIci === id) return; // l'onglet voisin n'a pas pu s'ouvrir : on garde celui-ci
+  } else {
+    const d = await IDB.lire('onglet:' + id);
+    if (d && !(await fermerOk(o.fichier, d.texte, d.base))) return;
+  }
+  poListe = poListe.filter((x) => x.id !== id);
+  poPolices.delete(id); poHist.delete(id); poGlyphes.delete(id); poFermes.add(id);
+  clearTimeout(enAttenteIdb['onglet:' + id]?.t); delete enAttenteIdb['onglet:' + id];
+  IDB.ecrire('onglet:' + id, null);
+  poGarder(); poDessiner();
+}
+// le nom de la police, dessiné dans la police elle-même (hauteur visée, largeur bornée)
+function poNomDessine(q, vise, max) {
+  const c = document.createElement('canvas');
+  const mot = (q.meta.name || 'Untitled').slice(0, 40), h = hauteur(q);
+  const { largeur } = poser(q, mot);
+  const t = Math.max(1, Math.min(Math.round(vise / h), Math.floor(max / Math.max(1, largeur))));
+  const ctx = net(c, Math.min(largeur * t, max), h * t);
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--encre') || '#17181c';
+  ecrire(ctx, q, mot, 0, 0, t, (k, x, y, s_) => k.fillRect(x, y, s_, s_));
+  c.setAttribute('aria-hidden', 'true');
+  return c;
+}
+const PO_CROIX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+let poCle = '';
+function poDessiner() {
+  const box = $('poOnglets');
+  if (!box) return;
+  box.hidden = direct;
+  document.body.classList.toggle('avec-po', !direct);
+  if (direct) return;
+  const ici = poIciO(); if (ici) { ici.change = texte !== base; ici.fichier = FICHIER; }
+  const tel = innerWidth < 760;
+  const cle = JSON.stringify([poListe, poIci, p?.meta.name, tel]);
+  if (cle === poCle) return;
+  poCle = cle;
+  box.replaceChildren();
+  for (const o of poListe) {
+    const q = o.id === poIci ? p : poPolices.get(o.id);
+    const b = document.createElement('div');
+    b.className = 'po-onglet' + (o.id === poIci ? ' ici' : '');
+    if (o.id === poIci) b.id = 'poIciEl';
+    b.innerHTML = `<button class="po-nom" title="${ESC(o.fichier)}.txt" aria-label="${ESC(o.fichier)}.txt${o.change ? ', changed' : ''}"${o.id === poIci ? ' aria-current="true"' : ''}></button>${o.change ? '<span class="po-pt" aria-hidden="true"></span>' : ''}${poListe.length > 1 ? `<button class="po-x" aria-label="Close ${ESC(o.fichier)}.txt">${PO_CROIX}</button>` : ''}`;
+    const n = b.querySelector('.po-nom');
+    if (q) n.append(poNomDessine(q, tel ? 18 : 13, 150)); else n.textContent = o.fichier;
+    n.onclick = () => poAller(o.id);
+    if (o.id === poIci) n.ondblclick = () => renommerFichier();
+    const x = b.querySelector('.po-x'); if (x) x.onclick = () => poFermer(o.id);
+    box.append(b);
+  }
+  const plus = document.createElement('button');
+  plus.className = 'po-plus'; plus.setAttribute('aria-label', 'New font'); plus.dataset.astuce = 'New font|Opens in a new tab.';
+  plus.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  plus.onclick = () => ouvrirNouveau();
+  box.append(plus);
+}
+addEventListener('resize', () => { if (poCle && (innerWidth < 760) !== JSON.parse(poCle)[3]) poDessiner(); });
 
 /* ---------- En direct avec le fichier sur le disque ----------
  * Lancé par `node cli/serve.mjs police.txt`, l'atelier lit et écrit ce fichier :
@@ -2950,15 +3307,12 @@ if (params.has('demo')) {
   g[12] = [...'#####.']; g[11] = [...'....##'];
   texte = remplacer(q2, 'g', g.map((r) => r.join('')));
 }
+let recuLien = null;
 if (location.hash.startsWith('#f=')) {
   try {
     const recu = await decompresser(deb64(location.hash.slice(3)));
-    // the work in progress is kept as a version before the shared font replaces it
-    if (texte !== initial && texte !== recu) {
-      const L = versions(); L.unshift({ nom: 'Before opening a shared link', date: Date.now(), texte }); stock.ecrire('pp.versions', JSON.stringify(L.slice(0, 30)));
-      setTimeout(() => dire('Your previous work is kept in Changes > Versions.'), 900);
-    }
-    base = texte = recu; FICHIER = 'shared';
+    if (!lire(recu).glyphes.size) throw 0;
+    recuLien = recu; // ouverte dans son onglet, une fois les autres retrouvés
   } catch { setTimeout(() => dire('This share link is damaged or too large. Nothing was opened.'), 600); }
 }
 else if (!params.has('demo')) await brancherDisque();
@@ -2967,9 +3321,15 @@ $('nomFichier').textContent = FICHIER + '.txt';
 pb = lire(base);
 p = lire(texte);
 hist = historique(texte);
+if (!direct) { await poDemarrer(params.has('neuf') || params.has('demo')); $('nomFichier').textContent = FICHIER + '.txt'; pb = lire(base); p = lire(texte); hist = historique(texte); }
 choisirOutil('crayon');
 poserAstuces();
 rendre('tout');
+if (recuLien) {
+  // sa propre place ; seule la police d'exemple, jamais touchée, est remplacée
+  if (recuLien !== texte) { if (poListe.length === 1 && texte === initial) { chargerTexte(recuLien, 'shared.txt'); poGarder(); } else await poNouvel(recuLien, 'shared.txt'); }
+  history.replaceState(null, '', location.pathname + location.search); // recharger garde les retouches
+}
 window.__texte = () => texte;
 window.__fichiers = () => fichiers;
 $('versEditeur').onclick = (e) => { e.preventDefault(); versEditeur(); };

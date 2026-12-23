@@ -2,6 +2,9 @@
 
 hashfont has no dependencies and no build step. Please keep it that way.
 
+The code's names and comments are in French; issues, pull requests and the docs are in English.
+Write in either language.
+
 ## Run it
 
 ```sh

@@ -75,7 +75,20 @@ const somme = (a) => {
 
 const ascii = (s) => s.normalize('NFD').replace(/[^\x20-\x7e]/g, '');
 
-export function ttf(p) {
+// le nom de chaque glyphe, pour les logiciels de dessin de polices : A, three, acute, uni20AC
+const CHIFFRES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
+function nomPS(it) {
+  if (it.code === null) return ascii(it.nom).replace(/[^A-Za-z0-9._-]/g, '').slice(0, 60) || 'part';
+  if (it.code === 32) return 'space';
+  const c = String.fromCodePoint(it.code);
+  if (/[A-Za-z]/.test(c)) return c;
+  if (/[0-9]/.test(c)) return CHIFFRES[+c];
+  const h = it.code.toString(16).toUpperCase().padStart(4, '0');
+  return h.length > 4 ? 'u' + h : 'uni' + h;
+}
+
+/** noms : écrire le nom des glyphes (le TTF qu'on installe ou qu'on ouvre ailleurs, pas le WOFF2 du web). */
+export function ttf(p, { noms: avecNoms = false } = {}) {
   const H = hauteur(p), A = p.meta.ascent || 9, D = p.meta.descent ?? 2, esp = p.meta.spacing ?? 1;
   // les glyphes : .notdef, puis un par caractère (dessinés et composés)
   const noms = [...p.glyphes.keys(), ...p.composes.keys()];
@@ -125,7 +138,8 @@ export function ttf(p) {
   tables.hmtx = hmtx.fin();
 
   const now = BigInt(Math.floor(Date.now() / 1000)) + 2082844800n;
-  const head = new Ecrit().u32(0x00010000).u32(0x00010000).u32(0).u32(0x5f0f3cf5).u16(0x0009).u16(H * U);
+  const revision = Math.round((parseFloat(p.meta.version) || 1) * 65536) >>> 0; // la même version que dans la table name
+  const head = new Ecrit().u32(0x00010000).u32(revision).u32(0).u32(0x5f0f3cf5).u16(0x0009).u16(H * U);
   head.u32(Number(now >> 32n)).u32(Number(now & 0xffffffffn)).u32(Number(now >> 32n)).u32(Number(now & 0xffffffffn));
   head.i16(xMin).i16(yMin).i16(xMax).i16(yMax).u16(0).u16(H).i16(2).i16(1).i16(0);
   tables.head = head.fin();
@@ -175,7 +189,7 @@ export function ttf(p) {
   const ps = ascii(famille).replace(/[^A-Za-z0-9-]/g, '') || 'Pixel';
   const version = `Version ${Number(p.meta.version || 1).toFixed(3)}`;
   const champs = [
-    [0, p.meta.copyright || (p.meta.author ? `Copyright ${new Date().getFullYear()} ${p.meta.author}` : '')],
+    [0, p.meta.copyright || (p.meta.author ? `Copyright ${p.meta.year ? p.meta.year + ' ' : ''}${p.meta.author}` : '')], // jamais l'année de l'export : elle serait fausse pour une police ancienne
     [1, famille], [2, 'Regular'], [3, `${ps}-Regular ${version}`], [4, `${famille} Regular`],
     [5, version], [6, `${ps}-Regular`], [13, p.meta.license || ''],
   ].filter(([, v]) => v);
@@ -189,14 +203,31 @@ export function ttf(p) {
   tables.name = rec.octets(chaine.fin()).fin();
 
   const codes = paires.map(([c]) => c);
+  // écritures couvertes (OS/2 ulUnicodeRange et ulCodePageRange) : Windows et Office s'en servent pour proposer la police
+  const PLAGES = [[0, 0x20, 0x7e], [1, 0xa0, 0xff], [2, 0x100, 0x17f], [3, 0x180, 0x24f], [4, 0x250, 0x2af], [5, 0x2b0, 0x2ff], [6, 0x300, 0x36f], [7, 0x370, 0x3ff], [9, 0x400, 0x52f], [10, 0x530, 0x58f], [11, 0x590, 0x5ff], [13, 0x600, 0x6ff], [15, 0x900, 0x97f], [24, 0xe00, 0xe7f], [28, 0x1100, 0x11ff], [29, 0x1e00, 0x1eff], [30, 0x1f00, 0x1fff], [31, 0x2000, 0x206f], [33, 0x20a0, 0x20cf], [35, 0x2100, 0x214f], [36, 0x2150, 0x218f], [37, 0x2190, 0x21ff], [38, 0x2200, 0x22ff], [43, 0x2500, 0x257f], [44, 0x2580, 0x259f], [45, 0x25a0, 0x25ff], [46, 0x2600, 0x26ff], [47, 0x2700, 0x27bf], [48, 0x3000, 0x303f], [49, 0x3040, 0x309f], [50, 0x30a0, 0x30ff], [56, 0xac00, 0xd7af], [59, 0x4e00, 0x9fff], [68, 0xff00, 0xffef]];
+  const ur = [0, 0, 0, 0], a_ = (lo, hi) => codes.some((c) => c >= lo && c <= hi);
+  for (const [b, lo, hi] of PLAGES) if (a_(lo, hi)) ur[b >> 5] |= 1 << (b & 31);
+  if (codes.some((c) => c > 0xffff)) ur[1] |= 1 << 25;
+  let cp = 0;
+  [[0, 0xa0, 0xff], [1, 0x100, 0x17f], [2, 0x400, 0x4ff], [3, 0x370, 0x3ff], [5, 0x590, 0x5ff], [6, 0x600, 0x6ff], [16, 0xe00, 0xe7f], [17, 0x3040, 0x30ff], [19, 0xac00, 0xd7af]].forEach(([b, lo, hi]) => { if (a_(lo, hi)) cp |= 1 << b; });
+  if (!cp) cp = 1; // au moins Latin 1, comme avant
   const xh = (p.meta['x-height'] || 5) * U, ch = (p.meta['cap-height'] || 7) * U;
   tables['OS/2'] = new Ecrit().u16(4).i16(Math.round(somAv / items.length)).u16(400).u16(5).u16(0)
     .i16(U * 4).i16(U * 4).i16(0).i16(U).i16(U * 4).i16(U * 4).i16(0).i16(U * 4).i16(U).i16(U * 3).i16(0)
-    .octets([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).u32(3).u32(0).u32(0).u32(0).tag('PXFT').u16(0x00c0)
+    .octets([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).u32(ur[0] >>> 0).u32(ur[1] >>> 0).u32(ur[2] >>> 0).u32(ur[3] >>> 0).tag('PXFT').u16(0x00c0)
     .u16(Math.min(...codes)).u16(Math.min(0xffff, Math.max(...codes))).i16(A * U).i16(-D * U).i16(0).u16(A * U).u16(D * U)
-    .u32(1).u32(0).i16(xh).i16(ch).u16(0).u16(32).u16(2).fin();
+    .u32(cp >>> 0).u32(0).i16(xh).i16(ch).u16(0).u16(32).u16(2).fin();
 
-  tables.post = new Ecrit().u32(0x00030000).u32(0).i16(-U).i16(U).u32(0).u32(0).u32(0).u32(0).u32(0).fin();
+  // shortcut: pas de noms au-delà de 5 000 glyphes (Unifont prendrait 500 Ko de plus), à revoir si quelqu'un les demande
+  const nommer = avecNoms && items.length <= 5000;
+  const post = new Ecrit().u32(nommer ? 0x00020000 : 0x00030000).u32(0).i16(-U).i16(U).u32(0).u32(0).u32(0).u32(0).u32(0);
+  if (nommer) {
+    post.u16(items.length).u16(0); // .notdef est le premier nom standard
+    for (let i = 1; i < items.length; i++) post.u16(257 + i);
+    const pris = new Set();
+    for (const it of items.slice(1)) { let q = nomPS(it), k = 1; while (pris.has(q)) q = `${nomPS(it)}.alt${k++}`; pris.add(q); post.u8(q.length).tag(q); }
+  }
+  tables.post = post.fin();
 
   // crénage (table kern, format 0)
   const gid = new Map(items.map((it, i) => [it.nom, i]));
@@ -256,5 +287,5 @@ export async function woff2(t, compresser) {
 
 export async function exporter(p, compresser) {
   const t = ttf(p);
-  return { ttf: t.octets, woff2: await woff2(t, compresser), glyphes: t.glyphes };
+  return { ttf: ttf(p, { noms: true }).octets, woff2: await woff2(t, compresser), glyphes: t.glyphes };
 }

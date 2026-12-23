@@ -17,7 +17,7 @@ export function controler(p) {
     // la lecture du fichier signale déjà les rangées de largeurs différentes : ne pas le dire deux fois
     if (new Set(r.map((x) => x.length)).size > 1 && !p.erreurs.some((e) => e.ligne === g.debut + 1)) ajoute('error', 'width', g.debut + 1, n, `${n} has rows of different widths. Every row of a glyph must have the same length.`);
     const encre = r.join('').includes('#');
-    if (!encre && n !== 'space' && !/^\s$/.test(n)) ajoute('warn', 'empty', g.debut + 1, n, `${n} is empty: it will show as a blank space.`);
+    if (!encre && n !== 'space' && !/^[\s\u2800]$/u.test(n)) ajoute('warn', 'empty', g.debut + 1, n, `${n} is empty: it will show as a blank space.`);
     if (encre && p.meta.ascent !== undefined) {
       const bas = r.findLastIndex((x) => x.includes('#'));
       if (/^[A-Z]$/.test(n) && bas !== p.meta.ascent - 1 && !'QJ'.includes(n)) ajoute('info', 'baseline', g.debut + 1, n, `${n} does not sit on the baseline (its lowest pixel is on row ${bas + 1}, the baseline is under row ${p.meta.ascent}).`);

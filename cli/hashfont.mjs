@@ -48,7 +48,7 @@ const aide = (erreur) => { (erreur ? console.error : console.log)(readFileSync0(
 function readFileSync0() { return `hashfont: pixel fonts written as text
 
   hashfont edit  font.txt [--port 7798] [--no-open] [--lan]
-                                         open the editor, live-synced with the file (--lan: also on your phone)
+                                         open the editor, live-synced with the file (created if missing; --lan: also on your phone)
   hashfont check font.txt [--json]       list problems with line numbers
   hashfont render font.txt "Hello" [-o out.png] [--scale 4]
   hashfont build font.txt [-o dist] [--force]
@@ -77,6 +77,18 @@ if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') aide();
 if (cmd === '--version' || cmd === '-v' || cmd === 'version') { console.log(JSON.parse(await readFile(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).version); process.exit(0); }
 if (!['edit', 'import', 'check', 'render', 'build', 'style', 'diff', 'mcp'].includes(cmd)) { console.error(`Unknown command: ${cmd}\n`); aide(true); }
 if (cmd !== 'mcp' && (args.includes('--help') || args.includes('-h'))) aide();
+// une option mal tapée est refusée plutôt qu'ignorée (avec valeur : true)
+const OPTIONS = {
+  edit: { '--port': true, '--no-open': false, '--lan': false }, check: { '--json': false },
+  render: { '-o': true, '--scale': true, '--width': true }, build: { '-o': true, '--force': false }, style: { '-o': true, '--force': false },
+  import: { '-o': true, '--cell': true, '--first': true, '--chars': true, '--scale': true, '--width': true, '--offset': true, '--name': true, '--license': true, '--author': true, '--force': false },
+  diff: { '--png': true, '--scale': true, '--markdown': false, '--name': true, '--color': false, '--no-color': false },
+};
+if (OPTIONS[cmd]) for (let i = 0; i < args.length; i++) {
+  const a = args[i]; if (!/^-/.test(a) || /^-\d/.test(a)) continue;
+  if (!(a in OPTIONS[cmd])) { console.error(`hashfont ${cmd} has no option ${a}. Its options: ${Object.keys(OPTIONS[cmd]).join(' ')}`); process.exit(1); }
+  if (OPTIONS[cmd][a]) i++;
+}
 if (cmd === 'mcp') {
   await (await import('../mcp/serveur.mjs')).lancer(process.argv.slice(3));
 } else if (cmd === 'edit') {
@@ -179,6 +191,6 @@ if (cmd === 'mcp') {
     const sorties = { ttf: f.ttf, woff2: f.woff2, bdf: bdf(p), yaff: yaff(p), css: css(p, nom), fnt: bmfont(p, nom, at), xml: bmfontXML(p, nom, at), h: adafruitGFX(p, { fichier: nom }) };
     for (const [i, pg] of at.pages.entries()) await writeFile(join(dest, `${nom}_${i}.png`), await pngAtlas(pg, (u) => deflateSync(u, { level: 9 })));
     for (const [ext, d] of Object.entries(sorties)) await writeFile(join(dest, `${nom}.${ext}`), d);
-    console.log(`Wrote ${Object.keys(sorties).map((e) => `${dest}/${nom}.${e}`).join(', ')}`);
+    console.log(`Wrote ${[...Object.keys(sorties).map((e) => `${dest}/${nom}.${e}`), ...at.pages.map((_, i) => `${dest}/${nom}_${i}.png`)].join(', ')}`);
   }
 }

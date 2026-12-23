@@ -64,6 +64,9 @@ try {
   vrai((await outil('write_glyphs', { path: 'f.txt', glyphs: [{ name: 'o', rows: ['##'] }] })).isError, 'wrong height refused');
   vrai((await outil('write_glyphs', { path: 'f.txt', glyphs: [{ name: 'o', rows: n_.map((x) => x.replace('#', 'x')) }] })).isError, 'bad characters refused');
   vrai((await outil('write_glyphs', { path: 'f.txt', glyphs: [{ name: 'é', rows: n_ }] })).isError, 'composed glyph protected');
+  r = await outil('open_editor', { path: 'f.txt', open_browser: false });
+  vrai(!r.isError && /^http:\/\/127\.0\.0\.1:\d+\/app\/\?t=/.test(r.structuredContent?.url || ''), 'open_editor starts the live editor and gives its address');
+  if (!r.isError) vrai((await fetch(r.structuredContent.url)).ok, 'the live editor answers');
   r = await outil('transform_glyphs', { path: 'f.txt', glyphs: 'n', operation: 'mirror' });
   vrai(!r.isError, 'transform_glyphs');
   r = await outil('compose_glyphs', { path: 'f.txt', definitions: ['ñ = n + tilde'] });

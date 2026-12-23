@@ -30,11 +30,19 @@ export function lire(texte) {
     const l = sansCommentaire(brute).trimEnd();
     if (!l.trim()) { courant = null; return; }
     if (courant && RANGEE.test(l.trim())) { courant.rangs.push(i); return; }
+    // une rangée avec une faute de frappe (« ...X. ») reste dans sa lettre : une seule erreur, pas une par rangée qui suit (retour de Jens)
+    const fr = l.trim();
+    if (courant && /^\S+$/.test(fr) && /[#.]/.test(fr) && !/[:=@]/.test(fr) && (!courant.rangs.length || lignes[courant.rangs[0]].trim().length === fr.length)) {
+      erreurs.push({ ligne: i + 1, texte: brute, glyphe: courant.nom, message: `${courant.nom}, row ${courant.rangs.length + 1}: "${fr.slice(0, 80)}" has a character other than # and . (it counts as empty).` });
+      courant.rangs.push(i); return;
+    }
     const t = l.trim();
     const entete = t.match(/^(.+):$/);
     if (entete && !RANGEE.test(t)) {
-      courant = { nom: entete[1], debut: i, rangs: [] };
-      glyphes.set(entete[1], courant);
+      const n = entete[1].trimEnd(); // « 1 : » se lit comme « 1: »
+      if (glyphes.has(n)) erreurs.push({ ligne: i + 1, texte: n, glyphe: n, code: 'duplicate', message: `${n} is drawn twice: here and on line ${glyphes.get(n).debut + 1}. Keep one; the later one is used.` });
+      courant = { nom: n, debut: i, rangs: [] };
+      glyphes.set(n, courant);
       return;
     }
     courant = null;
@@ -240,6 +248,7 @@ export function historique(initial) {
     pousser(t) { if (t === pile[i]) return; pile.splice(i + 1); pile.push(t); i = pile.length - 1; if (pile.length > 200) { pile.shift(); i--; } },
     annuler() { if (i > 0) i--; return pile[i]; },
     retablir() { if (i < pile.length - 1) i++; return pile[i]; },
+    get actuel() { return pile[i]; },
     get peutAnnuler() { return i > 0; },
     get peutRetablir() { return i < pile.length - 1; },
   };
@@ -341,7 +350,9 @@ export const JEUX_PLUS = {
   Russian: [...'абвгдеёжзийклмнопрстуфхцчшщъыьэюяАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'],
 };
 export function couverture(p, jeux = JEUX) {
-  const a = (ch) => p.glyphes.has(nomDe(ch)) || p.composes.has(ch);
+  // un glyphe déclaré mais vide ne compte pas, sauf pour les espaces (qui sont vides par nature)
+  const encre = (g) => g.rangs.some((r) => p.lignes[r].includes('#'));
+  const a = (ch) => { const g = p.glyphes.get(nomDe(ch)); return (g && (encre(g) || /\s/u.test(ch))) || p.composes.has(ch); };
   return Object.entries(jeux).map(([nom, cs]) => {
     const manque = cs.filter((c) => !a(c));
     return { nom, total: cs.length, ok: cs.length - manque.length, manque };

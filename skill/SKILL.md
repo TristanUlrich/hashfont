@@ -175,6 +175,7 @@ A pair written glyph by glyph wins over its group, so `kern T e -2` is an except
 | Level | Code | What to do |
 |---|---|---|
 | error | `syntax` | A line the format cannot read. Rows use only `#` and `.`; a glyph starts with its name and a colon |
+| error | `duplicate` | The same glyph is drawn twice. Keep one; the later one is used |
 | error | `kern-group` | A kern line uses a `@group` that is not defined |
 | error | `height` | The glyph has more or fewer rows than `ascent + descent`. Add or remove empty rows |
 | error | `width` | Rows of different lengths. Make every row of the glyph the same length |

@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/public/banner.png" alt="hashfont: pixel font editor and 584 free fonts, with the names of the library fonts in the background" width="100%"></p>
+<p align="center"><img src="docs/public/banner.png" alt="hashfont: pixel font editor and 581 free fonts, with the names of the library fonts in the background" width="100%"></p>
 
 <p align="center">
   <a href="https://tristanulrich.github.io/hashfont/app/"><b>Open the editor</b></a> ·
-  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 584 fonts</b></a> ·
+  <a href="https://tristanulrich.github.io/hashfont/app/#library"><b>Browse 581 fonts</b></a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#work-with-an-ai-agent">AI agents</a> ·
   <a href="docs/FORMAT.md">File format</a>
@@ -16,17 +16,18 @@
 </p>
 
 **hashfont** is a free, open source pixel font editor that runs in the browser, with a library
-of 584 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard, Ark
+of 581 free pixel fonts. Draw a font letter by letter, or start from Spleen, Jacquard, Ark
 Pixel or PICO-8 and change it. Then export TTF, WOFF2, BMFont (for Godot, Phaser and LÖVE),
 a header for Arduino screens, a Minecraft resource pack, a Playdate font, BDF and more.
 
-Every font is a text file where each glyph is a block of `#` and `.`. You can read it, review
-it in git, and let an AI agent edit it while the editor redraws it live, with the file alone or
+Every font is a text file where each glyph is a block of `#` and `.`, one line per row of
+pixels, so a change in git looks like the glyph itself (BDF and YAFF are text too, but not
+drawn this way). You can read it, review it in git, and let an AI agent edit it while the editor redraws it live, with the file alone or
 through the MCP server. I made it for game
 developers, people who build terminals and embedded screens, and type designers who like
 pixels.
 
-![Two pixels added to the a of Carreau: the sample sentence and the change as git records it update at once, then the glyph before and after](docs/public/demo.gif)
+![Two pixels added to the a of Carreau and one removed: the sample sentence and the change as git records it update at once, then the glyph before and after](docs/public/demo.gif)
 
 **Contents:** [See it work](#see-it-work) · [Why a text file](#why-a-text-file) ·
 [Quick start](#quick-start) · [The library](#the-library) · [AI agents](#work-with-an-ai-agent) ·
@@ -41,15 +42,15 @@ page redraws it within a second, and the agent checks the font before it stops.
 
 <img src="docs/public/demo-agent.gif" alt="An AI agent draws a star in Limes 16 row by row in a terminal; the editor next to it redraws the glyph each time the file changes" width="100%">
 
-Type a sentence once and all 584 fonts show it. Filter by weight, width, height or writing
+Type a sentence once and all 581 fonts show it. Filter by weight, width, height or writing
 system, ask for the look-alikes of a font, then open the one you like.
 
 <img src="docs/public/demo-library.gif" alt="Typing GAME OVER 1UP previews it in every font of the library, then searching Jacquard and opening it in the editor" width="100%">
 
-To bring in a font drawn as an image, give the size of one cell. The grid is drawn over the
-image, and a sentence is set with the result while you adjust it.
+Drop a BDF on the editor and it becomes a text file you can draw in: here Jacquard 12 and its
+329 glyphs. A font drawn as an image works too, once you give the size of one cell.
 
-<img src="docs/public/demo-import.gif" alt="Importing the PICO-8 sprite sheet: the grid is shown over the image and the sample becomes readable once the offset is right" width="100%">
+<img src="docs/public/demo-import.gif" alt="A file named jacquard-12.bdf is dropped on the editor: its letters appear in the left column, then a sentence is typed with it" width="100%">
 
 Each font has a page with its full glyph map. Pick or search a glyph and see it large next to
 its source.
@@ -142,13 +143,13 @@ dependencies. To keep the `hashfont` command, run `npm install -g hashfont`.
 
 ## The library
 
-584 free pixel fonts in 230 families, from 4 to 64 pixels tall, 1,443,628 glyphs in all,
+581 free pixel fonts in 229 families, from 4 to 64 pixels tall, 1,443,139 glyphs in all,
 gathered in [hashfont-library](https://github.com/TristanUlrich/hashfont-library):
 
 | Kind | Fonts |
 |---|---|
 | Terminal and code | Spleen, Limes, UW ttyp0, Leggie, Cozette, Gohufont, Curie, Proggy, the X11 Fixed and Clean |
-| Game and display | PICO-8, Jersey, Retro Pixel, Monocraft, Coin Slot, Monogram, m5x7, Silkscreen, Tiny5, Thaleah Fat, Tiny RPG, the Kenney fonts and the 26 fonts of the Not Jam pack |
+| Game and display | PICO-8, Jersey, Retro Pixel, Monocraft, Coin Slot, Monogram, m5x7, Silkscreen, Tiny5, Thaleah Fat, the Kenney fonts and the 26 fonts of the Not Jam pack |
 | Blackletter | Jacquard, Jacquarda Bastarda |
 | Old PCs | 221 fonts of IBM and compatible machines, from VileR's Ultimate Oldschool PC Font Pack |
 | Japanese | Shinonome, M+ Bitmap, k8x12, Misaki, MaruMinya, Kiosk, Tessera, Ayu, Kappa 20, Marumoji |
@@ -279,7 +280,8 @@ Draw a font once and export it for the engine or screen you need.
 | PNG + JSON | A sprite sheet and the position of every glyph, for custom game text |
 | CSS | `@font-face`, ready to paste |
 
-You can also export all of them at once in one `.zip`. Choose which characters go in (all,
+The editor exports all eleven; `hashfont build` writes TTF, WOFF2, BDF, YAFF, CSS, BMFont and
+the Arduino header. You can also export all of them at once in one `.zip`. Choose which characters go in (all,
 ASCII, Latin-1 or your own list, like `0123456789:` for a clock) and every file shrinks to
 match, which matters on a small screen. Each connected group of pixels becomes a single
 outline, so no hairline appears between pixels.
@@ -343,16 +345,17 @@ hashfont edit   font.txt [--port 7798] [--no-open] [--lan]
                                            open the editor, live-synced with the file
 hashfont check  font.txt [--json]          list problems with line numbers
 hashfont render font.txt "Text" [-o a.png] [--scale 4]
-hashfont build  font.txt [-o dist]         write TTF, WOFF2, BDF, YAFF, CSS, BMFont and an Arduino header
+hashfont build  font.txt [-o dist] [--force]  write TTF, WOFF2, BDF, YAFF, CSS, BMFont and an Arduino header
 hashfont import font.bdf  [-o font.txt]    convert a BDF or YAFF font
 hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."] [--scale 4] [--width 4]
                                            convert a sprite sheet, glyphs in a grid of cells
-hashfont style  font.txt bold [-o out.txt]  derive a style: bold, italic, outline or wide
-hashfont diff   old.txt new.txt [--png a.png]  draw the glyphs that changed, before and after
+hashfont style  font.txt bold [-o out.txt] [--force]  derive a style: bold, italic, outline or wide
+hashfont diff   old.txt new.txt [--png a.png] [--markdown]  draw the glyphs that changed, before and after
 hashfont mcp    [--root folder]            run the MCP server for AI agents (docs/MCP.md)
 ```
 
-`build` stops on a font with errors (the list says where); `--force` exports it anyway. `edit --lan`
+`edit` creates the file if it does not exist yet. `build` stops on a font with errors (the list
+says where); `--force` exports it anyway. A mistyped option is refused, with the right ones. `edit --lan`
 also serves the editor on your network, to draw on a phone.
 
 ### Glyphs in `git diff`
@@ -380,7 +383,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: TristanUlrich/hashfont@main
+      - uses: TristanUlrich/hashfont@v0.16.6   # a release tag: never a branch that can change
 ```
 
 It reads the fonts of the pull request as text and runs none of its code, so it also works
@@ -445,8 +448,7 @@ format for bitmap fonts.
 |---|---|---|---|---|
 | Runs in the browser | yes | yes | no, desktop | no, command line |
 | Source you can read and diff | yes | text export, not one line per row | no | yes, YAFF |
-| Made to work with AI agents | yes | no | no | no |
-| Library of free fonts to start from | 584 fonts | no | no | no |
+| Library of free fonts to start from | 581 fonts | no | no | no |
 | Open source | yes | no | yes | yes |
 | TTF and WOFF2 export | yes | TTF | TTF | bitmap only |
 
@@ -460,7 +462,7 @@ in the Font tab. Fonts from the library keep their own license.
 
 **Can I open an existing font?** Yes: hashfont `.txt` files, BDF, YAFF, PNG sprite sheets,
 BMFont (`.fnt` or `.xml` with its PNG pages) and pixel fonts as TTF, OTF or WOFF, all in the
-editor. Or start from any of the 584 fonts.
+editor. Or start from any of the 581 fonts.
 
 **Can I use a library font in a commercial game?** Yes, every one allows it. Keep the license
 file and the credit line shown on the font's page. Fonts under CC BY-SA stay under that

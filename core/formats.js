@@ -16,7 +16,9 @@ export function bdf(p) {
   const W = Math.max(...gs.map((g) => g.r[0].length));
   const nom = String(p.meta.name || 'Pixel').replace(/[^A-Za-z0-9]/g, '');
   let t = `STARTFONT 2.1\nFONT -${nom}-${nom}-Medium-R-Normal--${H}-${H * 10}-75-75-P-${W * 10}-ISO10646-1\nSIZE ${H} 75 75\nFONTBOUNDINGBOX ${W} ${H} 0 ${-D}\n`;
-  t += `STARTPROPERTIES 4\nFONT_ASCENT ${A}\nFONT_DESCENT ${D}\nFAMILY_NAME "${propre(p.meta.name) || 'Pixel'}"\nCOPYRIGHT "${propre(p.meta.license)}"\nENDPROPERTIES\nCHARS ${gs.length}\n`;
+  // l'auteur va dans FOUNDRY : l'import le relit là, il ne se perd plus à l'aller-retour (retour de Jens)
+  const fonderie = propre(p.meta.author);
+  t += `STARTPROPERTIES ${fonderie ? 5 : 4}\nFONT_ASCENT ${A}\nFONT_DESCENT ${D}\nFAMILY_NAME "${propre(p.meta.name) || 'Pixel'}"\n${fonderie ? `FOUNDRY "${fonderie}"\n` : ''}COPYRIGHT "${propre(p.meta.license)}"\nENDPROPERTIES\nCHARS ${gs.length}\n`;
   for (const g of gs) {
     const w = g.r[0].length, cp = g.ch.codePointAt(0);
     t += `STARTCHAR U+${cp.toString(16).toUpperCase().padStart(4, '0')}\nENCODING ${cp}\nSWIDTH ${Math.round(((w + esp) * 1000) / H)} 0\nDWIDTH ${w + esp} 0\nBBX ${w} ${H} 0 ${-D}\nBITMAP\n`;

@@ -111,7 +111,9 @@ async function repondre(req, res) {
       if (taille > 64e6) { res.writeHead(502); return res.end('too large'); }
       const corps = Buffer.from(await r.arrayBuffer());
       if (corps.length > 64e6) { res.writeHead(502); return res.end('too large'); }
-      res.writeHead(200, { 'content-type': r.headers.get('content-type') || 'application/octet-stream', 'cache-control': 'no-cache' });
+      // jamais de HTML servi sous l'origine de l'éditeur : seulement les types que l'onglet Library lit
+      const TYPES_BI = { json: 'application/json', txt: 'text/plain; charset=utf-8', png: 'image/png', md: 'text/plain; charset=utf-8' };
+      res.writeHead(200, { 'content-type': TYPES_BI[reste.split('.').pop().toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-cache', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff' });
       return res.end(corps);
     } catch { res.writeHead(502); return res.end('the library could not be reached'); }
   }

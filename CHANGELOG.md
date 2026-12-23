@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.16.6 (December 2026)
+
+Editor
+
+- Fonts open in tabs, each name drawn in its own font. Opening a library font, a file or a new
+  font no longer replaces the one you are drawing. Closing a changed font asks first. Two
+  windows, a shared link or a full browser storage no longer overwrite a font either.
+- Adding `Ś` composes it from `S` and `acute` when both are drawn and the mark fits.
+- Messages close on a tap and never stay more than 6 seconds. The status line follows each pixel.
+- Files inside the zips carry today's date.
+- `Accept all changes` survives a reload. A dialog keeps the keyboard: Tab stays in it, Space no
+  longer draws in the font behind it.
+- A shared link that holds no glyph is refused instead of being opened.
+- When the browser storage hangs, the editor opens after 4 seconds instead of staying blank.
+- `hashfont edit`: opening another font asks before it replaces the file, and undo brings it back.
+- The Font tab lists eleven languages, Greek, Russian and Vietnamese included, and adds the
+  missing letters of one in a click, composed when their parts are drawn.
+- File > Submit to the library lists what blocks the font, then opens the form on GitHub.
+- Export: steps for Canva, and for installing the font on a computer, an iPhone or Android.
+- Keys as in other drawing apps: B pen, U box, G fill. P and F still work.
+
+Library
+
+- Search by character: `°`, `→♥` or `U+20AC` keeps the fonts that draw them, and the previews
+  start with them.
+- Look-alikes clears the search text: after a search by name it showed only the font you started from.
+- Each card shows a style that answers the filters: the bold one under Bold, the resembling one in
+  Look-alikes.
+- 581 fonts in 229 families: Tiny RPG (3 fonts) was removed, its author asks not to feed it to AI.
+- Collections show readable fonts stacked behind each card, on ordinary screens too.
+
+Command line, export and agents
+
+- `open_editor` works again (broken in 0.16.5).
+- A wrong option is refused with the list of the right ones; a glyph drawn twice is reported;
+  one wrong character in a row gives one error instead of one per row that follows.
+- A glyph that is declared but empty no longer counts as covered.
+- TTF: glyph names (`A`, `uni00E9`), the font's own version, the scripts it covers, no invented copyright year. BDF keeps the author.
+- MCP: tools that can overwrite a file say so; an empty search suggests the words the library knows.
+- The local server never serves HTML from the library, and downloads refuse redirects.
+
 ## 0.16.5 (December 2026)
 
 - A glyph with no rows no longer crashes `build`, `render` or the MCP `render` tool.

@@ -207,7 +207,7 @@ export function outils(E, etat) {
     name: 'create_font',
     title: 'Create a font',
     description: 'Create a new hashfont font file with its metrics set and every Basic Latin glyph as an empty grid ready to draw (plus accent marks and composed accented letters unless accents is false). Start from a preset, or give your own metrics. Refuses to overwrite an existing file unless overwrite is true.',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['path'],
       properties: {
@@ -299,7 +299,7 @@ export function outils(E, etat) {
       const encres = [...p.glyphes.values()].filter((g) => g.rangs.some((i) => p.lignes[i].includes('#')));
       const ws = encres.map((g) => p.lignes[g.rangs[0]].trim().length);
       const vides = [...p.glyphes].filter(([n, g]) => n !== 'space' && !g.rangs.some((i) => p.lignes[i].includes('#'))).map(([n]) => n);
-      const widths = ws.length ? { min: Math.min(...ws), max: Math.max(...ws), monospace: new Set(ws).size === 1, empty: vides.length } : { min: 0, max: 0, monospace: false, empty: vides.length };
+      const widths = ws.length ? { min: Math.min(...ws), max: Math.max(...ws), monospace: new Set(ws).size === 1, empty: vides.length } : { min: 0, max: 0, monospace: !!p.meta['fixed-width'], fixed_width: p.meta['fixed-width'] || undefined, empty: vides.length };
       const cov = couverture(p, JEUX_PLUS).filter((c, i) => i < 5 || c.ok > 0).map((c) => ({ set: c.nom, has: c.ok, of: c.total, missing: c.manque.join('').slice(0, 80) }));
       const check = problemes(p);
       check.problems = check.problems.slice(0, 20);
@@ -312,7 +312,7 @@ export function outils(E, etat) {
       });
       const settings = Object.fromEntries(Object.entries(p.meta).map(([k, v]) => [k.replace(/-/g, '_'), v]));
       const t = [`${E.montrer(lu.abs)}, version ${lu.version}`, `${p.meta.name || '(no name)'}: ${H} rows (ascent ${p.meta.ascent ?? '?'}, descent ${p.meta.descent ?? '?'}, cap height ${p.meta['cap-height'] ?? '?'}, x-height ${p.meta['x-height'] ?? '?'}, spacing ${p.meta.spacing ?? 1}${p.meta['fixed-width'] ? `, fixed width ${p.meta['fixed-width']}` : ''}).`,
-        `${pl(p.glyphes.size, 'drawn glyph')}, ${p.composes.size} composed, ${pl(p.crenages.size, 'kerning pair')}. ${ws.length ? `Drawn glyphs ${widths.min === widths.max ? `all ${widths.min}` : `${widths.min} to ${widths.max}`} px wide.` : 'No glyph has a pixel yet.'}${vides.length ? ` ${pl(vides.length, 'glyph')} still empty${vides.length <= 40 ? `: ${vides.map(affiche).join(' ')}` : ''}.` : ''}`,
+        `${pl(p.glyphes.size, 'glyph')}, ${p.composes.size} composed, ${pl(p.crenages.size, 'kerning pair')}. ${ws.length ? `Drawn glyphs ${widths.min === widths.max ? `all ${widths.min}` : `${widths.min} to ${widths.max}`} px wide.` : 'No glyph has a pixel yet.'}${vides.length ? ` ${pl(vides.length, 'glyph')} still empty${vides.length <= 40 ? `: ${vides.map(affiche).join(' ')}` : ''}.` : ''}`,
         `Coverage: ${cov.map((c) => `${c.set} ${c.has}/${c.of}`).join(', ')}.`, ligneProblemes(check)];
       if (glyphs.length) for (const g of glyphs) t.push('', g.kind === 'missing' ? `${affiche(g.name)}: not in the font` : `${affiche(g.name)}: ${g.kind === 'composed' ? `composed = ${g.of}` : `${g.width} wide, line ${g.line}`}`, ...(g.rows || []));
       else if (a.list_glyphs !== false) t.push('', `Glyphs: ${noms.slice(0, 600).map(affiche).join(' ')}${noms.length > 600 ? ` … and ${noms.length - 600} more` : ''}`);
@@ -625,7 +625,7 @@ export function outils(E, etat) {
     name: 'set_kerning',
     title: 'Set kerning pairs',
     description: 'Pull pairs of glyphs closer (negative) or push them apart (positive), in pixels: {"left": "T", "right": "o", "value": -1}. A value of 0 removes the pair. Kern only what a rendered line shows to be wrong, usually pairs with T V W Y F P and . ,. Groups set many pairs at once: define {"groups": {"round": ["o", "c", "e"]}}, then kern {"left": "T", "right": "@round", "value": -1}. A pair written glyph by glyph wins over its group; an empty list deletes the group and its pairs.',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['path'],
       properties: {
@@ -796,7 +796,7 @@ export function outils(E, etat) {
     name: 'derive_style',
     title: 'Derive a style',
     description: 'Make another style of the font from its drawing, as a new font file: bold (every stem one pixel thicker), italic (rows slide right as they rise, the baseline stays), outline (only the outer edge of each stroke), wide (every column doubled). The result is an ordinary font you can then retouch glyph by glyph.',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['path', 'style'],
       properties: { path: S.path, style: { type: 'string', enum: Object.keys(STYLES) }, save_to: { type: 'string', description: 'New .txt path. Default: next to the font, e.g. font-bold.txt.' }, overwrite: { type: 'boolean', default: false } },
@@ -883,7 +883,7 @@ export function outils(E, etat) {
     name: 'import_font',
     title: 'Import a font',
     description: 'Convert a font from another format to a hashfont .txt file: BDF, YAFF, BMFont (.fnt with its PNG pages next to it), or a sprite sheet PNG with glyphs in a grid of equal cells (give cell, and first or characters). For TTF, OTF and WOFF pixel fonts, ask the person to open them in the editor (File, Open).',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
     inputSchema: {
       type: 'object', additionalProperties: false, required: ['source'],
       properties: {
@@ -953,7 +953,7 @@ export function outils(E, etat) {
     // un téléchargement borné : la bibliothèque est un site distant, on ne lui fait pas confiance pour la taille
 async function telecharger(url, max, ms) {
   let r;
-  try { r = await fetch(url, { signal: AbortSignal.timeout(ms) }); } catch (e) { non(`The library is not reachable (${e.message}). Check the network, or browse it at ${BIBLIOTHEQUE}.`); }
+  try { r = await fetch(url, { signal: AbortSignal.timeout(ms), redirect: 'error' }); } catch (e) { non(`The library is not reachable (${e.message}). Check the network, or browse it at ${BIBLIOTHEQUE}.`); }
   if (!r.ok) non(`The library answered ${r.status} for ${url.slice(BIBLIOTHEQUE.length)}.`);
   const morceaux = []; let n = 0;
   for await (const m of r.body) { n += m.length; if (n > max) { non(`${url.slice(BIBLIOTHEQUE.length)} is larger than ${Math.round(max / 1e6)} MB.`); } morceaux.push(m); }
@@ -994,7 +994,9 @@ async function telecharger(url, max, ms) {
       });
       const fonts = L.slice(0, a.limit || 12).map((f) => ({ slug: f.slug, name: f.name, author: f.author, license: f.license, commercial: !!f.commercial, height: f.height ?? (f.ascent + f.descent), monospace: !!f.monospace, glyphs: f.glyphs, scripts: f.scripts || [], tags: f.tags || [], page: `${BIBLIOTHEQUE}f/${f.slug}/` }));
       return {
-        texte: [`${pl(L.length, 'font')} found in the library${L.length > fonts.length ? `, showing ${fonts.length}` : ''}.`, ...fonts.map((f) => `  ${f.slug}  ${f.name} by ${f.author}, ${f.height} px, ${f.glyphs} glyphs, ${f.license}${f.commercial ? '' : ' (no commercial use)'}${f.monospace ? ', monospace' : ''}`)].join('\n'),
+        texte: [`${pl(L.length, 'font')} found in the library${L.length > fonts.length ? `, showing ${fonts.length}` : ''}.`,
+          // rien trouvé : les mots que la bibliothèque connaît, pour que l'agent réessaie
+          ...(L.length ? [] : [`Words the library knows: ${[...new Set(d.fonts.flatMap((f) => f.tags || []))].sort().join(', ')}. Writing systems: ${[...new Set(d.fonts.flatMap((f) => f.scripts || []))].sort().join(', ')}.`]), ...fonts.map((f) => `  ${f.slug}  ${f.name} by ${f.author}, ${f.height} px, ${f.glyphs} glyphs, ${f.license}${f.commercial ? '' : ' (no commercial use)'}${f.monospace ? ', monospace' : ''}`)].join('\n'),
         data: { total: L.length, fonts },
       };
     },
@@ -1004,7 +1006,7 @@ async function telecharger(url, max, ms) {
     name: 'get_library_font',
     title: 'Get a font from the library',
     description: 'Download a font of the hashfont library into the workspace, with its license file next to it, so you can open, change and export it. Keep its author and license lines: a changed OFL font with a reserved name needs a new name, and CC BY-SA keeps the same license.',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
     inputSchema: { type: 'object', additionalProperties: false, required: ['slug'], properties: { slug: { type: 'string', pattern: '^[a-z0-9-]+$', description: 'From search_library, e.g. "spleen-5x8".' }, save_to: { type: 'string', description: 'The .txt path. Default: <slug>.txt in the workspace.' }, overwrite: { type: 'boolean', default: false } } },
     outputSchema: sortie({ path: { type: 'string' }, license_file: { type: ['string', 'null'] }, name: { type: 'string' }, license: { type: 'string' }, attribution: { type: 'string' }, source: { type: 'string' } }),
     async run(a) {
@@ -1046,7 +1048,7 @@ async function telecharger(url, max, ms) {
         const echec = (m) => { clearTimeout(fin); enfant.kill(); ko(new ErreurOutil(m)); };
         const fin = setTimeout(() => echec('The editor did not start within 10 seconds.'), 10000);
         // on ne garde que la fin de ce que l'éditeur écrit : assez pour l'adresse et la dernière erreur
-        const lire_ = (b) => { tout = (tout + b).slice(-4000); const m = tout.match(/http:\/\/localhost:\d+\/app\/\?t=[0-9a-f]+/); if (m) { clearTimeout(fin); ok(m[0]); } };
+        const lire_ = (b) => { tout = (tout + b).slice(-4000); const m = tout.match(/http:\/\/(?:localhost|127\.0\.0\.1):\d+\/app\/\?t=[0-9a-f]+/); if (m) { clearTimeout(fin); ok(m[0]); } };
         enfant.stdout.on('data', lire_); enfant.stderr.on('data', lire_);
         enfant.on('error', (e) => echec(`The editor could not start: ${e.message}`));
         enfant.on('exit', (c) => echec(`The editor stopped (${c}): ${tout.trim().split('\n').pop()}`));

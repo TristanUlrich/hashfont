@@ -1,7 +1,7 @@
 /* Créer une police vierge à partir d'un préréglage, et doubler la résolution d'une
  * police existante (chaque pixel devient quatre) pour aller vers plus de détail. */
 
-import { hauteur } from './format.js';
+import { hauteur, lire, grille } from './format.js';
 
 export const BASIC = [...' !"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~'];
 export const MARQUES = ['acute', 'grave', 'circumflex', 'dieresis', 'tilde', 'ring', 'cedilla'];
@@ -112,6 +112,23 @@ export function ajouterAccents(p) {
   const hautMarque = Math.max(...[...marques].filter((m) => m !== 'cedilla').map((m) => (a(m) ? 2 : DESSINS_MARQUES[m].length)), 0);
   const capitales = veut.some(([, v]) => /^[A-Z] /.test(v) && !v.endsWith('cedilla'));
   return { texte: L.join('\n'), ajoutes, place: capitales ? Math.max(0, hautMarque + 1 - (asc - cap)) : 0 };
+}
+
+/* Le signe d'une lettre accentuée, d'après Unicode. L'ogonek n'y est pas : il se cale à droite, pas au centre. */
+const COMBINANTS = { '\u0301': 'acute', '\u0300': 'grave', '\u0302': 'circumflex', '\u0308': 'dieresis', '\u0303': 'tilde', '\u030a': 'ring',
+  '\u0327': 'cedilla', '\u030c': 'caron', '\u0306': 'breve', '\u0304': 'macron', '\u030b': 'double-acute' };
+
+/** Une lettre accentuée faite avec la lettre et le signe déjà dessinés : { texte, de: 'S + acute' }.
+ * null s'il en manque un, ou si le signe ne tient pas en entier : la lettre se dessine alors à la main. */
+export function lettreComposee(p, ch) {
+  const d = [...ch.normalize('NFD')], m = COMBINANTS[d[1]];
+  if (d.length !== 2 || !m || p.glyphes.has(ch) || p.composes.has(ch)) return null;
+  if (/[dtlL]\u030c|[^cCsS]\u0327/.test(ch.normalize('NFD'))) return null; // ď ť ľ ģ ķ : un autre signe que celui du nom
+  const b = /[ij]/.test(d[0]) && m !== 'cedilla' ? `dotless-${d[0]}` : d[0];
+  const encre = (q, n) => (grille(q, n) || []).join('').split('#').length - 1;
+  if (!encre(p, b) || !encre(p, m)) return null;
+  const texte = p.lignes.join('\n').replace(/\s*$/, '') + `\n${ch} = ${b} + ${m}\n`;
+  return encre(lire(texte), ch) === encre(p, b) + encre(p, m) ? { texte, de: `${b} + ${m}` } : null;
 }
 
 /** Changer le nombre de rangées au-dessus et au-dessous de la ligne de base, pour
