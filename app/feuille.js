@@ -194,8 +194,9 @@ export class Feuille {
     if (d.image) { k.globalAlpha = .32; k.imageSmoothingEnabled = true; k.drawImage(d.image, X(0), Y(0), W * c, H * c); k.globalAlpha = 1; }
     // fantôme : une autre lettre ou la version enregistrée, en gris très clair
     if (d.fantome) {
-      k.fillStyle = C.voile;
+      k.fillStyle = d.fantomeBleu ? C.ajout : C.voile; if (d.fantomeBleu) k.globalAlpha = .3;
       for (let y = y0; y < Math.min(y1, d.fantome.length); y++) for (let x = x0; x < Math.min(cols, d.fantome[y].length); x++) if (d.fantome[y][x] === '#') plein(X(x), Y(y), c, c);
+      k.globalAlpha = 1;
     }
     // les pixels
     const flot = d.flottant, now = performance.now();

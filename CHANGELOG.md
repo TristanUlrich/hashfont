@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.17.0 (December 2026)
+
+- 50 more fonts in 16 families: Tamzen, Quanta Strike, ANAKRON, Sergamon, BESCII, Pixellari, Pix
+  Cyrillic, Sorena, Jelly Pixel, ChangBan Song, XiuZhen,
+  Crestling, Elevenfold, Dewbead, Sevenmote and Bronzeling. The library has 631 fonts in 245 families.
+- `hashfont search` and `hashfont get` find a font of the library and download it with its license.
+- Glyph tab: In other fonts shows how the library drew the same character. Pick a drawing and it
+  goes in blue under the grid, and follows you from letter to letter.
+- Compare lays one font over the other, letter by letter, and lists the letters they share.
+- A Python module reads the font files and draws with them, in Pillow or anywhere else (`python/`).
+- The page of each family has a share image made with its own alphabet.
+- The page of a font has a Look-alikes button. On a phone its five buttons line up in a grid.
+- Every family downloads as one `.zip`; 57 of them had none.
+- Arabic specimens show joined letters.
+
 ## 0.16.6 (December 2026)
 
 Editor

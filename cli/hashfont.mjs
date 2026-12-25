@@ -9,6 +9,8 @@
  *   hashfont import sheet.png --cell 8x8 [--first 32 | --chars "..."]  convert a sprite sheet
  *   hashfont style font.txt bold [-o out.txt]  derive a style: bold, italic, outline or wide
  *   hashfont diff old.txt new.txt [--png out.png] [--markdown]  draw the glyphs that changed
+ *   hashfont search terminal --height 13    find a font in the library
+ *   hashfont get cozette [-o fonts]         download it, with its license
  *   hashfont mcp [--root folder]          run the MCP server, for AI agents (docs/MCP.md)
  *
  * Made to be driven by people and by AI agents alike: every command reads and writes
@@ -60,6 +62,10 @@ function readFileSync0() { return `hashfont: pixel fonts written as text
                                          derive a style from the drawing: bold, italic, outline or wide
   hashfont diff old.txt new.txt [--png changes.png] [--markdown]
                                          draw the glyphs that changed, before and after
+  hashfont search [words] [--mono] [--height 13 | 8-12] [--script Greek] [--limit 20] [--json]
+                                         find a font in the library
+  hashfont get cozette [more...] [-o fonts] [--force]
+                                         download fonts of the library, each with its license
   hashfont mcp [--root folder]           run the MCP server for AI agents (see docs/MCP.md)`; }
 
 /* Un PNG à la main : zlib est fourni par Node. Gris (1 canal) ou couleur (3). */
@@ -75,7 +81,7 @@ function png(w, h, px, canaux = 1) {
 
 if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') aide();
 if (cmd === '--version' || cmd === '-v' || cmd === 'version') { console.log(JSON.parse(await readFile(join(dirname(fileURLToPath(import.meta.url)), '..', 'package.json'), 'utf8')).version); process.exit(0); }
-if (!['edit', 'import', 'check', 'render', 'build', 'style', 'diff', 'mcp'].includes(cmd)) { console.error(`Unknown command: ${cmd}\n`); aide(true); }
+if (!['edit', 'import', 'check', 'render', 'build', 'style', 'diff', 'search', 'get', 'mcp'].includes(cmd)) { console.error(`Unknown command: ${cmd}\n`); aide(true); }
 if (cmd !== 'mcp' && (args.includes('--help') || args.includes('-h'))) aide();
 // une option mal tapée est refusée plutôt qu'ignorée (avec valeur : true)
 const OPTIONS = {
@@ -83,6 +89,7 @@ const OPTIONS = {
   render: { '-o': true, '--scale': true, '--width': true }, build: { '-o': true, '--force': false }, style: { '-o': true, '--force': false },
   import: { '-o': true, '--cell': true, '--first': true, '--chars': true, '--scale': true, '--width': true, '--offset': true, '--name': true, '--license': true, '--author': true, '--force': false },
   diff: { '--png': true, '--scale': true, '--markdown': false, '--name': true, '--color': false, '--no-color': false },
+  search: { '--mono': false, '--height': true, '--script': true, '--limit': true, '--json': false }, get: { '-o': true, '--force': false },
 };
 if (OPTIONS[cmd]) for (let i = 0; i < args.length; i++) {
   const a = args[i]; if (!/^-/.test(a) || /^-\d/.test(a)) continue;
@@ -94,6 +101,16 @@ if (cmd === 'mcp') {
 } else if (cmd === 'edit') {
   process.argv = [process.argv[0], join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs'), ...args];
   await import(pathToFileURL(join(dirname(fileURLToPath(import.meta.url)), 'serve.mjs')).href);
+} else if (cmd === 'search' || cmd === 'get') {
+  const { chercher, obtenir } = await import('./biblio.mjs');
+  const mots = args.filter((a, i) => !a.startsWith('-') && !OPTIONS[cmd][args[i - 1]]);
+  if (cmd === 'search') {
+    const limite = +opt('--limit', 20); if (!Number.isInteger(limite) || limite < 1) throw new Error('--limit takes a whole number, 1 or more');
+    process.exitCode = (await chercher(mots, { mono: args.includes('--mono'), hauteur: opt('--height'), ecriture: opt('--script'), limite, json: args.includes('--json') })) ? 0 : 1;
+  } else {
+    if (!mots.length) { console.error('Give the name of a font: hashfont get cozette. Find one with hashfont search.'); process.exit(1); }
+    await obtenir(mots, { dossier: opt('-o', 'fonts'), force: args.includes('--force') });
+  }
 } else if (cmd === 'diff') {
   // two files, or the seven arguments git gives an external diff driver: path old-file old-hex old-mode new-file new-hex new-mode
   const git = args.length >= 7 && /^[0-9a-f.]+$/.test(args[2]);

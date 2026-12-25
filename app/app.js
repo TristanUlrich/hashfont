@@ -19,7 +19,7 @@ let memoCtrl = null;
 const controlerMemo = () => { if (!memoCtrl || memoCtrl.t !== texte) memoCtrl = { t: texte, r: controler(p) }; return memoCtrl.r; };
 
 const $ = (id) => document.getElementById(id);
-const VERSION_HF = '0.16.6';
+const VERSION_HF = '0.17.0';
 const v = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const COL = (k) => { let s = ''; k++; while (k) { s = String.fromCharCode(65 + ((k - 1) % 26)) + s; k = Math.floor((k - 1) / 26); } return s; };
 const ESC = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -342,13 +342,14 @@ function feuille() {
   const a = pb.glyphes.has(nom) ? grille(pb, nom) : null;
   let fant = null;
   if (fantome === 'saved') fant = a;
+  else if (fantome === 'police') fant = voFantome(r, A);
   else if (fantome === 'reference') { const ref = /^[A-Z0-9]$/.test(nom) ? 'H' : 'n'; fant = ref !== nom ? grille(p, ref) : null; }
   const cle = nom + '|' + W + '|' + H;
   if (feuilleCv.cle !== cle) { feuilleCv.rangsAvant = feuilleCv.d.rangs; feuilleCv.cle = cle; feuilleCv.d.rangs = r; feuilleCv.ajuster(); }
   feuilleCv.regler({
     nom, rangs: r, base: a, montrer: vue === 'diff' && !!a, lecture: lectureSeule, ici,
     metrique: { cap: A - cap, x: A - xh, base: A, fixe: p.meta['fixed-width'] || null },
-    axe: symetrie ? W / 2 : null, selection, fantome: fant, image: imageRef,
+    axe: symetrie ? W / 2 : null, selection, fantome: fant, fantomeBleu: fantome === 'police', image: imageRef,
   });
   // une lettre composée ne se dessine pas : on dit de quoi elle est faite
   const cp = p.composes.get(nom);
@@ -639,6 +640,7 @@ function inspecteur() {
       } }
     if (!compose) brancherCode();
     carteCrenage(grp, regles);
+    voPoser(box);
     return;
   }
   if (onglet === 'learn') { apprendre(box); return; }
@@ -875,7 +877,7 @@ const LECONS = [
   ['Drawing', 'small', 'Readable at small sizes', () => `<p>At small sizes every pixel counts. Keep the <b>x-height</b> generous, keep <b>counters</b> (the holes in o, e, a) at least one pixel wide, and make look-alikes different:</p><pre>Il1 O0 rn m cl d 5S 8B</pre><p>The Custom sample is the place to test them. Look at the result at its real size (the 1:1 glyph in the status bar and the first line of the cascade).</p>`],
   ['Drawing', 'compose', 'Composed letters', () => `<p>Accented letters are not drawn twice. <code>é = e + acute</code> puts the acute mark, drawn once, centred above the e. Change the e and every é, è, ê, ë follows.</p><p>On a taller letter the mark rises on its own: <code>É = E + acute</code>. Faded glyphs in the left column are composed; open one to see what it is made of.</p>`],
   ['Spacing and testing', 'width', 'Width, spacing, kerning', () => `<p>Each glyph has its own <b>width</b>. The <b>letter spacing</b> (${p.meta.spacing ?? 1} px here, in the Font tab) is added after every glyph, so a glyph's <b>advance</b> is its width plus the spacing. The empty columns inside a glyph are its <b>side space</b>.</p><p><b>Kerning</b> fixes pairs that look too far apart, like <code>T</code> then <code>o</code>: one line in the file, <code>kern T o -1</code>, moves the o one pixel closer. In the preview, drag the gap between two letters and the line is written for you. The Kerning sample shows the usual suspects.</p><p>Letters with the same sides can share their kerning: in the Glyph tab, <b>Kerns like</b> puts c with o, and the bar under the preview then sets T with every round letter at once. A pair set on its own stays an exception.</p>`],
-  ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Accents</dt><dd>é, ü, ñ, ç, å in real words</dd><dt>Look-alikes</dt><dd>Il1, O0, rn and m: each must stay distinct</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; File, Place reference image puts a picture under the grid to trace.</p>`],
+  ['Spacing and testing', 'testing', 'Testing a font', () => `<dl class="faits lexique"><dt>Auto</dt><dd>words that contain the glyph you draw</dd><dt>Spacing</dt><dd>the glyph between n and o, or H and O</dd><dt>Kerning</dt><dd>pairs like To, AV, LT</dd><dt>Pangram</dt><dd>every letter in one sentence</dd><dt>Figures</dt><dd>numbers, times, prices</dd><dt>Accents</dt><dd>é, ü, ñ, ç, å in real words</dd><dt>Look-alikes</dt><dd>Il1, O0, rn and m: each must stay distinct</dd><dt>Custom</dt><dd>anything you type</dd></dl><p>The dark section shows the same text at every sharp size. View, Ghost lays a reference letter under the one you draw; In other fonts, in the Glyph tab, does it with the fonts of the library; File, Place reference image puts a picture under the grid to trace.</p>`],
   ['Using your font', 'web', 'On a website', () => `<p>Download the WOFF2 and the CSS at the bottom of the page, put them next to your page, and use the class:</p><pre>${ESC(`<link rel="stylesheet" href="${FICHIER}.css">\n<h1 class="${(p.meta.name || 'font').toLowerCase().replace(/[^a-z0-9]/g, '')}">Hello</h1>`)}</pre><p>Use sizes that are whole multiples of ${hauteur(p)} px (${hauteur(p)}, ${hauteur(p) * 2}, ${hauteur(p) * 3}…) and the pixels stay sharp.</p>`],
   ['Using your font', 'games', 'In a game', () => `<p>Download <b>BMFont</b> from Export: a <code>.fnt</code> (and an <code>.xml</code>) with its PNG. Godot, Phaser, LÖVE, libGDX, MonoGame, Defold and Cocos read it as is. Set the texture filter to <b>Nearest</b> and use a size of ${hauteur(p)}, ${hauteur(p) * 2} or ${hauteur(p) * 3}.</p><p>Unity and GameMaker load the <b>TTF</b>: turn off antialiasing and use the same sizes. For a text renderer of your own, the <b>sprite sheet</b> and its <b>JSON</b> give the position, width and advance of every character.</p><p>Under Export, <b>Use it in</b> shows the exact lines for each engine with this font's name and size.</p>`],
   ['Using your font', 'export', 'Export formats', () => `<dl class="faits lexique"><dt>WOFF2</dt><dd>websites</dd><dt>TTF</dt><dd>computers, apps, Unity, GameMaker</dd><dt>BMFont</dt><dd>Godot, Phaser, LÖVE, libGDX, MonoGame</dd><dt>Arduino (.h)</dt><dd>Adafruit GFX screens: SSD1306, ST7789, ILI9341</dd><dt>BDF</dt><dd>U8g2, ESPHome, terminals, X11</dd><dt>YAFF</dt><dd>text bitmap format; monobit converts it to sixty more</dd><dt>PNG + JSON</dt><dd>sprite sheet with the place of every glyph</dd><dt>CSS</dt><dd>@font-face ready to paste</dd><dt>TXT</dt><dd>the source itself</dd></dl><p><b>Characters</b> above the list keeps only what you need: ASCII, Latin-1 or your own list. Every file shrinks to match, which matters on a microcontroller.</p><p>Each pixel island becomes one outline, so no seams appear between pixels.</p>`],
@@ -976,6 +978,126 @@ function dessinerLigne(cv, txt, t, couleur, police = p) {
   const { k, pp } = toile(cv, Math.max(1, largeur), hauteur(police), t);
   k.fillStyle = couleur;
   ecrire(k, police, txt, 0, 0, pp, (c, x, y, s, abs) => { c.globalAlpha = abs ? .35 : 1; c.fillRect(x, y, s, s); });
+}
+/* ---------- La même lettre dans les autres polices ----------
+ * files/letters/<code>.json (bibliothèque, tools/letters.mjs) donne tous les dessins différents d'un
+ * caractère : « haut largeur rangées » vers la liste des polices qui le dessinent ainsi. La carte montre
+ * ceux dont les lettres ont la taille des nôtres ; un clic pose le dessin sous la grille, en bleu, et il
+ * suit la police choisie d'une lettre à l'autre. */
+const voCache = new Map();
+let voPolice = null, voCombien = 12, voCarte = null, voMontre = null, voListe = [];
+const voSigne = () => (nom !== 'space' && [...nom].length === 1 ? nom : null);
+const voLire = (cle) => { const [haut, l, bits] = cle.split(' '); return { haut: +haut, l: +l, rangs: bits.split('.').map((h) => BigInt('0x' + h).toString(2).padStart(+l, '0').replace(/0/g, '.').replace(/1/g, '#')) }; };
+function voDessins(ch) {
+  if (!voCache.has(ch)) voCache.set(ch, (async () => {
+    await (chargerBiblio.p ||= chargerBiblio());
+    if (!biblio) throw new Error('library');
+    const r = await fetch(`${BIBLIO}files/letters/${ch.codePointAt(0).toString(16).padStart(4, '0')}.json`);
+    if (r.status === 404) return [];
+    if (!r.ok) throw new Error(r.status);
+    const parSlug = (voDessins.parSlug ||= new Map(biblio.fonts.map((f) => [f.slug, f])));
+    const d = Object.entries(await r.json()).map(([cle, slugs]) => ({ cle, ...voLire(cle), polices: slugs.map((x) => parSlug.get(x)).filter(Boolean) })).filter((x) => x.polices.length);
+    d.pret = true; voCache.get(ch).liste = d;
+    return d;
+  })().catch((e) => { voCache.delete(ch); throw e; }));
+  return voCache.get(ch);
+}
+/* Les dessins à la taille des nôtres, le plus partagé d'abord. Les polices de PC de la grande collection
+ * se ressemblent presque toutes : ensemble, elles comptent pour une. */
+function voTrier(d, ch) {
+  const cle = /^\p{Ll}$/u.test(ch) ? 'x-height' : 'cap-height', moi = p.meta[cle] || (cle === 'x-height' ? 5 : 7);
+  const L = d.map((x) => {
+    const rang = x.polices.map((f) => ({ f, e: Math.abs((f[cle] || f.height * (cle === 'x-height' ? .45 : .65)) - moi) })).sort((a, b) => a.e - b.e || !!a.f.collection - !!b.f.collection || a.f.name.length - b.f.name.length);
+    const fams = [...new Set(rang.map((q) => q.f.family))];
+    return { ...x, f: rang[0].f, e: Math.round(rang[0].e), fams, poids: new Set(rang.map((q) => q.f.collection || q.f.family)).size };
+  }).sort((a, b) => a.e - b.e || b.poids - a.poids || a.f.name.localeCompare(b.f.name));
+  const pres = L.filter((x) => x.e <= 1), garde = pres.length >= 12 ? pres : L.filter((x) => x.e <= 3);
+  // une famille d'abord une seule fois : les douze premiers dessins viennent de douze familles
+  const vues = new Set(), un = garde.filter((x) => !vues.has(x.f.family) && vues.add(x.f.family));
+  return [...un, ...garde.filter((x) => !un.includes(x))];
+}
+const voCleDe = (r) => { const A = p.meta.ascent ?? 9, ys = r.map((l, y) => (l.includes('#') ? y : -1)).filter((y) => y >= 0); if (!ys.length) return null; const x0 = Math.min(...ys.map((y) => r[y].indexOf('#'))), x1 = Math.max(...ys.map((y) => r[y].lastIndexOf('#'))) + 1; return [ys[0] - A, x1 - x0, r.slice(ys[0], ys.at(-1) + 1).map((l) => BigInt('0b' + l.slice(x0, x1).replace(/#/g, '1').replace(/\./g, '0')).toString(16)).join('.')].join(' '); };
+/* le dessin de la police choisie, calé sur notre ligne de base et sur le bord gauche de notre encre */
+function voFantome(r, A) {
+  const ch = voSigne(), d = ch && voCache.get(ch)?.liste;
+  if (!d) { if (ch && voPolice) voDessins(ch).then(() => { if (ch === voSigne() && voPolice) { feuille(); voBarre(); } }).catch(() => {}); return null; }
+  const x = d.find((q) => q.polices.some((f) => f.slug === voPolice));
+  if (!x) return null;
+  const x0 = Math.max(0, Math.min(...r.map((l) => (l.includes('#') ? l.indexOf('#') : 99))) % 99), y0 = A + x.haut;
+  return r.map((_, y) => '.'.repeat(x0) + (x.rangs[y - y0] || '.'.repeat(x.l)));
+}
+/* la police posée sous la grille, dite sur la feuille : passer à la suivante, l'enlever */
+function voBarre() {
+  let b = $('voBarre');
+  if (!voPolice) { b?.remove(); return; }
+  if (!b) {
+    b = document.createElement('div'); b.id = 'voBarre'; b.className = 'vo-barre'; b.setAttribute('role', 'group'); b.setAttribute('aria-label', 'Font under the grid');
+    b.innerHTML = `<button class="ico" data-pas="-1" aria-label="Previous font">${ICO_BI.retour}</button><span aria-live="polite"></span><button class="ico" data-pas="1" aria-label="Next font">${ICO_BI.retour}</button><button class="ico" data-fin aria-label="Remove it">${ICO_BI.x}</button>`;
+    b.querySelectorAll('[data-pas]').forEach((x) => x.onclick = () => { if (!voListe.length) return; const i = voListe.findIndex((q) => q.polices.some((f) => f.slug === voPolice)); voPrendre(voListe[(i + +x.dataset.pas + voListe.length) % voListe.length]); });
+    b.querySelector('[data-fin]').onclick = () => regardFantome('off');
+    // au doigt, sous la feuille : posée dessus, elle cacherait le bas de la lettre
+    if (matchMedia('(pointer: coarse)').matches) $('feuille').after(b); else $('feuille').append(b);
+  }
+  const f = biblio.fonts.find((x) => x.slug === voPolice), ch = voSigne(), d = ch && voCache.get(ch)?.liste;
+  const absente = !ch || (d && !d.some((x) => x.polices.some((q) => q.slug === voPolice)));
+  b.querySelector('span').textContent = absente ? `${f.name} has no ${nom === 'space' ? 'ink here' : nom}` : f.name;
+  b.classList.toggle('vo-absente', !!absente);
+}
+function voPrendre(x) {
+  if (voPolice && x.polices.some((f) => f.slug === voPolice)) { regardFantome('off'); return; }
+  voPolice = x.f.slug; fantome = 'police'; const i = voListe.indexOf(x);
+  if (i >= voCombien) { voCombien = Math.ceil((i + 1) / 12) * 12; voDessiner(); }
+  feuille(); voBarre(); voMarquer();
+}
+function voMarquer() {
+  if (!voCarte) return;
+  const ici = p.glyphes.has(nom) || p.composes.has(nom) ? voCleDe(grille(p, nom)) : null;
+  let pris = null;
+  voCarte.querySelectorAll('.vo-g button').forEach((b) => { const x = voListe[+b.dataset.i], oui = !!voPolice && x.polices.some((f) => f.slug === voPolice); if (oui) pris = x; b.setAttribute('aria-pressed', oui); b.classList.toggle('vo-moi', x.cle === ici); b.querySelector('small').textContent = x.cle === ici ? 'yours' : x.fams.length > 1 ? `and ${x.fams.length - 1} more` : ''; });
+  const q = voCarte.querySelector('.vo-qui'), f = pris?.f;
+  q.innerHTML = f ? `<b>${ESC(f.name)}</b><span>${ESC(f.author)}, ${ESC(f.license)}</span><a href="#font/${ESC(f.slug)}">Open its page</a>` : '';
+}
+function voDessiner() {
+  const g = voCarte.querySelector('.vo-g'), L = voListe.slice(0, voCombien);
+  const haut = Math.min(...L.map((x) => x.haut)), bas = Math.max(...L.map((x) => x.haut + x.rangs.length)), H = Math.max(1, bas - haut);
+  // une seule échelle pour toutes, la même ligne de base : on compare les tailles aussi
+  const large = [...L].map((x) => x.l).sort((a, b) => a - b)[Math.floor(L.length * .9)] || 1, t = Math.max(1, Math.min(6, Math.floor(56 / H), Math.floor(60 / large)));
+  g.replaceChildren(...L.map((x, i) => {
+    const b = document.createElement('button'), cv = document.createElement('canvas'); b.dataset.i = i;
+    const { k, pp } = toile(cv, x.l, H, t); k.fillStyle = v('--encre');
+    x.rangs.forEach((l, y) => [...l].forEach((q, c) => { if (q === '#') k.fillRect(c * pp, (y + x.haut - haut) * pp, pp, pp); }));
+    b.append(cv); b.insertAdjacentHTML('beforeend', `<span>${ESC(x.f.family)}</span><small></small>`);
+    const autres = x.fams.filter((n) => n !== x.f.family);
+    b.dataset.astuce = `${x.f.name}|${autres.length ? `Same drawing in ${autres.slice(0, 3).join(', ')}${autres.length > 3 ? ` and ${autres.length - 3} more` : ''}.` : 'The only family that draws it this way.'}`;
+    b.onclick = () => voPrendre(x);
+    return b;
+  }));
+  const plus = voCarte.querySelector('.vo-plus'); plus.hidden = voListe.length <= voCombien;
+  voMarquer();
+}
+async function voCharger() {
+  const ch = voSigne(), cle = [ch, p.meta['x-height'], p.meta['cap-height']].join('|');
+  if (voMontre === cle) { voMarquer(); return; }
+  voMontre = cle; voCombien = 12;
+  const g = voCarte.querySelector('.vo-g'), dit = voCarte.querySelector('.vo-dit'), n = voCarte.querySelector('.vo-n');
+  const vide = (m) => { voListe = []; g.replaceChildren(); n.textContent = ''; dit.textContent = m; dit.hidden = false; voCarte.querySelector('.vo-plus').hidden = true; voMarquer(); };
+  if (!ch) return vide('Only single characters can be looked up.');
+  let d; try { d = await voDessins(ch); } catch { if (voMontre === cle) { vide('The library could not load. Check your connection.'); voMontre = null; } return; }
+  if (voMontre !== cle) return;
+  voListe = voTrier(d, ch);
+  if (!voListe.length) return vide(`Few fonts of the library draw ${ch} at this size.`);
+  dit.hidden = true; n.textContent = `${voListe.length} drawing${voListe.length > 1 ? 's' : ''}`;
+  voDessiner(); if (voPolice) voBarre();
+}
+function voPoser(box) {
+  if (!voCarte) {
+    voCarte = document.createElement('details'); voCarte.className = 'gi-carte vo-carte'; voCarte.open = stock.lire('pp.voOuvert') === '1';
+    voCarte.innerHTML = `<summary data-astuce="In other fonts|How the library draws this letter, at the size of yours. Click a drawing to see it under the grid."><b>In other fonts</b><span class="vo-n"></span>${ICO_BI.bas}</summary><div class="vo-corps"><p class="vide vo-dit" hidden></p><div class="vo-g"></div><p class="vo-qui" aria-live="polite"></p><button class="btn vo-plus" hidden>Show more</button></div>`;
+    voCarte.ontoggle = () => { stock.ecrire('pp.voOuvert', voCarte.open ? '1' : '0'); if (voCarte.open) voCharger(); };
+    voCarte.querySelector('.vo-plus').onclick = () => { voCombien += 24; voDessiner(); };
+  }
+  box.querySelector('.gi-source').after(voCarte);
+  if (voCarte.open) voCharger();
 }
 function apercu() {
   const el = document.querySelector('.apercu');
@@ -1899,7 +2021,7 @@ async function tracerImage() {
   ecrireRangs(rs);
   dire(`Image traced into ${nom}, ${W} by ${H} pixels.`);
 }
-function regardFantome(m) { fantome = m; feuille(); }
+function regardFantome(m) { fantome = m; if (m !== 'police') voPolice = null; feuille(); voBarre(); voMarquer(); }
 
 /* ---------- Partage par lien : la police entière dans l'adresse ---------- */
 const b64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -2570,6 +2692,7 @@ async function pageComparer(slugs) {
     <div class="bc-liste">${fs.map((f, i) => `<section class="bc-ligne"><div class="bc-qui"><a href="#font/${ESC(f.slug)}"><b>${ESC(f.name)}</b></a><span>${ESC(f.author)} · ${f.height} px</span></div><div class="bc-voir"><canvas data-i="${i}"></canvas></div></section>`).join('')}</div>
     <h2 class="bc-h2">Up close</h2>
     <div class="bc-pres" style="--n:${fs.length}">${fs.map((f, i) => `<figure class="bc-col"><canvas data-p="${i}" aria-label="${ESC(f.name)} up close"></canvas><figcaption>${ESC(f.name)}</figcaption></figure>`).join('')}</div>
+    <section class="su" id="suVue" hidden></section>
     <h2 class="bc-h2">Side by side</h2>
     <div class="bc-grille" style="--n:${fs.length}" role="table"><div class="bc-r bc-r-tete" role="row"><span role="columnheader"></span>${fs.map((f) => `<span role="columnheader"><a href="#font/${ESC(f.slug)}">${ESC(f.name)}</a></span>`).join('')}</div>
       ${lignes.map(([t, v]) => { const vals = fs.map((f) => v(f)); const meme = vals.every((x) => x === vals[0]); return `<div class="bc-r${meme ? ' bc-meme' : ''}" role="row"><span role="rowheader">${t}</span>${vals.map((x) => `<span role="cell">${ESC(x)}</span>`).join('')}</div>`; }).join('')}</div>`;
@@ -2582,12 +2705,76 @@ async function pageComparer(slugs) {
     const larg = ps.map((q) => poser(q, ch).largeur), t = Math.max(1, Math.min(10, ...larg.map((l) => Math.floor(w / Math.max(1, l)))));
     P.querySelectorAll('.bc-pres canvas').forEach((cv) => { const q = ps[+cv.dataset.p]; dessinerLigne(cv, ch, t, v('--encre'), q); });
   };
-  const dessinTout = () => { dessin(); pres(); };
+  const superposer = superposerBi($('suVue'), fs, ps, () => $('bcTexte').value);
+  const dessinTout = () => { dessin(); pres(); superposer(); };
   pageBi = { dessin: dessinTout }; dessinTout();
   $('bcTexte').oninput = dessinTout;
   $('bcTaille').querySelectorAll('button').forEach((b) => b.onclick = () => { taille = +b.dataset.i; presseBi($('bcTaille'), b); dessin(); });
   P.querySelectorAll('[data-a="retour"]').forEach((b) => b.onclick = (e) => { e.preventDefault(); retourBi(); }); brancherBarreBi(P);
   P.scrollTop = 0;
+}
+
+/* Superposer deux polices : ce qu'elles ont en commun reste à l'encre, le reste prend la couleur de sa
+ * police. Les deux noms, écrits dans leur police et leur couleur, tiennent les bouts d'un curseur : il
+ * va de l'une à l'autre, il n'y a donc pas de légende à lire. Chaque lettre est calée seule (même ligne
+ * de base, le décalage de côté qui recouvre le plus), sinon deux chasses différentes brouillent tout. */
+function superposerBi(boite, fs, ps, saisi) {
+  const cap = (q) => q.meta['cap-height'] || Math.round(hauteur(q) * .65);
+  const avec = fs.map((_, i) => i).filter((i) => i && Math.abs(cap(ps[i]) - cap(ps[0])) <= Math.max(2, cap(ps[0]) * .2));
+  if (!avec.length) return () => {};
+  let j = avec[0], ou = .5, seule = '';
+  const SIGNES = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789&@#$%?!.,:;()[]{}+-*/=<>'];
+  const encre = (q, n) => { if (!q.glyphes.has(n) && !q.composes.has(n)) return null; const A = q.meta.ascent ?? 9, L = []; grille(q, n).forEach((l, y) => [...l].forEach((c, x) => c === '#' && L.push([x, y - A]))); if (!L.length) return null; const m = Math.min(...L.map((c) => c[0])); return L.map(([x, y]) => [x - m, y]); };
+  const poser2 = (n) => {
+    const a = encre(ps[0], n), b0 = encre(ps[j], n); if (!a || !b0) return null;
+    const sa = new Set(a.map(String)), commun = (d) => b0.reduce((t, [x, y]) => t + sa.has(`${x + d},${y}`), 0);
+    const d = [0, 1, -1, 2, -2, 3, -3].reduce((m, x) => (commun(x) > commun(m) ? x : m), 0), b = b0.map(([x, y]) => [x + d, y]), sb = new Set(b.map(String));
+    const tous = [...a, ...b], x0 = Math.min(...tous.map((c) => c[0]));
+    const cale = (L) => L.map(([x, y]) => [x - x0, y]);
+    const g = { n, communs: cale(a.filter((c) => sb.has(String(c)))), a: cale(a.filter((c) => !sb.has(String(c)))), b: cale(b.filter((c) => !sa.has(String(c)))) };
+    g.l = Math.max(...tous.map((c) => c[0])) - x0 + 1; g.haut = Math.min(...tous.map((c) => c[1])); g.bas = Math.max(...tous.map((c) => c[1])) + 1; g.ecart = g.a.length + g.b.length;
+    return g;
+  };
+  const rvb = (n) => { const m = v(n).replace('#', ''); return [0, 2, 4].map((i) => parseInt(m.slice(i, i + 2), 16)); };
+  const mele = (a, b, t) => `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')})`;
+  // curseur au milieu : bleu et orange pleins ; vers un bout, une police passe à l'encre et l'autre s'efface
+  const teintes = (o) => { const E = rvb('--encre'), F = rvb('--blanc'), t = Math.abs(o - .5) * 2, versB = o > .5; return { a: mele(rvb('--ajout'), versB ? F : E, t), b: mele(rvb('--retrait'), versB ? E : F, t), c: v('--encre') }; };
+  const peindre = (cv, L, t, T, haut, bas, ecart = 0) => {
+    const { k, pp } = toile(cv, L.reduce((s2, g) => s2 + g.l + ecart, -ecart), bas - haut, t); let x0 = 0;
+    for (const g of L) { for (const [q, c] of [['a', T.a], ['b', T.b], ['communs', T.c]]) { k.fillStyle = c; for (const [x, y] of g[q]) k.fillRect((x0 + x) * pp, (y - haut) * pp, pp, pp); } x0 += g.l + ecart; }
+  };
+  boite.hidden = false;
+  boite.innerHTML = `<div class="su-tete"><h2 class="bc-h2">Overlaid</h2>${avec.length > 1 ? `<div class="chips" role="group" aria-label="Overlay ${ESC(fs[0].name)} with">${avec.map((i) => `<button data-j="${i}" aria-pressed="${i === j}">${ESC(fs[i].name)}</button>`).join('')}</div>` : ''}</div>
+    <div class="su-carte"><div class="su-bouts"><button class="su-a"><canvas></canvas></button><input type="range" min="0" max="100" value="50" aria-label="From one font to the other"><button class="su-b"><canvas></canvas></button></div>
+      <div class="su-grand"><canvas></canvas></div></div>
+    <p class="su-dit" aria-live="polite"></p><div class="su-lettres"></div><button class="btn su-plus" hidden></button>`;
+  const curseur = boite.querySelector('input'), grand = boite.querySelector('.su-grand');
+  let table = [], toutes = false;
+  const vue = () => {
+    const w = grand.clientWidth; if (!w) return;
+    const chars = [...(seule || saisi().replace(/\s+/g, '') || 'Rag258&')].slice(0, 12), L = chars.map(poser2).filter(Boolean);
+    grand.classList.toggle('su-rien', !L.length); if (!L.length) return;
+    const haut = Math.min(...L.map((g) => g.haut)), bas = Math.max(...L.map((g) => g.bas)), cols = L.reduce((t, g) => t + g.l + 2, -2);
+    peindre(grand.firstElementChild, L, Math.max(1, Math.min(22, Math.floor(w / cols), Math.floor(300 / (bas - haut)))), teintes(ou), haut, bas, 2);
+  };
+  const nomsBouts = () => [[0, '.su-a', '--ajout'], [j, '.su-b', '--retrait']].forEach(([i, sel, c]) => { const b = boite.querySelector(sel); b.setAttribute('aria-label', `Only ${fs[i].name}`); const q = ps[i], ok = [...fs[i].name].every((x) => x === ' ' || q.glyphes.has(x) || q.composes.has(x)), max = innerWidth < 700 ? (innerWidth - 90) / 2 : 230; const l = ok ? poser(q, fs[i].name).largeur : 1e9; b.classList.toggle('su-texte', l > max); if (l > max) b.dataset.nom = fs[i].name; else dessinerLigne(b.firstElementChild, fs[i].name, Math.max(1, Math.min(3, Math.floor(max / l), Math.round(30 / hauteur(q)))), v(c), q); });
+  const alphabet = () => {
+    table = SIGNES.map(poser2).filter(Boolean);
+    const T = teintes(.5), diff = table.filter((g) => g.ecart).sort((a, b) => b.ecart - a.ecart), haut = Math.min(...table.map((g) => g.haut)), bas = Math.max(...table.map((g) => g.bas)), t = Math.max(1, Math.min(4, Math.floor(52 / (bas - haut))));
+    const pareils = table.filter((g) => !g.ecart).map((g) => g.n);
+    boite.querySelector('.su-dit').textContent = !diff.length ? `The ${table.length} characters compared are the same in both.` : pareils.length ? `${pareils.length} of ${table.length} characters are the same: ${pareils.join(' ')}` : `None of the ${table.length} characters compared is the same.`;
+    boite.querySelector('.su-lettres').replaceChildren(...diff.map((g, i) => { const b = document.createElement('button'), cv = document.createElement('canvas'); peindre(cv, [g], t, T, haut, bas); b.append(cv); b.setAttribute('aria-label', `${g.n}, ${g.ecart} pixels differ`); b.dataset.astuce = `${g.n}|${g.ecart} pixel${g.ecart > 1 ? 's differ' : ' differs'}. Click to see it large.`; b.setAttribute('aria-pressed', seule === g.n); b.hidden = !toutes && innerWidth < 700 && i >= 20;
+      b.onclick = () => { seule = seule === g.n ? '' : g.n; boite.querySelectorAll('.su-lettres button').forEach((x) => x.setAttribute('aria-pressed', x === b && !!seule)); vue(); grand.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+      return b; }));
+    const plus = boite.querySelector('.su-plus'); plus.hidden = toutes || innerWidth >= 700 || diff.length <= 20; plus.textContent = `Show all ${diff.length}`; plus.onclick = () => { toutes = true; plus.hidden = true; boite.querySelectorAll('.su-lettres [hidden]').forEach((x) => { x.hidden = false; }); };
+  };
+  const aller = (o) => { ou = o; curseur.value = o * 100; vue(); };
+  curseur.oninput = () => { ou = curseur.value / 100; if (Math.abs(ou - .5) < .03) ou = .5; vue(); };
+  boite.querySelector('.su-a').onclick = () => aller(ou === 0 ? .5 : 0);
+  boite.querySelector('.su-b').onclick = () => aller(ou === 1 ? .5 : 1);
+  boite.querySelectorAll('[data-j]').forEach((b) => b.onclick = () => { j = +b.dataset.j; seule = ''; presseBi(b.parentNode, b); nomsBouts(); alphabet(); vue(); });
+  let avantTexte = saisi();
+  return () => { if (saisi() !== avantTexte) { avantTexte = saisi(); if (seule) { seule = ''; boite.querySelectorAll('.su-lettres [aria-pressed="true"]').forEach((b) => b.setAttribute('aria-pressed', 'false')); } vue(); return; } nomsBouts(); alphabet(); vue(); };
 }
 
 /* ---------- La page d'une police : #font/<slug> ---------- */
@@ -2713,7 +2900,7 @@ async function pageBiblio(f) {
       <p class="bp-qui">by ${ESC(f.author)}<i></i>${ESC(f.license)}<i></i>${nombreBi(f.glyphs)} glyphs</p>
       ${fam.variantes.length > 1 ? `<div class="chips bp-var" role="group" aria-label="Styles">${fam.variantes.map((x) => `<button data-slug="${ESC(x.slug)}" aria-pressed="${x === f}">${ESC(x.variant)}</button>`).join('')}</div>` : ''}
       <p class="bp-desc">${ESC(presentationBi(fam, f))}</p>
-      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><a class="btn bp-ico" href="#bpDl" data-a="vers-dl">${ICO_BI.dl}<span>Download</span></a><span class="bp-sec"><button class="btn bp-ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}<span>Favorite</span></button><button class="btn bp-ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts.">${ICO_BI.comparer}<span>Compare</span></button></span></div>
+      <div class="bp-actions"><button class="btn plein" data-a="ouvrir">Open in editor</button><a class="btn bp-ico" href="#bpDl" data-a="vers-dl">${ICO_BI.dl}<span>Download</span></a>${proches.length ? `<a class="btn bp-ico" href="#bpProches" data-a="vers-proches">${ICO_BI.pareil}<span>Look-alikes</span></a>` : ''}<span class="bp-sec"><button class="btn bp-ico bi-etoile" data-a="favori-p" aria-pressed="${favorisBi.has(fam.nom)}" aria-label="Star ${ESC(fam.nom)}">${ICO_BI.etoile}<span>Favorite</span></button><button class="btn bp-ico bi-comp" data-a="comparer-p" aria-pressed="${panierBi.includes(f.slug)}" aria-label="Compare ${ESC(fam.nom)}" data-astuce="Compare|Add it to the comparison, up to four fonts.">${ICO_BI.comparer}<span>Compare</span></button></span></div>
       </div>
       <section class="bp-apropos"><h2>About</h2><dl class="bp-mesures">${f.based_on ? `<dt>Based on</dt><dd><a href="${ESC(httpsBi(f.based_on.source) || '#')}" target="_blank" rel="noopener">${ESC(f.based_on.name)}</a> by ${ESC(f.based_on.author)}, renamed as its license asks</dd>` : ''}${mesures.map(([a, b]) => `<dt>${a}</dt><dd>${ESC(b)}</dd>`).join('')}</dl></section>
     </header>
@@ -2761,7 +2948,7 @@ async function pageBiblio(f) {
       const rang = (x, ici) => { const r2 = x.variantes[0]; const meta = `${ESC(x.auteur)}<i></i>${x.hMin === x.hMax ? x.hMin : x.hMin + '–' + x.hMax} px${r2['weight-class'] ? '<i></i>' + ESC(r2['weight-class']) : ''}`;
         return ici ? `<li class="bp-rang bp-rang-ici" data-fam="${ESC(x.nom)}"><div class="bp-rang-a"><span class="bp-rang-n"><b>${ESC(x.nom)}</b><span>This font</span></span><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas></div><span class="bp-rang-vide"></span></li>`
           : `<li class="bp-rang" data-fam="${ESC(x.nom)}"><a class="bp-rang-a" href="#font/${ESC(r2.slug)}"><span class="bp-rang-n"><b>${ESC(x.nom)}</b><span>${meta}</span></span><canvas role="img" aria-label="${ESC(x.nom)} sample"></canvas></a><a class="ico bp-rang-vs" href="#compare/${ESC(f.slug)},${ESC(r2.slug)}" aria-label="Compare ${ESC(x.nom)} with ${ESC(fam.nom)}" data-astuce="Compare|${ESC(x.nom)} and ${ESC(fam.nom)} side by side.">${ICO_BI.comparer}</a></li>`; };
-      return `${proches.length ? `<section class="bp-autres" aria-label="Close to ${ESC(fam.nom)}"><h2>Close to ${ESC(fam.nom)}</h2><ol class="bp-rangs">${rang(fam, true)}${proches.map((x) => rang(x)).join('')}</ol></section>` : ''}${memes.length ? `<section class="bp-autres" aria-label="Also by ${ESC(fam.auteur)}"><h2>Also by ${ESC(fam.auteur)}</h2><ol class="bp-rangs">${memes.map((x) => rang(x)).join('')}</ol></section>` : ''}`;
+      return `${proches.length ? `<section class="bp-autres" id="bpProches" aria-label="Close to ${ESC(fam.nom)}"><h2>Close to ${ESC(fam.nom)}</h2><ol class="bp-rangs">${rang(fam, true)}${proches.map((x) => rang(x)).join('')}</ol></section>` : ''}${memes.length ? `<section class="bp-autres" aria-label="Also by ${ESC(fam.auteur)}"><h2>Also by ${ESC(fam.auteur)}</h2><ol class="bp-rangs">${memes.map((x) => rang(x)).join('')}</ol></section>` : ''}`;
     })()}`;
   P.scrollTop = 0;
   let tous = false, choisi = null;
@@ -2865,6 +3052,7 @@ async function pageBiblio(f) {
     await patienceBi(f); const r = await exporter(q2, brotliNav); telecharger(`${f.slug}.${k2}`, r[k2], 'font/' + k2);
   };;
   P.querySelector('[data-a="vers-dl"]').onclick = (e) => { e.preventDefault(); $('bpDl').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  P.querySelector('[data-a="vers-proches"]')?.addEventListener('click', (e) => { e.preventDefault(); $('bpProches').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   P.querySelectorAll('[data-liste]').forEach((a) => a.onclick = (e) => { e.preventDefault(); allerListeBi(a.dataset.liste); });
   P.querySelectorAll('.bp-styles a[data-slug]').forEach((a) => a.onclick = (e) => { e.preventDefault(); history.replaceState(null, '', '#font/' + a.dataset.slug); routeBi(); });
   let cibleP = cibleEx;
@@ -3338,7 +3526,7 @@ $('ongEditeur').onclick = (e) => { e.preventDefault(); if (document.body.classLi
 { const o = document.querySelector('.outils'); const bords = () => { const d = o.scrollWidth > o.clientWidth + 1; o.classList.toggle('deborde', d && o.scrollLeft + o.clientWidth < o.scrollWidth - 2); o.classList.toggle('deborde-g', d && o.scrollLeft > 2); }; new ResizeObserver(bords).observe(o); o.addEventListener('scroll', bords, { passive: true }); }
 addEventListener('popstate', () => routeBi());
 vueBiblio(/^#(library|font\/|compare\/)/.test(location.hash));
-chargerBiblio();
+(chargerBiblio.p ||= chargerBiblio());
 /* Quand on élargit ou réduit une colonne, l'aperçu et le spécimen se recomposent. */
 const largeurs = new Map();
 const suivre = (el, f) => new ResizeObserver(() => { const w = Math.round(el.clientWidth); if (largeurs.get(el) === w) return; largeurs.set(el, w); requestAnimationFrame(f); }).observe(el);

@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "hashfont"
+dynamic = ["version"]
+description = "Read pixel fonts written as plain text and draw with them, in Pillow, pygame or on a small screen. No dependencies."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.8"
+authors = [{ name = "Tristan Ulrich" }]
+keywords = ["pixel font", "bitmap font", "pixel art", "pillow", "pygame", "led matrix", "oled", "e-ink"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Text Processing :: Fonts",
+  "Topic :: Multimedia :: Graphics",
+]
+
+[project.urls]
+Homepage = "https://tristanulrich.github.io/hashfont/"
+"Free fonts" = "https://tristanulrich.github.io/hashfont-library/"
+Repository = "https://github.com/TristanUlrich/hashfont"
+
+[tool.hatch.version]
+path = "src/hashfont/__init__.py"

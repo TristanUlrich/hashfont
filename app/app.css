@@ -961,7 +961,11 @@ body:not(.vue-biblio) .biblio { display: none; }
 .ex-usage h3 { font-size: 16px !important; font-weight: 600 !important; color: var(--encre) !important; }
 
 /* page d'une police : favori et comparaison en vrais boutons, à la taille des autres */
-.bp-sec { display: inline-flex; gap: 8px; }
+.bp-sec { display: contents; }
+.bp-actions { gap: 8px; }
+#bpProches { scroll-margin-top: 20px; }
+/* téléphone : l'action principale sur toute la largeur, les quatre autres deux par deux */
+@media (max-width: 599px) { .bp-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; } .bp-actions .btn.plein { grid-column: 1 / -1; } .bp-actions .btn { justify-content: center; min-height: 44px; } .bp-actions:not(:has([data-a="vers-proches"])) [data-a="vers-dl"] { grid-column: 1 / -1; } }
 .bp-actions .bp-ico { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; color: var(--encre); }
 .bp-actions .bp-ico svg { width: 16px; height: 16px; flex: none; }
 .bp-actions .bp-ico[aria-pressed="true"] svg { color: #e0a400; }
@@ -1715,3 +1719,71 @@ body:not(.vue-biblio) .biblio { display: none; }
   .po-x { width: 32px; height: 32px; }
   .po-plus { width: 40px; height: 40px; background: var(--tete); }
 }
+
+/* la même lettre dans les autres polices : une carte repliée, une échelle commune, le dessin choisi en bleu */
+.vo-carte summary { display: flex; align-items: center; gap: 8px; margin: -16px; padding: 16px; cursor: pointer; list-style: none; font-size: 14px; border-radius: var(--r-carte); }
+.vo-carte summary::-webkit-details-marker { display: none; }
+.vo-carte summary b { font-weight: 600; }
+.vo-carte summary svg { width: 18px; height: 18px; color: var(--gris); }
+.vo-carte[open] summary svg { transform: rotate(180deg); }
+.vo-n { margin-left: auto; color: var(--gris); font-size: 13px; font-variant-numeric: tabular-nums; }
+.vo-corps { padding-top: 12px; }
+.vo-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; margin: 0 -6px; }
+.vo-g button { display: grid; grid-template-rows: 1fr auto 16px; justify-items: center; min-width: 0; padding: 12px 4px 6px; border-radius: var(--r-ctrl); }
+.vo-g button:hover { background: var(--hors-b); }
+.vo-g button[aria-pressed="true"] { background: var(--ajout-fond); color: var(--ajout); }
+.vo-g canvas { image-rendering: pixelated; margin-bottom: 9px; max-width: 100%; }
+.vo-g span, .vo-g small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; }
+.vo-g small { color: var(--gris); }
+.vo-g .vo-moi small { color: var(--ok); }
+.vo-qui { display: flex; flex-wrap: wrap; gap: 2px 8px; margin: 12px 0 0; font-size: 13px; }
+.vo-qui:empty { display: none; }
+.vo-qui b { font-weight: 600; }
+.vo-qui span { color: var(--gris); }
+.vo-qui a { color: var(--encre); text-underline-offset: 3px; margin-left: auto; }
+.vo-plus { width: 100%; margin-top: 12px; }
+.vo-plus[hidden] { display: none; }
+.vo-barre { position: absolute; right: 12px; bottom: 12px; z-index: 6; display: flex; align-items: center; padding: 3px; background: var(--ajout-fond); color: var(--ajout); border-radius: var(--r-ctrl); font-size: 13px; font-weight: 500; }
+.vo-barre span { min-width: 96px; max-width: 200px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vo-barre .ico { width: 30px; height: 30px; color: inherit; }
+.vo-barre .ico:hover { background: var(--survol-seg); }
+.vo-barre .ico svg { width: 17px; height: 17px; }
+.vo-barre [data-pas="1"] svg { transform: scaleX(-1); }
+@media (pointer: coarse) { .vo-barre .ico { width: 40px; height: 40px; } .vo-carte summary { min-height: 52px; } }
+.atelier > .vo-barre { position: static; flex: none; margin: 8px 12px; justify-content: space-between; }
+.atelier > .vo-barre span { flex: 1; max-width: none; }
+
+/* deux polices superposées : les noms dans leur couleur aux deux bouts du curseur, aucune légende */
+.su-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.su-carte { background: var(--blanc); border: 1px solid var(--trait); border-radius: var(--r-carte); padding: 18px; }
+.su-bouts { display: grid; grid-template-columns: auto minmax(80px, 1fr) auto; align-items: center; gap: 18px; }
+.su-bouts button { display: grid; align-items: center; min-height: 40px; }
+.su-bouts canvas { display: block; image-rendering: pixelated; }
+.su-bouts .su-texte canvas { display: none; }
+.su-texte::before { content: attr(data-nom); font-weight: 600; font-size: 15px; }
+.su-a { color: var(--ajout); text-align: left; } .su-b { color: var(--retrait); text-align: right; justify-items: end; }
+.su-bouts input { appearance: none; -webkit-appearance: none; width: 100%; height: 40px; margin: 0; background: none; cursor: grab; }
+.su-bouts input:active { cursor: grabbing; }
+.su-bouts input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ajout), var(--retrait)); }
+.su-bouts input::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ajout), var(--retrait)); }
+.su-bouts input::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: var(--r-in); background: var(--encre); border: 3px solid var(--blanc); }
+.su-bouts input::-moz-range-thumb { width: 16px; height: 16px; border-radius: var(--r-in); background: var(--encre); border: 3px solid var(--blanc); }
+.su-grand { display: grid; place-items: center; min-height: 260px; padding: 26px 0 14px; }
+.su-grand canvas { display: block; image-rendering: pixelated; max-width: 100%; }
+.su-rien canvas { visibility: hidden; }
+.su-dit { margin: 16px 0 10px; color: var(--gris); font-size: 14px; overflow-wrap: anywhere; }
+.su-lettres { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 4px; }
+.su-lettres button { display: grid; place-items: center; min-height: 72px; background: var(--blanc); border-radius: var(--r-ctrl); }
+.su-lettres button:hover { background: var(--tete); }
+.su-lettres button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--encre); }
+.su-lettres canvas { image-rendering: pixelated; max-width: 100%; }
+@media (max-width: 699px) {
+  .su-carte { padding: 14px; }
+  .su-bouts { grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .su-bouts input { grid-column: 1 / -1; grid-row: 2; }
+  .su-grand { min-height: 170px; padding-top: 14px; }
+}
+.su-lettres button[hidden], .su-plus[hidden] { display: none; }
+.su-plus { width: 100%; margin-top: 10px; }
+.su-tete .chips { margin-top: 20px; }
+@media (max-width: 699px) { .su-tete .chips { margin: 0 0 12px; } .su-grand { min-height: 120px; padding-bottom: 6px; } }
